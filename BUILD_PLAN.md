@@ -71,6 +71,7 @@ Fetch weather and satellite data independently, show progress labels (weather �
 | **4 — Recommendations and AI** (about 1 day) | Generate safe candidate actions with transparent rules; send structured observations to Gemini; validate the structured reply; display up to three ranked suggestions and their evidence. | One live AI call completes; suggestions use only supplied facts and survive a malformed or unavailable AI response. |
 | **5 — Finish and present** (about 1 day) | Add independent loading/failure states, finite timeouts, same-area cache labels, credits, run instructions, focused tests, screenshots, and a two-minute demo script. Update the presentation only with results actually obtained. | At least three drawn agricultural areas in different parts of the world are exercised; weather-only, satellite-only, neither-source, fresh, and same-area cached cases behave correctly; another student can run the project from the README. |
 | **6 — Agro-climatic indicators & advisory export** | Add 7-day cumulative water balance (P − ET₀), daily fieldwork suitability guidance (spraying / machinery windows), and downloadable Markdown & JSON field advisory reports. | Full unit test coverage for agronomy calculations and report generation; reports include complete evidence, parameters, and honest boundaries. |
+| **7 — Zero-cost farmer intelligence & spatial scouting** | Add microclimate weather (wind drift, min temp/frost, humidity, rain probability, GDD), FAO-56 crop water demand (ETc) & field volume planner, 4-quadrant spatial scouting & georeferenced NDVI map overlay, multi-scan trends & CSV export, and localized WhatsApp/HTML advisory exports. | All 145 unit and Streamlit UI tests pass without new paid APIs or extra external requests. |
 
 The phases are sequential. Arbitrary location selection is **core scope**, not a stretch feature. If time becomes tight, simplify crop-specific wording or visual polish, but keep the ability to submit any valid location. The saved example only protects the live presentation from an external-service outage.
 
@@ -79,17 +80,26 @@ The phases are sequential. Arbitrary location selection is **core scope**, not a
 ```text
 CropScope/
   app.py                 # Streamlit inputs, charts/images, result states
-  location.py            # drawn rectangle GeoJSON, coordinate entry, validation
+  agronomy.py            # Water balance, FAO-56 ETc planner, fieldwork windows, alerts
+  analysis.py            # Independent source execution and fallback orchestration
+  cache.py               # Same-area JSON/PNG local cache
+  chatbot.py             # Kisan Mitra grounded RAG advisor (10 languages)
+  globe.py               # 3D orbital visualization
+  i18n.py                # 10-language localization dictionaries
+  location.py            # Drawn rectangle GeoJSON, coordinate entry, validation
   weather.py             # Open-Meteo fetch and validation
-  satellite.py           # STAC search, band windows, masks, NDVI
-  recommendations.py     # finite, inspectable candidate-action rules
+  satellite.py           # STAC search, band windows, masks, NDVI/SAVI, quadrants
+  recommendations.py     # Finite, inspectable candidate-action rules
+  reporting.py           # Markdown, JSON, printable HTML, and WhatsApp brief exports
   ai.py                  # Gemini request, structured output, validation
-  models.py              # small typed input/result structures
-  sample_data/           # dated, attributed demo cache
-  tests/                 # focused math and failure-path checks
+  models.py              # Small typed input/result structures
+  auth/                  # Farmer session, saved parcels, scan trend analytics
+  db/                    # SQLite / Supabase persistence layer
+  sample_data/           # Dated, attributed demo cache
+  tests/                 # Unit, DB, and Streamlit AppTest suite
   requirements.txt
-  .env.example           # variable names only
-  README.md              # setup, data sources, demo, limitations
+  .env.example           # Variable names only
+  README.md              # Setup, data sources, demo, limitations
 ```
 
 This repository is the farming implementation, separate from the presentation workspace and the previous carbon-credit project. The app runs on Python 3.13 with Rasterio 1.4.4.
