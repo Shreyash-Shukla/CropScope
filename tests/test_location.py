@@ -248,6 +248,11 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertEqual(search_locations(""), [])
         self.assertEqual(search_locations("   "), [])
 
+    def test_non_finite_coordinates_are_rejected(self):
+        for bad in (float("nan"), float("inf"), float("-inf"), True):
+            with self.subTest(bad=bad), self.assertRaises(LocationError):
+                validate_rectangle(bad, 77.0, 29.8, 77.1)
+
 
 if __name__ == "__main__":
     unittest.main()
