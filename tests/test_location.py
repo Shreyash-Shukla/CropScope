@@ -253,6 +253,17 @@ class RectangleSelectionTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(LocationError):
                 validate_rectangle(bad, 77.0, 29.8, 77.1)
 
+    def test_unclosed_geojson_ring_is_rejected(self):
+        drawing = {
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[[2.000, 47.000], [2.004, 47.000], [2.004, 47.004], [2.000, 47.004], [2.001, 47.000]]],
+            },
+        }
+        with self.assertRaises(LocationError):
+            rectangle_from_geojson(drawing)
+
 
 if __name__ == "__main__":
     unittest.main()
