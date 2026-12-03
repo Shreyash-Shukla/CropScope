@@ -106,6 +106,17 @@ class WeatherTests(unittest.TestCase):
         with self.assertRaises(WeatherError):
             parse_weather(bad_prob, self.area, "https://example.test", self.now)
 
+    def test_unexpected_units_and_negative_rain_are_rejected(self):
+        bad_units = forecast_payload()
+        bad_units["daily_units"]["rain_sum"] = "in"
+        with self.assertRaises(WeatherError):
+            parse_weather(bad_units, self.area, "https://example.test", self.now)
+
+        negative_rain = forecast_payload()
+        negative_rain["daily"]["rain_sum"][0] = -0.5
+        with self.assertRaises(WeatherError):
+            parse_weather(negative_rain, self.area, "https://example.test", self.now)
+
 
 if __name__ == "__main__":
     unittest.main()
