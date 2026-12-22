@@ -1,6 +1,7 @@
 """CropScope: selected-area weather and Sentinel-2 vegetation processing."""
 
 import base64
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -87,6 +88,7 @@ from reporting import (
     generate_advisory_markdown,
     generate_forecast_csv,
     generate_fieldwork_calendar,
+    generate_scouting_checklist,
     generate_whatsapp_brief,
 )
 from satellite import observation_coverage, summarize_scouting_hotspot
@@ -1637,6 +1639,22 @@ def show_suggestions(outcome: AnalysisOutcome) -> None:
         st.markdown(f"**{index}. {item.candidate.title}**")
         st.write(item.candidate.action)
         st.caption("Evidence: " + " ".join(piece.text for piece in item.evidence))
+        st.checkbox("Mark for field follow-up", key=_checklist_widget_key(outcome, item.candidate.id))
+    st.caption("Checklist selections stay in this app session. Download the checklist below to keep a copy.")
+
+
+def _checklist_widget_key(outcome: AnalysisOutcome, action_id: str) -> str:
+    area = outcome.request.area
+    weather = outcome.weather.result
+    satellite = outcome.satellite.result
+    identity = (
+        area.south, area.west, area.north, area.east,
+        outcome.request.crop, outcome.request.growth_stage,
+        weather.fetched_at_utc.isoformat() if isinstance(weather, WeatherResult) else None,
+        satellite.scene_id if isinstance(satellite, SatelliteResult) else None,
+        action_id,
+    )
+    return "scouting_check_" + hashlib.sha256(repr(identity).encode()).hexdigest()[:24]
 
 
 def show_export_section(outcome: AnalysisOutcome) -> None:
@@ -1712,6 +1730,20 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
                 use_container_width=True,
                 help="All-day planning cues for forecast machinery, spraying, and scouting windows; verify conditions on site.",
             )
+
+    if outcome.suggestions:
+        marked_ids = {
+            item.candidate.id for item in outcome.suggestions
+            if st.session_state.get(_checklist_widget_key(outcome, item.candidate.id), False)
+        }
+        st.download_button(
+            label="Download field scouting checklist (Markdown)",
+            data=generate_scouting_checklist(outcome, marked_ids),
+            file_name=f"{filename_base}_scouting_checklist.md",
+            mime="text/markdown",
+            use_container_width=True,
+            help="Includes suggestion evidence and the follow-up boxes marked in this app session.",
+        )
 
     brief_text = generate_whatsapp_brief(outcome, lang=lang)
     with st.expander("📲 Share Field Brief via WhatsApp / SMS (Localized Copyable Summary)", expanded=False):

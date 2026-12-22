@@ -16,6 +16,7 @@ from reporting import (
     generate_advisory_markdown,
     generate_forecast_csv,
     generate_fieldwork_calendar,
+    generate_scouting_checklist,
     generate_whatsapp_brief,
 )
 
@@ -49,6 +50,15 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_scouting_checklist_marks_only_supported_suggestions(self):
+        outcome = sample_outcome()
+        checklist = generate_scouting_checklist(outcome, {"check_drainage", "invented"}, generated_at=NOW)
+        self.assertIn("- [x] Check drainage", checklist)
+        self.assertIn("Evidence: Seven-day forecast rain", checklist)
+        self.assertIn("scene-karnal-123", checklist)
+        self.assertNotIn("invented", checklist)
+        self.assertIsNone(generate_scouting_checklist(sample_outcome(False, False)))
+
     def test_fieldwork_calendar_is_all_day_and_forecast_labeled(self):
         outcome = sample_outcome()
         ical = generate_fieldwork_calendar(outcome)

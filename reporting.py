@@ -126,6 +126,44 @@ def generate_fieldwork_calendar(outcome: AnalysisOutcome) -> str | None:
     return "\r\n".join(_ical_fold(line) for line in lines) + "\r\n"
 
 
+def generate_scouting_checklist(
+    outcome: AnalysisOutcome,
+    marked_ids: set[str] | None = None,
+    generated_at: datetime | None = None,
+) -> str | None:
+    """Make a portable follow-up checklist from supported suggestions only."""
+    if not outcome.suggestions:
+        return None
+    marked = marked_ids or set()
+    now = generated_at or datetime.now(timezone.utc)
+    area = outcome.request.area
+    lines = [
+        "# CropScope field scouting checklist", "",
+        f"Generated: {now.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+        f"Crop: {outcome.request.crop} · Stage: {outcome.request.growth_stage}",
+        f"Analysis rectangle: {area.south:.6f}, {area.west:.6f}, {area.north:.6f}, {area.east:.6f}",
+        f"Suggestion source: {outcome.suggestion_source or 'Unavailable'}", "",
+    ]
+    weather = outcome.weather.result
+    if isinstance(weather, WeatherResult):
+        label = "saved historical forecast" if outcome.weather.cached else "live forecast"
+        lines.append(f"Weather: {label}; {weather.days[0].day}–{weather.days[-1].day}; fetched {weather.fetched_at_utc.isoformat()}")
+    satellite = outcome.satellite.result
+    if isinstance(satellite, SatelliteResult):
+        label = "saved observation" if outcome.satellite.cached else "live observation"
+        lines.append(f"Satellite: {label}; scene {satellite.scene_id}; acquired {satellite.acquired_at_utc.isoformat()}")
+    lines.extend(("", "Use these as prompts for field checks. A marked box records your selection, not a verified diagnosis.", ""))
+    for item in outcome.suggestions:
+        state = "x" if item.candidate.id in marked else " "
+        lines.extend((
+            f"- [{state}] {item.candidate.title}",
+            f"  - Check: {item.candidate.action}",
+            f"  - Evidence: {' '.join(piece.text for piece in item.evidence)}",
+        ))
+    lines.extend(("", "Recheck current weather and conditions on site before acting. NDVI alone cannot diagnose disease or prescribe inputs.", ""))
+    return "\n".join(lines)
+
+
 def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime | None = None) -> str:
     """Generate a structured Markdown field advisory report."""
     now_utc = generated_at or datetime.now(timezone.utc)

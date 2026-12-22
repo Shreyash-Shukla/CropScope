@@ -7,6 +7,18 @@ APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
 class AppUITests(unittest.TestCase):
+    def test_saved_result_shows_scouting_checklist_and_download(self):
+        at = AppTest.from_file(APP_PATH, default_timeout=60)
+        at.run()
+        at.radio[0].set_value("Use sample preset").run()
+        at.selectbox(key="crop_select").select("Wheat").run()
+        at.selectbox(key="growth_stage_select").select("Vegetative").run()
+        at.button[1].click().run()
+        checks = [box for box in at.checkbox if box.label == "Mark for field follow-up"]
+        self.assertGreater(len(checks), 0)
+        checks[0].check().run()
+        self.assertTrue(at.checkbox(key=checks[0].key).value)
+
     def test_paste_coordinates_updates_number_inputs(self):
         at = AppTest.from_file(APP_PATH, default_timeout=15)
         at.run()
