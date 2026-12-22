@@ -15,6 +15,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_forecast_csv,
+    generate_fieldwork_calendar,
     generate_whatsapp_brief,
 )
 
@@ -48,6 +49,18 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_fieldwork_calendar_is_all_day_and_forecast_labeled(self):
+        outcome = sample_outcome()
+        ical = generate_fieldwork_calendar(outcome)
+        self.assertTrue(ical.startswith("BEGIN:VCALENDAR\r\n"))
+        self.assertIn("DTSTART;VALUE=DATE:20261101", ical)
+        self.assertIn("DTEND;VALUE=DATE:20261102", ical)
+        self.assertIn("DTSTAMP:20261101T120000Z", ical)
+        self.assertIn("Daily forecast planning cue only", ical.replace("\r\n ", ""))
+        self.assertEqual(ical.count("BEGIN:VEVENT"), 5)
+        self.assertIsNone(generate_fieldwork_calendar(sample_outcome(weather_ok=False)))
+        self.assertTrue(all(len(line.encode("utf-8")) <= 75 for line in ical.split("\r\n") if line))
+
     def test_forecast_csv_provenance_and_partial_source(self):
         outcome = sample_outcome()
         rows = list(csv.DictReader(io.StringIO(generate_forecast_csv(outcome))))

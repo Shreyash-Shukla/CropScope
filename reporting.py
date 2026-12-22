@@ -2,10 +2,11 @@
 
 import base64
 import csv
+import hashlib
 import html
 import io
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from agronomy import (
@@ -53,6 +54,76 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
             area.north, area.east,
         )))
     return output.getvalue()
+
+
+def _ical_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _ical_fold(line: str) -> str:
+    """Fold an iCalendar content line at 75 UTF-8 octets."""
+    pieces: list[str] = []
+    current = ""
+    byte_count = 0
+    for char in line:
+        size = len(char.encode("utf-8"))
+        if byte_count + size > 75:
+            pieces.append(current)
+            current = " "
+            byte_count = 1
+        current += char
+        byte_count += size
+    pieces.append(current)
+    return "\r\n".join(pieces)
+
+
+def generate_fieldwork_calendar(outcome: AnalysisOutcome) -> str | None:
+    """Create dated, all-day planning cues from the current forecast."""
+    weather = outcome.weather.result
+    if not isinstance(weather, WeatherResult):
+        return None
+    windows = evaluate_operational_windows(weather)
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CropScope//Fieldwork Planner//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    ]
+    stamp = weather.fetched_at_utc.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    area = outcome.request.area
+    area_key = f"{area.south:.6f},{area.west:.6f},{area.north:.6f},{area.east:.6f}"
+    for day in weather.days:
+        activities = []
+        if day.day in windows.machinery_accessible_days:
+            activities.append("Machinery access")
+        if day.day in windows.spraying_favorable_days:
+            activities.append("Spraying")
+        if day.day in windows.scouting_recommended_days:
+            activities.append("Scouting")
+        if not activities:
+            continue
+        uid = hashlib.sha256(f"{area_key}|{day.day.isoformat()}".encode()).hexdigest()[:24]
+        description = (
+            "Daily forecast planning cue only; no safe hour or field condition is verified. "
+            f"Potential windows: {', '.join(activities)}. "
+            f"Rain {day.rain_mm:.1f} mm; max temperature {day.max_temp_c:.1f} C; "
+            f"wind max {day.wind_speed_max_kmh:.1f} km/h. " if day.wind_speed_max_kmh is not None else
+            "Daily forecast planning cue only; no safe hour or field condition is verified. "
+            f"Potential windows: {', '.join(activities)}. "
+            f"Rain {day.rain_mm:.1f} mm; max temperature {day.max_temp_c:.1f} C. "
+        )
+        description += (
+            f"Forecast time zone: {weather.timezone}. Fetched: {stamp}. "
+            f"Source: {weather.source_url}. "
+            + ("Saved historical forecast; verify current conditions before planning. " if outcome.weather.cached else "Verify current conditions before planning. ")
+        )
+        lines.extend((
+            "BEGIN:VEVENT", f"UID:{uid}@cropscope", f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{day.day.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{(day.day + timedelta(days=1)).strftime('%Y%m%d')}",
+            f"SUMMARY:{_ical_escape('CropScope: ' + ', '.join(activities))}",
+            f"DESCRIPTION:{_ical_escape(description)}", "END:VEVENT",
+        ))
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(_ical_fold(line) for line in lines) + "\r\n"
 
 
 def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime | None = None) -> str:

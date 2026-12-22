@@ -86,6 +86,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_forecast_csv,
+    generate_fieldwork_calendar,
     generate_whatsapp_brief,
 )
 from satellite import summarize_scouting_hotspot
@@ -1685,14 +1686,25 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
 
     forecast_csv = generate_forecast_csv(outcome)
     if forecast_csv is not None:
-        st.download_button(
-            label="Download forecast data (CSV)",
-            data=forecast_csv,
-            file_name=f"{filename_base}_forecast.csv",
-            mime="text/csv",
-            use_container_width=True,
-            help="Seven dated forecast rows in metric units, with source, time zone, fetch time, and saved-result status.",
-        )
+        csv_col, calendar_col = st.columns(2)
+        with csv_col:
+            st.download_button(
+                label="Download forecast data (CSV)",
+                data=forecast_csv,
+                file_name=f"{filename_base}_forecast.csv",
+                mime="text/csv",
+                use_container_width=True,
+                help="Seven dated forecast rows in metric units, with source, time zone, fetch time, and saved-result status.",
+            )
+        with calendar_col:
+            st.download_button(
+                label="Download fieldwork calendar (.ics)",
+                data=generate_fieldwork_calendar(outcome),
+                file_name=f"{filename_base}_fieldwork.ics",
+                mime="text/calendar",
+                use_container_width=True,
+                help="All-day planning cues for forecast machinery, spraying, and scouting windows; verify conditions on site.",
+            )
 
     brief_text = generate_whatsapp_brief(outcome, lang=lang)
     with st.expander("📲 Share Field Brief via WhatsApp / SMS (Localized Copyable Summary)", expanded=False):
