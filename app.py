@@ -1880,7 +1880,7 @@ def show_kisan_mitra_chat(outcome: AnalysisOutcome) -> None:
         # Guest mode reset button in right-aligned column
         c_chat_info, c_chat_reset = st.columns([5, 1])
         with c_chat_info:
-            st.caption(f"Language: **{SUPPORTED_LANGUAGES.get(lang, {}).get('label', 'English')}** · Grounded on live Sentinel-2 & Open-Meteo dossier")
+            st.caption(f"Language: **{SUPPORTED_LANGUAGES.get(lang, {}).get('label', 'English')}** · Grounded on the available Sentinel-2 and Open-Meteo data; check source dates above")
         with c_chat_reset:
             if st.button(t("btn_clear_chat", lang), key="kisan_reset_chat", help="Start a new chat conversation with Kisan Mitra"):
                 st.session_state.kisan_chat_messages = []
@@ -2981,7 +2981,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–6 Complete
+                Watched.earth Design System &bull; Phase 0–8 Complete
               </div>
             </div>
             <div>
