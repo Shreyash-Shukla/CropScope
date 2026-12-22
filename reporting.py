@@ -1,7 +1,9 @@
 """Field advisory report export generator for CropScope."""
 
 import base64
+import csv
 import html
+import io
 import json
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -17,6 +19,40 @@ from agronomy import (
 from analysis import AnalysisOutcome
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
+
+
+def _csv_cell(value: object) -> object:
+    """Keep text from being interpreted as a formula when a CSV is opened."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
+def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
+    """Export the displayed seven-day forecast with its original source context."""
+    weather = outcome.weather.result
+    if not isinstance(weather, WeatherResult):
+        return None
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow((
+        "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
+        "min_temp_c", "wind_speed_max_kmh", "humidity_mean_pct", "et0_mm",
+        "net_p_minus_et0_mm", "forecast_timezone", "fetched_at_utc",
+        "source_url", "saved_result", "area_south", "area_west",
+        "area_north", "area_east",
+    ))
+    area = outcome.request.area
+    for day in weather.days:
+        writer.writerow(tuple(_csv_cell(value) for value in (
+            day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
+            day.max_temp_c, day.min_temp_c, day.wind_speed_max_kmh,
+            day.humidity_mean_pct, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
+            weather.timezone, weather.fetched_at_utc.isoformat(),
+            weather.source_url, outcome.weather.cached, area.south, area.west,
+            area.north, area.east,
+        )))
+    return output.getvalue()
 
 
 def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime | None = None) -> str:

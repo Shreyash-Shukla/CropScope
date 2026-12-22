@@ -1,4 +1,6 @@
 import json
+import csv
+import io
 import unittest
 from datetime import date, datetime, timedelta, timezone
 
@@ -12,6 +14,7 @@ from reporting import (
     generate_advisory_html,
     generate_advisory_json,
     generate_advisory_markdown,
+    generate_forecast_csv,
     generate_whatsapp_brief,
 )
 
@@ -45,6 +48,19 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_forecast_csv_provenance_and_partial_source(self):
+        outcome = sample_outcome()
+        rows = list(csv.DictReader(io.StringIO(generate_forecast_csv(outcome))))
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[2]["date_local"], "2026-11-03")
+        self.assertEqual(rows[2]["rain_mm"], "4.0")
+        self.assertEqual(rows[2]["net_p_minus_et0_mm"], "0.5")
+        self.assertEqual(rows[2]["forecast_timezone"], "Asia/Kolkata")
+        self.assertEqual(rows[2]["fetched_at_utc"], NOW.isoformat())
+        self.assertEqual(rows[2]["saved_result"], "False")
+        self.assertEqual(rows[2]["area_south"], str(SAMPLE_AREA.south))
+        self.assertIsNone(generate_forecast_csv(sample_outcome(weather_ok=False)))
+
     def test_markdown_full_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
         md = generate_advisory_markdown(outcome, generated_at=NOW)

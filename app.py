@@ -85,6 +85,7 @@ from reporting import (
     generate_advisory_html,
     generate_advisory_json,
     generate_advisory_markdown,
+    generate_forecast_csv,
     generate_whatsapp_brief,
 )
 from satellite import summarize_scouting_hotspot
@@ -1680,6 +1681,17 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             mime="text/html",
             use_container_width=True,
             help="Self-contained offline report with embedded satellite images — open in any browser to print or save as PDF.",
+        )
+
+    forecast_csv = generate_forecast_csv(outcome)
+    if forecast_csv is not None:
+        st.download_button(
+            label="Download forecast data (CSV)",
+            data=forecast_csv,
+            file_name=f"{filename_base}_forecast.csv",
+            mime="text/csv",
+            use_container_width=True,
+            help="Seven dated forecast rows in metric units, with source, time zone, fetch time, and saved-result status.",
         )
 
     brief_text = generate_whatsapp_brief(outcome, lang=lang)
