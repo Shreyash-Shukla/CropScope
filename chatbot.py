@@ -31,6 +31,7 @@ from analysis import AnalysisOutcome
 from i18n import SUPPORTED_LANGUAGES, t
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
+from weather import wind_compass
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +221,7 @@ def build_farmer_dossier(
             lines.append(f"- 7-Day Growing Degree Days (Base 10°C): {summary.total_gdd_base10:.1f} °C·d")
         has_min = any(d.min_temp_c is not None for d in summary.days)
         has_wind = any(d.wind_speed_max_kmh is not None for d in summary.days)
+        has_wind_direction = any(d.wind_direction_deg is not None for d in summary.days)
         has_prob = any(d.rain_probability_pct is not None for d in summary.days)
         has_hum = any(d.humidity_mean_pct is not None for d in summary.days)
         hdr = ["Date", "Max Temp (°C)"]
@@ -229,6 +231,9 @@ def build_farmer_dossier(
             sep.append(":---:")
         if has_wind:
             hdr.append("Wind (km/h)")
+            sep.append(":---:")
+        if has_wind_direction:
+            hdr.append("Dominant Wind")
             sep.append(":---:")
         if has_prob:
             hdr.append("Rain Prob (%)")
@@ -250,6 +255,8 @@ def build_farmer_dossier(
                 row_cells.append(f"{d.min_temp_c:.1f}°C" if d.min_temp_c is not None else "—")
             if has_wind:
                 row_cells.append(f"{d.wind_speed_max_kmh:.1f}" if d.wind_speed_max_kmh is not None else "—")
+            if has_wind_direction:
+                row_cells.append(f"{wind_compass(d.wind_direction_deg)} ({d.wind_direction_deg:.0f}°)" if d.wind_direction_deg is not None else "—")
             if has_prob:
                 row_cells.append(f"{d.rain_probability_pct:.0f}%" if d.rain_probability_pct is not None else "—")
             if has_hum:

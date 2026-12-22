@@ -19,13 +19,21 @@ DAILY_FIELDS = (
     "wind_speed_10m_max",
     "precipitation_probability_max",
     "relative_humidity_2m_mean",
+    "wind_direction_10m_dominant",
 )
 OPTIONAL_UNIT_SPECS = {
     "temperature_2m_min": ("min temperature", "°C", None, None),
     "wind_speed_10m_max": ("wind speed", "km/h", 0.0, None),
     "precipitation_probability_max": ("rain probability", "%", 0.0, 100.0),
     "relative_humidity_2m_mean": ("relative humidity", "%", 0.0, 100.0),
+    "wind_direction_10m_dominant": ("dominant wind direction", "°", 0.0, 360.0),
 }
+
+
+def wind_compass(degrees: float) -> str:
+    """Map meteorological direction degrees to an eight-point compass label."""
+    labels = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    return labels[int(((degrees % 360.0) + 22.5) // 45.0) % 8]
 
 
 class WeatherError(Exception):
@@ -103,6 +111,7 @@ def parse_weather(
     wind_speeds = _optional_series(daily, units, "wind_speed_10m_max")
     rain_probs = _optional_series(daily, units, "precipitation_probability_max")
     humidities = _optional_series(daily, units, "relative_humidity_2m_mean")
+    wind_directions = _optional_series(daily, units, "wind_direction_10m_dominant")
 
     try:
         rows = tuple(
@@ -115,6 +124,7 @@ def parse_weather(
                 wind_speed_max_kmh=wind_speeds[index] if wind_speeds else None,
                 rain_probability_pct=rain_probs[index] if rain_probs else None,
                 humidity_mean_pct=humidities[index] if humidities else None,
+                wind_direction_deg=wind_directions[index] if wind_directions else None,
             )
             for index in range(7)
         )

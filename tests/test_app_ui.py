@@ -190,6 +190,7 @@ class AppUITests(unittest.TestCase):
                 3.0,
                 min_temp_c=6.0 + i,
                 wind_speed_max_kmh=18.0,
+                wind_direction_deg=225.0,
                 rain_probability_pct=15.0,
                 humidity_mean_pct=78.0,
             )
@@ -220,6 +221,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("Crop Net Balance (P − ETc)", metric_labels)
         self.assertIn("Est. Deficit Volume", metric_labels)
         self.assertTrue(any("Cumulative forecast rain vs crop demand" in m.value for m in at.markdown))
+        self.assertIn("Dominant wind", at.dataframe[0].value.columns)
 
     def test_spatial_scouting_and_colorblind_toggle_render(self):
         import io

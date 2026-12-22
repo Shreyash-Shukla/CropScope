@@ -93,6 +93,7 @@ from reporting import (
     generate_whatsapp_brief,
 )
 from satellite import observation_coverage, summarize_scouting_hotspot
+from weather import wind_compass
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1049,6 +1050,7 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
 
     has_min_temp = any(row.min_temp_c is not None for row in summary.days)
     has_wind = any(row.wind_speed_max_kmh is not None for row in summary.days)
+    has_wind_direction = any(row.wind_direction_deg is not None for row in summary.days)
     has_rain_prob = any(row.rain_probability_pct is not None for row in summary.days)
     has_humidity = any(row.humidity_mean_pct is not None for row in summary.days)
 
@@ -1063,6 +1065,11 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             rec[f"Min temp ({temp_unit})"] = to_temp(row.min_temp_c) if row.min_temp_c is not None else None
         if has_wind:
             rec[f"Wind ({wind_unit})"] = to_wind(row.wind_speed_max_kmh) if row.wind_speed_max_kmh is not None else None
+        if has_wind_direction:
+            rec["Dominant wind"] = (
+                f"{wind_compass(row.wind_direction_deg)} ({row.wind_direction_deg:.0f}°)"
+                if row.wind_direction_deg is not None else None
+            )
         if has_rain_prob:
             rec["Rain prob (%)"] = round(row.rain_probability_pct) if row.rain_probability_pct is not None else None
         if has_humidity:
@@ -1130,6 +1137,8 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         )
 
     st.dataframe(frame, hide_index=True, width="stretch")
+    if has_wind_direction:
+        st.caption("Dominant wind is a daily model summary. Check the local wind at the time of spraying; direction and speed can change within a day.")
     left, right = st.columns(2)
     with left:
         st.markdown(f"**Daily rain vs reference ET₀ ({len_unit}/day)**")

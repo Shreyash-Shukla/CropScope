@@ -63,6 +63,7 @@ class CacheStore:
                     "wind_speed_max_kmh": row.wind_speed_max_kmh,
                     "rain_probability_pct": row.rain_probability_pct,
                     "humidity_mean_pct": row.humidity_mean_pct,
+                    "wind_direction_deg": row.wind_direction_deg,
                 }
                 for row in result.days
             ],
@@ -84,6 +85,7 @@ class CacheStore:
                     wind_speed_max_kmh=opt_float(row.get("wind_speed_max_kmh")),
                     rain_probability_pct=opt_float(row.get("rain_probability_pct")),
                     humidity_mean_pct=opt_float(row.get("humidity_mean_pct")),
+                    wind_direction_deg=opt_float(row.get("wind_direction_deg")),
                 )
                 for row in payload["days"]
             )

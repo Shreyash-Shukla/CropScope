@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, fetch_weather, parse_weather
+from weather import WeatherError, fetch_weather, parse_weather, wind_compass
 
 
 def forecast_payload():
@@ -71,6 +71,7 @@ class WeatherTests(unittest.TestCase):
         self.assertIn("wind_speed_10m_max", query["daily"][0])
         self.assertIn("precipitation_probability_max", query["daily"][0])
         self.assertIn("relative_humidity_2m_mean", query["daily"][0])
+        self.assertIn("wind_direction_10m_dominant", query["daily"][0])
         self.assertEqual(len(result.days), 7)
 
     def test_optional_microclimate_fields_parsed_and_validated(self):
@@ -80,12 +81,14 @@ class WeatherTests(unittest.TestCase):
             "wind_speed_10m_max": "km/h",
             "precipitation_probability_max": "%",
             "relative_humidity_2m_mean": "%",
+            "wind_direction_10m_dominant": "°",
         })
         payload["daily"].update({
             "temperature_2m_min": [4.0, 5.0, 3.0, 1.5, 4.5, 6.0, 5.5],
             "wind_speed_10m_max": [8.5, 16.0, 12.0, 26.5, 9.0, 11.0, 7.5],
             "precipitation_probability_max": [10, 20, 65, 15, None, 30, 5],
             "relative_humidity_2m_mean": [72, 78, 86, 82, 68, 74, 70],
+            "wind_direction_10m_dominant": [0, 45, 90, 135, 180, 270, 360],
         })
         result = parse_weather(payload, self.area, "https://example.test", self.now)
         self.assertEqual(result.days[3].min_temp_c, 1.5)
@@ -93,6 +96,9 @@ class WeatherTests(unittest.TestCase):
         self.assertEqual(result.days[2].rain_probability_pct, 65.0)
         self.assertIsNone(result.days[4].rain_probability_pct)
         self.assertEqual(result.days[2].humidity_mean_pct, 86.0)
+        self.assertEqual(result.days[5].wind_direction_deg, 270.0)
+        self.assertEqual(wind_compass(result.days[5].wind_direction_deg), "W")
+        self.assertEqual(wind_compass(360.0), "N")
 
         bad_wind = forecast_payload()
         bad_wind["daily_units"]["wind_speed_10m_max"] = "km/h"
@@ -105,6 +111,12 @@ class WeatherTests(unittest.TestCase):
         bad_prob["daily"]["precipitation_probability_max"] = [10, 20, 120, 10, 10, 10, 10]
         with self.assertRaises(WeatherError):
             parse_weather(bad_prob, self.area, "https://example.test", self.now)
+
+        bad_direction = forecast_payload()
+        bad_direction["daily_units"]["wind_direction_10m_dominant"] = "°"
+        bad_direction["daily"]["wind_direction_10m_dominant"] = [0, 45, 90, 361, 180, 270, 0]
+        with self.assertRaises(WeatherError):
+            parse_weather(bad_direction, self.area, "https://example.test", self.now)
 
     def test_unexpected_units_and_negative_rain_are_rejected(self):
         bad_units = forecast_payload()

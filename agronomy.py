@@ -48,6 +48,7 @@ class WaterBalanceDay:
     wind_speed_max_kmh: float | None = None
     rain_probability_pct: float | None = None
     humidity_mean_pct: float | None = None
+    wind_direction_deg: float | None = None
     gdd_base10: float | None = None
 
 
@@ -125,6 +126,7 @@ def compute_agro_climatic_summary(weather: WeatherResult) -> AgroClimaticSummary
             wind_speed_max_kmh=day.wind_speed_max_kmh,
             rain_probability_pct=day.rain_probability_pct,
             humidity_mean_pct=day.humidity_mean_pct,
+            wind_direction_deg=day.wind_direction_deg,
             gdd_base10=gdd,
         ))
 

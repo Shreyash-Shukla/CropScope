@@ -59,6 +59,7 @@ class ForecastDay:
     wind_speed_max_kmh: float | None = None
     rain_probability_pct: float | None = None
     humidity_mean_pct: float | None = None
+    wind_direction_deg: float | None = None
 
 
 @dataclass(frozen=True)

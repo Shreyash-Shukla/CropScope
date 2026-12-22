@@ -101,6 +101,7 @@ class AnalysisTests(unittest.TestCase):
                 wind_speed_max_kmh=21.0,
                 rain_probability_pct=15.0,
                 humidity_mean_pct=65.0,
+                wind_direction_deg=225.0,
             )
             for i in range(7)
         )
@@ -112,6 +113,7 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(loaded.days[0].wind_speed_max_kmh, 21.0)
         self.assertEqual(loaded.days[0].rain_probability_pct, 15.0)
         self.assertEqual(loaded.days[0].humidity_mean_pct, 65.0)
+        self.assertEqual(loaded.days[0].wind_direction_deg, 225.0)
 
         outcome = analyze(
             self.request,

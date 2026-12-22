@@ -22,6 +22,7 @@ from analysis import AnalysisOutcome
 from location import generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
+from weather import wind_compass
 
 
 def _csv_cell(value: object) -> object:
@@ -40,7 +41,7 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
-        "min_temp_c", "wind_speed_max_kmh", "humidity_mean_pct", "et0_mm",
+        "min_temp_c", "wind_speed_max_kmh", "wind_direction_deg", "humidity_mean_pct", "et0_mm",
         "net_p_minus_et0_mm", "forecast_timezone", "fetched_at_utc",
         "source_url", "saved_result", "area_south", "area_west",
         "area_north", "area_east",
@@ -49,7 +50,7 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     for day in weather.days:
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
-            day.max_temp_c, day.min_temp_c, day.wind_speed_max_kmh,
+            day.max_temp_c, day.min_temp_c, day.wind_speed_max_kmh, day.wind_direction_deg,
             day.humidity_mean_pct, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
             weather.timezone, weather.fetched_at_utc.isoformat(),
             weather.source_url, outcome.weather.cached, area.south, area.west,
@@ -286,6 +287,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 lines.append(f"  - {alert.message}")
         has_min = any(d.min_temp_c is not None for d in summary.days)
         has_wind = any(d.wind_speed_max_kmh is not None for d in summary.days)
+        has_wind_direction = any(d.wind_direction_deg is not None for d in summary.days)
         has_prob = any(d.rain_probability_pct is not None for d in summary.days)
         has_hum = any(d.humidity_mean_pct is not None for d in summary.days)
         header_cols = ["Date", "Rain (mm)", "Max Temp (°C)"]
@@ -296,6 +298,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         if has_wind:
             header_cols.append("Wind (km/h)")
             align_cols.append("---:")
+        if has_wind_direction:
+            header_cols.append("Dominant Wind")
+            align_cols.append("---")
         if has_prob:
             header_cols.append("Rain Prob (%)")
             align_cols.append("---:")
@@ -315,6 +320,8 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 cells.append(f"{row.min_temp_c:.1f}" if row.min_temp_c is not None else "—")
             if has_wind:
                 cells.append(f"{row.wind_speed_max_kmh:.1f}" if row.wind_speed_max_kmh is not None else "—")
+            if has_wind_direction:
+                cells.append(f"{wind_compass(row.wind_direction_deg)} ({row.wind_direction_deg:.0f}°)" if row.wind_direction_deg is not None else "—")
             if has_prob:
                 cells.append(f"{row.rain_probability_pct:.0f}" if row.rain_probability_pct is not None else "—")
             if has_hum:
@@ -530,6 +537,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                     "max_temp_c": d.max_temp_c,
                     "min_temp_c": d.min_temp_c,
                     "wind_speed_max_kmh": d.wind_speed_max_kmh,
+                    "wind_direction_deg": d.wind_direction_deg,
                     "rain_probability_pct": d.rain_probability_pct,
                     "humidity_mean_pct": d.humidity_mean_pct,
                     "gdd_base10": d.gdd_base10,
@@ -692,9 +700,10 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         for d in summary.days:
             min_t = f"{d.min_temp_c:.1f}°C" if d.min_temp_c is not None else "—"
             wind = f"{d.wind_speed_max_kmh:.1f} km/h" if d.wind_speed_max_kmh is not None else "—"
+            wind_direction = f"{wind_compass(d.wind_direction_deg)} ({d.wind_direction_deg:.0f}°)" if d.wind_direction_deg is not None else "—"
             rows_html.append(
                 f"<tr><td>{esc(d.day.isoformat())}</td><td>{d.rain_mm:.1f}</td><td>{d.max_temp_c:.1f}</td>"
-                f"<td>{esc(min_t)}</td><td>{esc(wind)}</td><td>{d.et0_mm:.1f}</td>"
+                f"<td>{esc(min_t)}</td><td>{esc(wind)}</td><td>{esc(wind_direction)}</td><td>{d.et0_mm:.1f}</td>"
                 f"<td>{d.net_balance_mm:+.1f}</td><td>{esc(d.suitability)}</td></tr>"
             )
         weather_html = (
@@ -706,7 +715,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<div class='kpi'><span>Spray / Machinery Days</span><strong>{len(windows.spraying_favorable_days)} / {len(windows.machinery_accessible_days)} of 7</strong></div>"
             f"</div>"
             f"<ul class='alerts'>{alerts_html}</ul>"
-            f"<table><thead><tr><th>Date</th><th>Rain (mm)</th><th>Max (°C)</th><th>Min</th><th>Wind</th>"
+            f"<table><thead><tr><th>Date</th><th>Rain (mm)</th><th>Max (°C)</th><th>Min</th><th>Wind</th><th>Dominant wind</th>"
             f"<th>ET₀ (mm)</th><th>Net (mm)</th><th>Suitability</th></tr></thead>"
             f"<tbody>{''.join(rows_html)}</tbody></table>"
         )
