@@ -495,6 +495,15 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "deficit_m3": crop_plan.deficit_m3,
                 "deficit_liters_per_acre": crop_plan.deficit_liters_per_acre,
                 "status_label": crop_plan.status_label,
+                "cumulative_days": [
+                    {
+                        "date": day.day.isoformat(),
+                        "rain_to_date_mm": day.cumulative_rain_mm,
+                        "etc_to_date_mm": day.cumulative_etc_mm,
+                        "p_minus_etc_to_date_mm": day.cumulative_balance_mm,
+                    }
+                    for day in crop_plan.days
+                ],
             },
             "favorable_days_count": summary.favorable_days_count,
             "min_temp_c": summary.min_temp_c,

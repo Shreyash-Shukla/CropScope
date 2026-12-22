@@ -460,6 +460,9 @@ class CropWaterDay:
     et0_mm: float
     etc_mm: float
     crop_balance_mm: float
+    cumulative_rain_mm: float
+    cumulative_etc_mm: float
+    cumulative_balance_mm: float
 
 
 @dataclass(frozen=True)
@@ -506,6 +509,9 @@ def compute_crop_water_plan(
             et0_mm=round(d.et0_mm, 2),
             etc_mm=etc,
             crop_balance_mm=bal,
+            cumulative_rain_mm=round(total_rain, 2),
+            cumulative_etc_mm=round(total_etc, 2),
+            cumulative_balance_mm=round(total_rain - total_etc, 2),
         ))
 
     total_rain = round(total_rain, 2)

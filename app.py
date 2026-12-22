@@ -1196,6 +1196,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             f"📊 {crop_plan.guidance_note}{irrig_note} "
             "*(FAO-56 atmospheric estimate only; verify soil moisture on site before irrigating.)*"
         )
+        st.markdown(f"**Cumulative forecast rain vs crop demand ({len_unit})**")
+        cumulative_frame = pd.DataFrame({
+            "Date": [day.day.isoformat() for day in crop_plan.days],
+            f"Rain to date ({len_unit})": [to_len(day.cumulative_rain_mm) for day in crop_plan.days],
+            f"ETc to date ({len_unit})": [to_len(day.cumulative_etc_mm) for day in crop_plan.days],
+            f"P − ETc to date ({len_unit})": [to_len(day.cumulative_balance_mm) for day in crop_plan.days],
+        })
+        st.line_chart(cumulative_frame, x="Date", y=cumulative_frame.columns[1:].tolist(), y_label=len_unit, height=260)
+        st.caption("Each point sums forecast rain and estimated crop demand from the first displayed date. It does not represent measured soil moisture or an irrigation amount.")
 
     with st.expander("🚜 Field Operations Planner (7-day operational windows)", expanded=False):
         op1, op2, op3 = st.columns(3)

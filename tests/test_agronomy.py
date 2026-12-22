@@ -238,6 +238,8 @@ class AgronomyTests(unittest.TestCase):
         self.assertGreater(plan.deficit_m3, 0.0)
         self.assertGreater(plan.deficit_liters_per_acre, 120_000.0)
         self.assertIn("Deficit", plan.status_label)
+        self.assertAlmostEqual(plan.days[-1].cumulative_balance_mm, plan.crop_net_balance_mm)
+        self.assertAlmostEqual(plan.days[2].cumulative_etc_mm, 13.8)
 
 
 if __name__ == "__main__":

@@ -150,6 +150,11 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(data["weather"]["favorable_days_count"], 1)
         self.assertIn("crop_water_plan", data["weather"])
         self.assertAlmostEqual(data["weather"]["crop_water_plan"]["kc"], 0.85)
+        self.assertEqual(len(data["weather"]["crop_water_plan"]["cumulative_days"]), 7)
+        self.assertAlmostEqual(
+            data["weather"]["crop_water_plan"]["cumulative_days"][-1]["p_minus_etc_to_date_mm"],
+            data["weather"]["crop_water_plan"]["crop_net_balance_mm"],
+        )
         self.assertIn("operational_windows", data["weather"])
         self.assertIn("alerts", data["weather"])
         self.assertEqual(data["satellite"]["scene_id"], "scene-karnal-123")

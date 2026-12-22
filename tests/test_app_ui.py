@@ -219,6 +219,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("7-Day Crop Demand (ETc)", metric_labels)
         self.assertIn("Crop Net Balance (P − ETc)", metric_labels)
         self.assertIn("Est. Deficit Volume", metric_labels)
+        self.assertTrue(any("Cumulative forecast rain vs crop demand" in m.value for m in at.markdown))
 
     def test_spatial_scouting_and_colorblind_toggle_render(self):
         import io
