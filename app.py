@@ -86,6 +86,7 @@ from reporting import (
     generate_advisory_html,
     generate_advisory_json,
     generate_advisory_markdown,
+    generate_analysis_bundle,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -1731,6 +1732,7 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
                 help="All-day planning cues for forecast machinery, spraying, and scouting windows; verify conditions on site.",
             )
 
+    marked_ids: set[str] = set()
     if outcome.suggestions:
         marked_ids = {
             item.candidate.id for item in outcome.suggestions
@@ -1744,6 +1746,15 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             use_container_width=True,
             help="Includes suggestion evidence and the follow-up boxes marked in this app session.",
         )
+
+    st.download_button(
+        label="Download complete analysis bundle (ZIP)",
+        data=generate_analysis_bundle(outcome, marked_ids),
+        file_name=f"{filename_base}_bundle.zip",
+        mime="application/zip",
+        use_container_width=True,
+        help="Offline reports, boundary, available forecast and satellite artifacts, and a source manifest for this analysis area.",
+    )
 
     brief_text = generate_whatsapp_brief(outcome, lang=lang)
     with st.expander("📲 Share Field Brief via WhatsApp / SMS (Localized Copyable Summary)", expanded=False):

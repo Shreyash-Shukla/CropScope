@@ -1,6 +1,7 @@
 import json
 import csv
 import io
+import zipfile
 import unittest
 from datetime import date, datetime, timedelta, timezone
 
@@ -14,6 +15,7 @@ from reporting import (
     generate_advisory_html,
     generate_advisory_json,
     generate_advisory_markdown,
+    generate_analysis_bundle,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -50,6 +52,25 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_analysis_bundle_contains_only_available_source_artifacts(self):
+        full = generate_analysis_bundle(sample_outcome(), {"check_drainage"}, generated_at=NOW)
+        with zipfile.ZipFile(io.BytesIO(full)) as archive:
+            names = set(archive.namelist())
+            self.assertTrue({"manifest.json", "advisory.md", "advisory.json", "advisory.html",
+                             "boundary.geojson", "forecast.csv", "fieldwork.ics",
+                             "scouting_checklist.md", "satellite_ndvi.png"} <= names)
+            self.assertEqual(archive.read("satellite_ndvi.png"), b"ndvi")
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertEqual(set(manifest["files"]), names - {"manifest.json"})
+            self.assertEqual(manifest["satellite"]["scene_id"], "scene-karnal-123")
+            self.assertIn("- [x] Check drainage", archive.read("scouting_checklist.md").decode())
+
+        partial = generate_analysis_bundle(sample_outcome(weather_ok=False), generated_at=NOW)
+        with zipfile.ZipFile(io.BytesIO(partial)) as archive:
+            self.assertNotIn("forecast.csv", archive.namelist())
+            self.assertNotIn("fieldwork.ics", archive.namelist())
+            self.assertFalse(json.loads(archive.read("manifest.json"))["weather"]["available"])
+
     def test_scouting_checklist_marks_only_supported_suggestions(self):
         outcome = sample_outcome()
         checklist = generate_scouting_checklist(outcome, {"check_drainage", "invented"}, generated_at=NOW)

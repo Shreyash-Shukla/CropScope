@@ -6,6 +6,7 @@ import hashlib
 import html
 import io
 import json
+import zipfile
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
@@ -18,6 +19,7 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome
+from location import generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
 
@@ -162,6 +164,63 @@ def generate_scouting_checklist(
         ))
     lines.extend(("", "Recheck current weather and conditions on site before acting. NDVI alone cannot diagnose disease or prescribe inputs.", ""))
     return "\n".join(lines)
+
+
+def generate_analysis_bundle(
+    outcome: AnalysisOutcome,
+    marked_ids: set[str] | None = None,
+    generated_at: datetime | None = None,
+) -> bytes:
+    """Package the current area's reports and available source artifacts."""
+    now = generated_at or datetime.now(timezone.utc)
+    files: dict[str, bytes | str] = {
+        "advisory.md": generate_advisory_markdown(outcome, generated_at=now),
+        "advisory.json": generate_advisory_json(outcome, generated_at=now),
+        "advisory.html": generate_advisory_html(outcome, generated_at=now),
+        "boundary.geojson": generate_area_geojson_str(
+            outcome.request.area, f"{outcome.request.crop} Field Boundary"
+        ),
+    }
+    forecast_csv = generate_forecast_csv(outcome)
+    if forecast_csv is not None:
+        files["forecast.csv"] = forecast_csv
+        files["fieldwork.ics"] = generate_fieldwork_calendar(outcome) or ""
+    checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now)
+    if checklist is not None:
+        files["scouting_checklist.md"] = checklist
+    satellite = outcome.satellite.result
+    if isinstance(satellite, SatelliteResult):
+        if satellite.true_color_png:
+            files["satellite_true_color.png"] = satellite.true_color_png
+        if satellite.ndvi_png:
+            files["satellite_ndvi.png"] = satellite.ndvi_png
+
+    weather = outcome.weather.result
+    manifest = {
+        "generated_at_utc": now.astimezone(timezone.utc).isoformat(),
+        "files": sorted(files),
+        "weather": {
+            "available": isinstance(weather, WeatherResult),
+            "saved_result": outcome.weather.cached,
+            "fetched_at_utc": weather.fetched_at_utc.isoformat() if isinstance(weather, WeatherResult) else None,
+            "forecast_timezone": weather.timezone if isinstance(weather, WeatherResult) else None,
+            "source_url": weather.source_url if isinstance(weather, WeatherResult) else None,
+        },
+        "satellite": {
+            "available": isinstance(satellite, SatelliteResult),
+            "saved_result": outcome.satellite.cached,
+            "scene_id": satellite.scene_id if isinstance(satellite, SatelliteResult) else None,
+            "acquired_at_utc": satellite.acquired_at_utc.isoformat() if isinstance(satellite, SatelliteResult) else None,
+            "fetched_at_utc": satellite.fetched_at_utc.isoformat() if isinstance(satellite, SatelliteResult) else None,
+            "catalog_url": satellite.catalog_url if isinstance(satellite, SatelliteResult) else None,
+        },
+    }
+    files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
 
 
 def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime | None = None) -> str:
