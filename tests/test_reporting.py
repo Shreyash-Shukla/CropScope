@@ -191,6 +191,9 @@ class ReportingTests(unittest.TestCase):
                 min_temp_c=8.0 + i,
                 wind_speed_max_kmh=18.5,
                 wind_direction_deg=225.0,
+                sunrise_local=f"{(date(2026, 11, 1) + timedelta(days=i)).isoformat()}T07:10",
+                sunset_local=f"{(date(2026, 11, 1) + timedelta(days=i)).isoformat()}T17:30",
+                daylight_seconds=37200.0,
                 rain_probability_pct=20.0,
                 humidity_mean_pct=75.0,
             )
@@ -209,6 +212,8 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Min Temp (°C)", md)
         self.assertIn("Wind (km/h)", md)
         self.assertIn("SW (225°)", md)
+        self.assertIn("Local daylight (Asia/Kolkata)", md)
+        self.assertIn("10 h 20 min", md)
         self.assertIn("GDD Base 10°C", md)
 
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
@@ -217,7 +222,10 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNotNone(data["weather"]["total_gdd_base10"])
         self.assertEqual(data["weather"]["days"][0]["wind_speed_max_kmh"], 18.5)
         self.assertEqual(data["weather"]["days"][0]["wind_direction_deg"], 225.0)
+        self.assertEqual(data["weather"]["days"][0]["daylight_seconds"], 37200.0)
         self.assertIn("wind_direction_deg", generate_forecast_csv(outcome))
+        self.assertIn("sunrise_local", generate_forecast_csv(outcome))
+        self.assertIn("Local daylight", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_spatial_uniformity_and_quadrants(self):
         base = sample_outcome(weather_ok=False, satellite_ok=True)

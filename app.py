@@ -93,7 +93,7 @@ from reporting import (
     generate_whatsapp_brief,
 )
 from satellite import observation_coverage, summarize_scouting_hotspot
-from weather import wind_compass
+from weather import daylight_label, wind_compass
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1225,6 +1225,20 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         st.markdown(f"**🚜 Machinery accessible days:** {format_days(windows.machinery_accessible_days)}")
         st.markdown(f"**🚿 Spraying favorable days:** {format_days(windows.spraying_favorable_days)}")
         st.markdown(f"**🔍 Recommended scouting days:** {format_days(windows.scouting_recommended_days)}")
+        if any(day.daylight_seconds is not None for day in result.days):
+            st.divider()
+            st.markdown("**Daylight planning**")
+            solar_rows = []
+            for day in result.days:
+                polar = day.daylight_seconds is not None and (day.daylight_seconds <= 0 or day.daylight_seconds >= 86400)
+                solar_rows.append({
+                    "Date": day.day.isoformat(),
+                    "Sunrise (local)": day.sunrise_local[11:16] if day.sunrise_local and not polar else "—",
+                    "Sunset (local)": day.sunset_local[11:16] if day.sunset_local and not polar else "—",
+                    "Daylight": daylight_label(day.daylight_seconds) if day.daylight_seconds is not None else "—",
+                })
+            st.dataframe(pd.DataFrame(solar_rows), hide_index=True, width="stretch")
+            st.caption(f"Times are local to {result.timezone}. At polar night or continuous daylight, sunrise and sunset are not meaningful. This is daylight availability, not a safe work-hour forecast.")
 
     st.caption(
         f"Fetched {result.fetched_at_utc.strftime('%d %b %Y, %H:%M UTC')} from "

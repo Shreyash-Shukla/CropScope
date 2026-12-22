@@ -102,6 +102,9 @@ class AnalysisTests(unittest.TestCase):
                 rain_probability_pct=15.0,
                 humidity_mean_pct=65.0,
                 wind_direction_deg=225.0,
+                sunrise_local=f"{(date(2026, 10, 30) + timedelta(days=i)).isoformat()}T07:10",
+                sunset_local=f"{(date(2026, 10, 30) + timedelta(days=i)).isoformat()}T17:30",
+                daylight_seconds=37200.0,
             )
             for i in range(7)
         )
@@ -114,6 +117,8 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(loaded.days[0].rain_probability_pct, 15.0)
         self.assertEqual(loaded.days[0].humidity_mean_pct, 65.0)
         self.assertEqual(loaded.days[0].wind_direction_deg, 225.0)
+        self.assertEqual(loaded.days[0].sunrise_local, "2026-10-30T07:10")
+        self.assertEqual(loaded.days[0].daylight_seconds, 37200.0)
 
         outcome = analyze(
             self.request,

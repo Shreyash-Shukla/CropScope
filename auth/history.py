@@ -61,6 +61,9 @@ def record_scan_outcome(
                         "min_temp_c": d.min_temp_c,
                         "wind_speed_max_kmh": d.wind_speed_max_kmh,
                         "wind_direction_deg": d.wind_direction_deg,
+                        "sunrise_local": d.sunrise_local,
+                        "sunset_local": d.sunset_local,
+                        "daylight_seconds": d.daylight_seconds,
                         "rain_probability_pct": d.rain_probability_pct,
                         "humidity_mean_pct": d.humidity_mean_pct,
                     }

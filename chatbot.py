@@ -31,7 +31,7 @@ from analysis import AnalysisOutcome
 from i18n import SUPPORTED_LANGUAGES, t
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
-from weather import wind_compass
+from weather import daylight_label, wind_compass
 
 logger = logging.getLogger(__name__)
 
@@ -263,6 +263,14 @@ def build_farmer_dossier(
                 row_cells.append(f"{d.humidity_mean_pct:.0f}%" if d.humidity_mean_pct is not None else "—")
             row_cells.extend([f"{d.rain_mm:.1f} mm", f"{d.et0_mm:.1f} mm", f"{d.net_balance_mm:+.1f} mm", d.suitability, d.reason])
             lines.append("| " + " | ".join(row_cells) + " |")
+
+        if any(d.daylight_seconds is not None for d in summary.days):
+            lines.append(f"\n### Local daylight ({weather_res.timezone}; astronomical times, not safe work hours):")
+            for d in summary.days:
+                if d.daylight_seconds is not None:
+                    sunrise = d.sunrise_local[11:16] if d.sunrise_local else "no sunrise"
+                    sunset = d.sunset_local[11:16] if d.sunset_local else "no sunset"
+                    lines.append(f"- {d.day}: sunrise {sunrise}, sunset {sunset}, daylight {daylight_label(d.daylight_seconds)}")
 
         if alerts:
             lines.append("")

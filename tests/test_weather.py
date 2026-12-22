@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, fetch_weather, parse_weather, wind_compass
+from weather import WeatherError, daylight_label, fetch_weather, parse_weather, wind_compass
 
 
 def forecast_payload():
@@ -72,6 +72,9 @@ class WeatherTests(unittest.TestCase):
         self.assertIn("precipitation_probability_max", query["daily"][0])
         self.assertIn("relative_humidity_2m_mean", query["daily"][0])
         self.assertIn("wind_direction_10m_dominant", query["daily"][0])
+        self.assertIn("sunrise", query["daily"][0])
+        self.assertIn("sunset", query["daily"][0])
+        self.assertIn("daylight_duration", query["daily"][0])
         self.assertEqual(len(result.days), 7)
 
     def test_optional_microclimate_fields_parsed_and_validated(self):
@@ -128,6 +131,28 @@ class WeatherTests(unittest.TestCase):
         negative_rain["daily"]["rain_sum"][0] = -0.5
         with self.assertRaises(WeatherError):
             parse_weather(negative_rain, self.area, "https://example.test", self.now)
+
+    def test_local_daylight_and_polar_night(self):
+        payload = forecast_payload()
+        payload["daily_units"].update({"sunrise": "iso8601", "sunset": "iso8601", "daylight_duration": "s"})
+        payload["daily"].update({
+            "sunrise": [f"{day}T07:10" for day in payload["daily"]["time"]],
+            "sunset": [f"{day}T17:30" for day in payload["daily"]["time"]],
+            "daylight_duration": [37200.0] * 7,
+        })
+        payload["daily"]["sunrise"][1] = "2026-10-30T00:00"
+        payload["daily"]["sunset"][1] = "2026-10-30T00:00"
+        payload["daily"]["daylight_duration"][1] = 0.0
+        result = parse_weather(payload, self.area, "https://example.test", self.now)
+        self.assertEqual(result.days[0].sunrise_local, "2026-10-29T07:10")
+        self.assertEqual(daylight_label(result.days[0].daylight_seconds), "10 h 20 min")
+        self.assertIsNone(result.days[1].sunrise_local)
+        self.assertIsNone(result.days[1].sunset_local)
+        self.assertEqual(result.days[1].daylight_seconds, 0.0)
+
+        payload["daily"]["sunrise"][2] = "2026-11-05T07:10"
+        with self.assertRaises(WeatherError):
+            parse_weather(payload, self.area, "https://example.test", self.now)
 
 
 if __name__ == "__main__":

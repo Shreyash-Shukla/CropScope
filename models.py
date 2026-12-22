@@ -60,6 +60,9 @@ class ForecastDay:
     rain_probability_pct: float | None = None
     humidity_mean_pct: float | None = None
     wind_direction_deg: float | None = None
+    sunrise_local: str | None = None
+    sunset_local: str | None = None
+    daylight_seconds: float | None = None
 
 
 @dataclass(frozen=True)

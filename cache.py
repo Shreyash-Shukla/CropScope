@@ -64,6 +64,9 @@ class CacheStore:
                     "rain_probability_pct": row.rain_probability_pct,
                     "humidity_mean_pct": row.humidity_mean_pct,
                     "wind_direction_deg": row.wind_direction_deg,
+                    "sunrise_local": row.sunrise_local,
+                    "sunset_local": row.sunset_local,
+                    "daylight_seconds": row.daylight_seconds,
                 }
                 for row in result.days
             ],
@@ -86,6 +89,9 @@ class CacheStore:
                     rain_probability_pct=opt_float(row.get("rain_probability_pct")),
                     humidity_mean_pct=opt_float(row.get("humidity_mean_pct")),
                     wind_direction_deg=opt_float(row.get("wind_direction_deg")),
+                    sunrise_local=row.get("sunrise_local"),
+                    sunset_local=row.get("sunset_local"),
+                    daylight_seconds=opt_float(row.get("daylight_seconds")),
                 )
                 for row in payload["days"]
             )

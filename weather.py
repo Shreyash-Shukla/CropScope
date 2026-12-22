@@ -20,6 +20,9 @@ DAILY_FIELDS = (
     "precipitation_probability_max",
     "relative_humidity_2m_mean",
     "wind_direction_10m_dominant",
+    "sunrise",
+    "sunset",
+    "daylight_duration",
 )
 OPTIONAL_UNIT_SPECS = {
     "temperature_2m_min": ("min temperature", "°C", None, None),
@@ -27,6 +30,7 @@ OPTIONAL_UNIT_SPECS = {
     "precipitation_probability_max": ("rain probability", "%", 0.0, 100.0),
     "relative_humidity_2m_mean": ("relative humidity", "%", 0.0, 100.0),
     "wind_direction_10m_dominant": ("dominant wind direction", "°", 0.0, 360.0),
+    "daylight_duration": ("daylight duration", "s", 0.0, 86400.0),
 }
 
 
@@ -34,6 +38,13 @@ def wind_compass(degrees: float) -> str:
     """Map meteorological direction degrees to an eight-point compass label."""
     labels = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     return labels[int(((degrees % 360.0) + 22.5) // 45.0) % 8]
+
+
+def daylight_label(seconds: float) -> str:
+    """Format an astronomical daylight duration to the nearest minute."""
+    minutes = round(seconds / 60.0)
+    hours, remaining = divmod(minutes, 60)
+    return f"{hours} h {remaining:02d} min"
 
 
 class WeatherError(Exception):
@@ -71,6 +82,38 @@ def _optional_series(daily: dict, units: dict, key: str) -> list[float | None] |
             raise WeatherError(f"The forecast contains an out-of-range {label} value.")
         parsed.append(val)
     return parsed
+
+
+def _optional_local_times(daily: dict, units: dict, key: str, dates: list[str]) -> list[str | None] | None:
+    if key not in daily or daily.get(key) is None:
+        return None
+    if units.get(key) != "iso8601":
+        raise WeatherError(f"The weather service returned unexpected units for {key}.")
+    values = daily[key]
+    if not isinstance(values, list) or len(values) != 7:
+        raise WeatherError(f"The weather service did not return seven days of {key}.")
+    parsed = []
+    for index, raw in enumerate(values):
+        if raw is None:
+            parsed.append(None)
+            continue
+        if not isinstance(raw, str):
+            raise WeatherError(f"The forecast contains an invalid {key} time.")
+        try:
+            timestamp = datetime.fromisoformat(raw)
+            expected_date = date.fromisoformat(dates[index])
+        except ValueError as exc:
+            raise WeatherError(f"The forecast contains an invalid {key} time.") from exc
+        if timestamp.date() != expected_date:
+            raise WeatherError(f"The forecast contains an invalid {key} date.")
+        parsed.append(raw)
+    return parsed
+
+
+def _meaningful_solar_time(series: list[str | None] | None, index: int, duration: float | None) -> str | None:
+    if duration is not None and (duration <= 0 or duration >= 86400):
+        return None
+    return series[index] if series else None
 
 
 def parse_weather(
@@ -112,6 +155,9 @@ def parse_weather(
     rain_probs = _optional_series(daily, units, "precipitation_probability_max")
     humidities = _optional_series(daily, units, "relative_humidity_2m_mean")
     wind_directions = _optional_series(daily, units, "wind_direction_10m_dominant")
+    sunrises = _optional_local_times(daily, units, "sunrise", dates)
+    sunsets = _optional_local_times(daily, units, "sunset", dates)
+    daylight_durations = _optional_series(daily, units, "daylight_duration")
 
     try:
         rows = tuple(
@@ -125,6 +171,9 @@ def parse_weather(
                 rain_probability_pct=rain_probs[index] if rain_probs else None,
                 humidity_mean_pct=humidities[index] if humidities else None,
                 wind_direction_deg=wind_directions[index] if wind_directions else None,
+                sunrise_local=_meaningful_solar_time(sunrises, index, daylight_durations[index] if daylight_durations else None),
+                sunset_local=_meaningful_solar_time(sunsets, index, daylight_durations[index] if daylight_durations else None),
+                daylight_seconds=daylight_durations[index] if daylight_durations else None,
             )
             for index in range(7)
         )

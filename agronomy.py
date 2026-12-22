@@ -49,6 +49,9 @@ class WaterBalanceDay:
     rain_probability_pct: float | None = None
     humidity_mean_pct: float | None = None
     wind_direction_deg: float | None = None
+    sunrise_local: str | None = None
+    sunset_local: str | None = None
+    daylight_seconds: float | None = None
     gdd_base10: float | None = None
 
 
@@ -127,6 +130,9 @@ def compute_agro_climatic_summary(weather: WeatherResult) -> AgroClimaticSummary
             rain_probability_pct=day.rain_probability_pct,
             humidity_mean_pct=day.humidity_mean_pct,
             wind_direction_deg=day.wind_direction_deg,
+            sunrise_local=day.sunrise_local,
+            sunset_local=day.sunset_local,
+            daylight_seconds=day.daylight_seconds,
             gdd_base10=gdd,
         ))
 

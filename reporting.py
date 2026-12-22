@@ -22,7 +22,7 @@ from analysis import AnalysisOutcome
 from location import generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
-from weather import wind_compass
+from weather import daylight_label, wind_compass
 
 
 def _csv_cell(value: object) -> object:
@@ -41,7 +41,8 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
-        "min_temp_c", "wind_speed_max_kmh", "wind_direction_deg", "humidity_mean_pct", "et0_mm",
+        "min_temp_c", "wind_speed_max_kmh", "wind_direction_deg", "humidity_mean_pct",
+        "sunrise_local", "sunset_local", "daylight_seconds", "et0_mm",
         "net_p_minus_et0_mm", "forecast_timezone", "fetched_at_utc",
         "source_url", "saved_result", "area_south", "area_west",
         "area_north", "area_east",
@@ -51,7 +52,8 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
             day.max_temp_c, day.min_temp_c, day.wind_speed_max_kmh, day.wind_direction_deg,
-            day.humidity_mean_pct, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
+            day.humidity_mean_pct, day.sunrise_local, day.sunset_local,
+            day.daylight_seconds, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
             weather.timezone, weather.fetched_at_utc.isoformat(),
             weather.source_url, outcome.weather.cached, area.south, area.west,
             area.north, area.east,
@@ -329,6 +331,18 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             cells.extend([f"{row.et0_mm:.1f}", f"{row.net_balance_mm:+.1f}", row.suitability, row.reason])
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
+        if any(day.daylight_seconds is not None for day in summary.days):
+            lines.extend((
+                f"### Local daylight ({weather_res.timezone})",
+                "", "| Date | Sunrise | Sunset | Daylight |",
+                "| --- | ---: | ---: | ---: |",
+            ))
+            for day in summary.days:
+                sunrise = day.sunrise_local[11:16] if day.sunrise_local else "—"
+                sunset = day.sunset_local[11:16] if day.sunset_local else "—"
+                daylight = daylight_label(day.daylight_seconds) if day.daylight_seconds is not None else "—"
+                lines.append(f"| {day.day} | {sunrise} | {sunset} | {daylight} |")
+            lines.extend(("", "Daylight is astronomical availability, not a verified safe fieldwork window.", ""))
     elif outcome.weather.error:
         lines.extend([
             f"*Weather data unavailable: {outcome.weather.error}*",
@@ -538,6 +552,9 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                     "min_temp_c": d.min_temp_c,
                     "wind_speed_max_kmh": d.wind_speed_max_kmh,
                     "wind_direction_deg": d.wind_direction_deg,
+                    "sunrise_local": d.sunrise_local,
+                    "sunset_local": d.sunset_local,
+                    "daylight_seconds": d.daylight_seconds,
                     "rain_probability_pct": d.rain_probability_pct,
                     "humidity_mean_pct": d.humidity_mean_pct,
                     "gdd_base10": d.gdd_base10,
@@ -719,6 +736,22 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<th>ET₀ (mm)</th><th>Net (mm)</th><th>Suitability</th></tr></thead>"
             f"<tbody>{''.join(rows_html)}</tbody></table>"
         )
+        if any(day.daylight_seconds is not None for day in summary.days):
+            daylight_rows = []
+            for day in summary.days:
+                sunrise = day.sunrise_local[11:16] if day.sunrise_local else "—"
+                sunset = day.sunset_local[11:16] if day.sunset_local else "—"
+                duration = daylight_label(day.daylight_seconds) if day.daylight_seconds is not None else "—"
+                daylight_rows.append(
+                    f"<tr><td>{day.day.isoformat()}</td><td>{esc(sunrise)}</td>"
+                    f"<td>{esc(sunset)}</td><td>{esc(duration)}</td></tr>"
+                )
+            weather_html += (
+                f"<h3>Local daylight ({esc(weather_res.timezone)})</h3>"
+                "<p>Daylight is astronomical availability, not a verified safe fieldwork window.</p>"
+                "<table><thead><tr><th>Date</th><th>Sunrise</th><th>Sunset</th><th>Daylight</th></tr></thead>"
+                f"<tbody>{''.join(daylight_rows)}</tbody></table>"
+            )
 
     sat_html = "<p class='muted'>Satellite observation unavailable for this run.</p>"
     if sat_res:
