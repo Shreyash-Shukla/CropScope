@@ -48,6 +48,22 @@ class BandWindow:
     crs: rasterio.crs.CRS
 
 
+@dataclass(frozen=True)
+class ObservationCoverage:
+    usable_area_ha: float
+    masked_area_ha: float
+    scene_age_days: int
+
+
+def observation_coverage(result: SatelliteResult, *, as_of: datetime | None = None) -> ObservationCoverage:
+    """Estimate represented area and scene age from the selected rectangle."""
+    now = as_of or datetime.now(timezone.utc)
+    age = max(0, (now.date() - result.acquired_at_utc.date()).days)
+    usable_fraction = min(100.0, max(0.0, result.valid_pixel_percent)) / 100.0
+    usable_ha = result.area.area_ha * usable_fraction
+    return ObservationCoverage(usable_ha, result.area.area_ha - usable_ha, age)
+
+
 def search_scenes(area: AnalysisArea, *, now: datetime | None = None) -> list[dict]:
     """Search the whole rectangle, then rank recent scenes by cloud and age."""
     now = now or datetime.now(timezone.utc)

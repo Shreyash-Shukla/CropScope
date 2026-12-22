@@ -21,12 +21,24 @@ from satellite import (
     compute_canopy_zones,
     compute_spatial_scouting_metrics,
     fetch_satellite,
+    observation_coverage,
     search_scenes,
     summarize_scouting_hotspot,
 )
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_observation_coverage_uses_selected_area_and_acquisition_date(self):
+        from models import SatelliteResult
+        area = validate_rectangle(47.000, 2.000, 47.004, 2.004)
+        result = SatelliteResult(area, "scene-1", datetime(2026, 10, 25, tzinfo=timezone.utc),
+                                 80.0, "https://example.test", self.now, b"", b"", b"ndvi",
+                                 0.4, 0.4, 75.0, None, 10, 10)
+        coverage = observation_coverage(result, as_of=self.now)
+        self.assertAlmostEqual(coverage.usable_area_ha, area.area_ha * 0.75)
+        self.assertAlmostEqual(coverage.masked_area_ha, area.area_ha * 0.25)
+        self.assertEqual(coverage.scene_age_days, 5)
+
     def setUp(self):
         self.area = validate_rectangle(47.000, 2.000, 47.004, 2.004)
         self.now = datetime(2026, 10, 30, 12, tzinfo=timezone.utc)

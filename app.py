@@ -89,7 +89,7 @@ from reporting import (
     generate_fieldwork_calendar,
     generate_whatsapp_brief,
 )
-from satellite import summarize_scouting_hotspot
+from satellite import observation_coverage, summarize_scouting_hotspot
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1314,6 +1314,7 @@ def _render_ndvi_panel(result: SatelliteResult, use_viridis: bool) -> bytes | No
 
 
 def show_satellite(result: SatelliteResult) -> None:
+    coverage = observation_coverage(result)
     platform_label = getattr(result, "platform", None) or "Sentinel-2"
     mgrs_tile = getattr(result, "mgrs_tile", None)
     sun_elevation = getattr(result, "sun_elevation", None)
@@ -1334,7 +1335,7 @@ def show_satellite(result: SatelliteResult) -> None:
             02 / SATELLITE PASS ACQUISITION
           </div>
           <div style="font-family: var(--font-sans); font-size: 28px; font-weight: 500; color: var(--bone); line-height: 1.05; letter-spacing: -0.02em;">
-            In the last 7 days, <span style="font-family: var(--font-serif); font-style: italic; color: var(--signal);">{platform_label} watched</span> this field.
+            <span style="font-family: var(--font-serif); font-style: italic; color: var(--signal);">{platform_label} observed</span> this area.
           </div>
           <div style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-2); margin-top: 6px; letter-spacing: 0.04em;">
             <span style="color: var(--signal); font-weight: 600;">◆ OPEN-OPTICAL</span> · Scene <code>{result.scene_id}</code> · Acquired {result.acquired_at_utc.strftime('%Y-%m-%d %H:%M:%S UTC')} · Cloud cover: {result.scene_cloud_percent:.1f}% · 10m Ground Resolution{f' · Tile {mgrs_tile}' if mgrs_tile else ''}{f' · Sun Elev: {sun_elevation:.1f}°' if sun_elevation is not None else ''}
@@ -1343,6 +1344,12 @@ def show_satellite(result: SatelliteResult) -> None:
         """,
         unsafe_allow_html=True,
     )
+    st.markdown("**Observation coverage**")
+    cover_c1, cover_c2, cover_c3 = st.columns(3)
+    cover_c1.metric("Usable area (approx.)", f"{coverage.usable_area_ha:.2f} ha", help="Selected rectangle area multiplied by the fraction of usable 10 m pixels.")
+    cover_c2.metric("Masked area (approx.)", f"{coverage.masked_area_ha:.2f} ha", help="Pixels excluded from NDVI because of cloud, shadow, snow, invalid data, or no data.")
+    cover_c3.metric("Scene age", f"{coverage.scene_age_days} days", help="Calendar days since this satellite acquisition; the forecast may have a different date.")
+    st.caption("Coverage is an approximate pixel-based footprint within the selected rectangle, not a surveyed crop area. Scene-wide cloud cover does not describe this rectangle's visibility.")
     if result.quality_message:
         st.warning(result.quality_message)
         st.metric("Usable pixels in selected rectangle", f"{result.valid_pixel_percent:.1f}%")
