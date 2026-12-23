@@ -11,6 +11,7 @@ from location import (
     area_to_geojson,
     generate_area_geojson_str,
     get_ip_location,
+    import_geojson_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
     rectangle_from_geojson,
@@ -87,6 +88,24 @@ class RectangleSelectionTests(unittest.TestCase):
         json_str = generate_area_geojson_str(SAMPLE_AREA)
         loaded = json.loads(json_str)
         self.assertEqual(loaded["type"], "Feature")
+
+    def test_geojson_upload_accepts_one_rectangle_with_optional_points(self):
+        boundary = area_to_geojson(SAMPLE_AREA)
+        self.assertEqual(import_geojson_rectangle(json.dumps(boundary).encode()), SAMPLE_AREA)
+        collection = {"type": "FeatureCollection", "features": [
+            boundary,
+            {"type": "Feature", "geometry": {"type": "Point", "coordinates": [77.05, 29.75]}},
+        ]}
+        self.assertEqual(import_geojson_rectangle(json.dumps(collection).encode()), SAMPLE_AREA)
+        for invalid in (
+            b"not json", b"\xff", b" " * 1_000_001,
+            json.dumps({"type": "FeatureCollection", "features": [boundary, boundary]}).encode(),
+            json.dumps({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [
+                boundary["geometry"]["coordinates"][0], boundary["geometry"]["coordinates"][0],
+            ]}}).encode(),
+        ):
+            with self.subTest(invalid=invalid[:50]), self.assertRaises(LocationError):
+                import_geojson_rectangle(invalid)
 
     def test_area_from_coordinates_creates_valid_rectangle(self):
         area = area_from_coordinates(29.750, 77.050, side_km=0.5)

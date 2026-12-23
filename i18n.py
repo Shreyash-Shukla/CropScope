@@ -191,6 +191,18 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "kn": "ಮಾದರಿ ಕ್ಷೇತ್ರ ಆಯ್ಕೆ (Use sample preset)",
         "ml": "മാതൃകാ കൃഷിയിടം (Use sample preset)",
     },
+    "mode_Import GeoJSON": {
+        "en": "Import GeoJSON",
+        "hi": "GeoJSON फ़ाइल आयात करें (Import GeoJSON)",
+        "pa": "GeoJSON ਫ਼ਾਈਲ ਆਯਾਤ ਕਰੋ (Import GeoJSON)",
+        "mr": "GeoJSON फाइल आयात करा (Import GeoJSON)",
+        "te": "GeoJSON ఫైల్ దిగుమతి చేయండి (Import GeoJSON)",
+        "ta": "GeoJSON கோப்பை இறக்குமதி செய்க (Import GeoJSON)",
+        "gu": "GeoJSON ફાઇલ આયાત કરો (Import GeoJSON)",
+        "bn": "GeoJSON ফাইল আমদানি করুন (Import GeoJSON)",
+        "kn": "GeoJSON ಕಡತವನ್ನು ಆಮದು ಮಾಡಿ (Import GeoJSON)",
+        "ml": "GeoJSON ഫയൽ ഇറക്കുമതി ചെയ്യുക (Import GeoJSON)",
+    },
 
     # Search & Coordinate Labels
     "search_location_label": {

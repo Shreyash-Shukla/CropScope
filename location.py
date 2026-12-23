@@ -73,6 +73,39 @@ def rectangle_from_geojson(drawing: dict) -> AnalysisArea:
     return validate_rectangle(south, west, north, east)
 
 
+def import_geojson_rectangle(raw: bytes) -> AnalysisArea:
+    """Read one valid analysis rectangle from a small GeoJSON file."""
+    if not isinstance(raw, bytes) or len(raw) > 1_000_000:
+        raise LocationError("Choose a GeoJSON file smaller than 1 MB.")
+    try:
+        document = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise LocationError("This file is not valid UTF-8 GeoJSON.") from exc
+    if not isinstance(document, dict):
+        raise LocationError("The GeoJSON must contain one rectangle.")
+    if document.get("type") == "FeatureCollection":
+        features = document.get("features")
+        if not isinstance(features, list):
+            raise LocationError("The GeoJSON feature collection is invalid.")
+        polygons = [
+            feature for feature in features
+            if isinstance(feature, dict)
+            and isinstance(feature.get("geometry"), dict)
+            and feature["geometry"].get("type") == "Polygon"
+        ]
+        if len(polygons) != 1:
+            raise LocationError("The GeoJSON must contain exactly one rectangle polygon.")
+        candidate = polygons[0]
+    elif document.get("type") in ("Feature", "Polygon"):
+        candidate = document
+    else:
+        raise LocationError("Choose a GeoJSON Polygon, Feature, or FeatureCollection with one rectangle.")
+    geometry = candidate.get("geometry", candidate)
+    if not isinstance(geometry, dict) or not isinstance(geometry.get("coordinates"), list) or len(geometry["coordinates"]) != 1:
+        raise LocationError("The imported polygon must be one simple rectangle without holes.")
+    return rectangle_from_geojson(candidate)
+
+
 def area_to_geojson(area: AnalysisArea, name: str | None = None) -> dict:
     """Export an AnalysisArea as standard RFC 7946 GeoJSON Feature."""
     coordinates = [
