@@ -18,6 +18,10 @@ class AppUITests(unittest.TestCase):
         self.assertGreater(len(checks), 0)
         checks[0].check().run()
         self.assertTrue(at.checkbox(key=checks[0].key).value)
+        notes = [field for field in at.text_area if field.label == "Field scouting notes (optional)"]
+        self.assertEqual(len(notes), 1)
+        notes[0].input("Check north gate").run()
+        self.assertEqual(at.text_area(key=notes[0].key).value, "Check north gate")
 
     def test_paste_coordinates_updates_number_inputs(self):
         at = AppTest.from_file(APP_PATH, default_timeout=15)

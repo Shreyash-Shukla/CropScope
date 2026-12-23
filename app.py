@@ -1724,7 +1724,15 @@ def show_suggestions(outcome: AnalysisOutcome) -> None:
         st.write(item.candidate.action)
         st.caption("Evidence: " + " ".join(piece.text for piece in item.evidence))
         st.checkbox("Mark for field follow-up", key=_checklist_widget_key(outcome, item.candidate.id))
-    st.caption("Checklist selections stay in this app session. Download the checklist below to keep a copy.")
+    st.text_area(
+        "Field scouting notes (optional)",
+        key=_checklist_widget_key(outcome, "field_notes"),
+        height=100,
+        max_chars=1000,
+        placeholder="Record what you observed on site or what to check next.",
+        help="Your notes remain in this browser session until you download the checklist or bundle. They are not satellite or forecast evidence.",
+    )
+    st.caption("Checklist selections and notes stay in this app session. Download the checklist below to keep a copy.")
 
 
 def _checklist_widget_key(outcome: AnalysisOutcome, action_id: str) -> str:
@@ -1872,23 +1880,25 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
         )
 
     marked_ids: set[str] = set()
+    field_notes: str | None = None
     if outcome.suggestions:
         marked_ids = {
             item.candidate.id for item in outcome.suggestions
             if st.session_state.get(_checklist_widget_key(outcome, item.candidate.id), False)
         }
+        field_notes = st.session_state.get(_checklist_widget_key(outcome, "field_notes"), "")
         st.download_button(
             label="Download field scouting checklist (Markdown)",
-            data=generate_scouting_checklist(outcome, marked_ids),
+            data=generate_scouting_checklist(outcome, marked_ids, notes=field_notes),
             file_name=f"{filename_base}_scouting_checklist.md",
             mime="text/markdown",
             use_container_width=True,
-            help="Includes suggestion evidence and the follow-up boxes marked in this app session.",
+            help="Includes suggestion evidence, marked follow-ups, and optional user-entered field notes.",
         )
 
     st.download_button(
         label="Download complete analysis bundle (ZIP)",
-        data=generate_analysis_bundle(outcome, marked_ids),
+        data=generate_analysis_bundle(outcome, marked_ids, notes=field_notes),
         file_name=f"{filename_base}_bundle.zip",
         mime="application/zip",
         use_container_width=True,

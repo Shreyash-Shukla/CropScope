@@ -86,6 +86,16 @@ class ReportingTests(unittest.TestCase):
         self.assertNotIn("invented", checklist)
         self.assertIsNone(generate_scouting_checklist(sample_outcome(False, False)))
 
+    def test_user_field_notes_are_labeled_in_checklist_and_bundle(self):
+        outcome = sample_outcome()
+        notes = "Check north gate.\n<soil moisture unknown>"
+        checklist = generate_scouting_checklist(outcome, notes=notes, generated_at=NOW)
+        self.assertIn("Field notes (user-entered, unverified)", checklist)
+        self.assertIn("> Check north gate.", checklist)
+        self.assertIn("&lt;soil moisture unknown&gt;", checklist)
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, notes=notes, generated_at=NOW))) as archive:
+            self.assertIn("Check north gate.", archive.read("scouting_checklist.md").decode())
+
     def test_fieldwork_calendar_is_all_day_and_forecast_labeled(self):
         outcome = sample_outcome()
         ical = generate_fieldwork_calendar(outcome)

@@ -279,6 +279,7 @@ def generate_scouting_checklist(
     outcome: AnalysisOutcome,
     marked_ids: set[str] | None = None,
     generated_at: datetime | None = None,
+    notes: str | None = None,
 ) -> str | None:
     """Make a portable follow-up checklist from supported suggestions only."""
     if not outcome.suggestions:
@@ -309,6 +310,10 @@ def generate_scouting_checklist(
             f"  - Check: {item.candidate.action}",
             f"  - Evidence: {' '.join(piece.text for piece in item.evidence)}",
         ))
+    if notes and notes.strip():
+        clean_notes = notes.strip()[:1000]
+        lines.extend(("", "## Field notes (user-entered, unverified)", ""))
+        lines.extend(f"> {html.escape(line)}" for line in clean_notes.splitlines())
     lines.extend(("", "Recheck current weather and conditions on site before acting. NDVI alone cannot diagnose disease or prescribe inputs.", ""))
     return "\n".join(lines)
 
@@ -317,6 +322,7 @@ def generate_analysis_bundle(
     outcome: AnalysisOutcome,
     marked_ids: set[str] | None = None,
     generated_at: datetime | None = None,
+    notes: str | None = None,
 ) -> bytes:
     """Package the current area's reports and available source artifacts."""
     now = generated_at or datetime.now(timezone.utc)
@@ -334,7 +340,7 @@ def generate_analysis_bundle(
         files["forecast.csv"] = forecast_csv
         files["crop_water_budget.csv"] = generate_crop_water_csv(outcome) or ""
         files["fieldwork.ics"] = generate_fieldwork_calendar(outcome) or ""
-    checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now)
+    checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now, notes=notes)
     if checklist is not None:
         files["scouting_checklist.md"] = checklist
     satellite = outcome.satellite.result
