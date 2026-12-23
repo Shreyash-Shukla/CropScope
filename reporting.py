@@ -8,6 +8,7 @@ import io
 import json
 import math
 import zipfile
+from xml.etree import ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
@@ -92,6 +93,48 @@ def generate_scouting_waypoints_geojson(result: SatelliteResult) -> str | None:
             },
         })
     return json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2) + "\n"
+
+
+def generate_field_kml(outcome: AnalysisOutcome) -> str:
+    """Export the analysis rectangle and any valid scouting centers as KML 2.2."""
+    namespace = "http://www.opengis.net/kml/2.2"
+    ET.register_namespace("", namespace)
+    tag = lambda name: f"{{{namespace}}}{name}"
+    root = ET.Element(tag("kml"))
+    document = ET.SubElement(root, tag("Document"))
+    ET.SubElement(document, tag("name")).text = "CropScope field plan"
+    area = outcome.request.area
+    boundary = ET.SubElement(document, tag("Placemark"))
+    ET.SubElement(boundary, tag("name")).text = f"{outcome.request.crop} analysis rectangle"
+    ET.SubElement(boundary, tag("description")).text = (
+        "Approximate user-selected analysis area; not a surveyed field boundary."
+    )
+    polygon = ET.SubElement(boundary, tag("Polygon"))
+    ring = ET.SubElement(ET.SubElement(polygon, tag("outerBoundaryIs")), tag("LinearRing"))
+    corners = (
+        (area.west, area.south), (area.east, area.south),
+        (area.east, area.north), (area.west, area.north),
+        (area.west, area.south),
+    )
+    ET.SubElement(ring, tag("coordinates")).text = " ".join(
+        f"{longitude:.6f},{latitude:.6f},0" for longitude, latitude in corners
+    )
+    satellite = outcome.satellite.result
+    if isinstance(satellite, SatelliteResult):
+        for point in scouting_waypoints(satellite):
+            marker = ET.SubElement(document, tag("Placemark"))
+            ET.SubElement(marker, tag("name")).text = f"{point['quadrant']} center"
+            ET.SubElement(marker, tag("description")).text = (
+                f"Mean NDVI {point['mean_ndvi']:.3f}; sparse/bare {point['low_vigor_pct']:.1f}%; "
+                f"usable pixels {point['valid_pct']:.1f}%. Scene {satellite.scene_id}; "
+                f"acquired {satellite.acquired_at_utc.isoformat()}. "
+                "Navigation cue only; inspect the surrounding area on site."
+            )
+            marker_point = ET.SubElement(marker, tag("Point"))
+            ET.SubElement(marker_point, tag("coordinates")).text = (
+                f"{point['longitude']:.6f},{point['latitude']:.6f},0"
+            )
+    return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
 def _csv_cell(value: object) -> object:
@@ -284,6 +327,7 @@ def generate_analysis_bundle(
         "boundary.geojson": generate_area_geojson_str(
             outcome.request.area, f"{outcome.request.crop} Field Boundary"
         ),
+        "field_plan.kml": generate_field_kml(outcome),
     }
     forecast_csv = generate_forecast_csv(outcome)
     if forecast_csv is not None:

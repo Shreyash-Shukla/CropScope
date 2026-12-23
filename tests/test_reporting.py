@@ -4,6 +4,7 @@ import io
 import zipfile
 import unittest
 from dataclasses import replace
+from xml.etree import ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
 from analysis import AnalysisOutcome, SourceState
@@ -18,6 +19,7 @@ from reporting import (
     generate_advisory_markdown,
     generate_analysis_bundle,
     generate_crop_water_csv,
+    generate_field_kml,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -132,6 +134,29 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNone(generate_crop_water_csv(sample_outcome(weather_ok=False)))
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("crop_water_budget.csv", archive.namelist())
+
+    def test_field_kml_has_closed_boundary_and_valid_scouting_points(self):
+        outcome = sample_outcome()
+        satellite = replace(outcome.satellite.result, quadrant_stats={
+            "North-West": {"mean_ndvi": 0.33, "low_vigor_pct": 35.0, "valid_pct": 90.0},
+            "South-East": {"mean_ndvi": 0.45, "low_vigor_pct": 22.0, "valid_pct": 0.0},
+        })
+        outcome = replace(
+            outcome,
+            request=replace(outcome.request, crop="Wheat & Rye"),
+            satellite=replace(outcome.satellite, result=satellite),
+        )
+        namespace = {"k": "http://www.opengis.net/kml/2.2"}
+        root = ET.fromstring(generate_field_kml(outcome))
+        ring = root.find(".//k:Polygon/k:outerBoundaryIs/k:LinearRing/k:coordinates", namespace)
+        corners = ring.text.split()
+        self.assertEqual(len(corners), 5)
+        self.assertEqual(corners[0], corners[-1])
+        self.assertEqual(corners[0], f"{SAMPLE_AREA.west:.6f},{SAMPLE_AREA.south:.6f},0")
+        self.assertEqual(len(root.findall(".//k:Point", namespace)), 1)
+        self.assertIn("Wheat & Rye", root.find(".//k:Placemark/k:name", namespace).text)
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
+            self.assertIn("field_plan.kml", archive.namelist())
 
     def test_markdown_full_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)

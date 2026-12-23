@@ -89,6 +89,7 @@ from reporting import (
     generate_advisory_markdown,
     generate_analysis_bundle,
     generate_crop_water_csv,
+    generate_field_kml,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -1830,6 +1831,15 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             use_container_width=True,
             help="Self-contained offline report with embedded satellite images — open in any browser to print or save as PDF.",
         )
+
+    st.download_button(
+        label="Download field map (KML)",
+        data=generate_field_kml(outcome),
+        file_name=f"{filename_base}_field_plan.kml",
+        mime="application/vnd.google-earth.kml+xml",
+        use_container_width=True,
+        help="Opens the analysis rectangle and any available quadrant scouting centers in KML-compatible map apps.",
+    )
 
     forecast_csv = generate_forecast_csv(outcome)
     if forecast_csv is not None:
