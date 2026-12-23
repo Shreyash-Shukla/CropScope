@@ -16,6 +16,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_analysis_bundle,
+    generate_crop_water_csv,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -106,6 +107,19 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[2]["saved_result"], "False")
         self.assertEqual(rows[2]["area_south"], str(SAMPLE_AREA.south))
         self.assertIsNone(generate_forecast_csv(sample_outcome(weather_ok=False)))
+
+    def test_daily_crop_water_budget_export(self):
+        outcome = sample_outcome()
+        rows = list(csv.DictReader(io.StringIO(generate_crop_water_csv(outcome))))
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[0]["crop_etc_mm"], "2.98")
+        self.assertEqual(rows[2]["rain_minus_etc_mm"], "1.02")
+        self.assertEqual(rows[2]["cumulative_balance_mm"], "-2.94")
+        self.assertEqual(rows[0]["forecast_timezone"], "Asia/Kolkata")
+        self.assertEqual(rows[0]["saved_result"], "False")
+        self.assertIsNone(generate_crop_water_csv(sample_outcome(weather_ok=False)))
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
+            self.assertIn("crop_water_budget.csv", archive.namelist())
 
     def test_markdown_full_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)

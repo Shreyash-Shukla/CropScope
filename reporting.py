@@ -129,6 +129,31 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     return output.getvalue()
 
 
+def generate_crop_water_csv(outcome: AnalysisOutcome) -> str | None:
+    """Export daily crop demand and balance with Kc and forecast provenance."""
+    weather = outcome.weather.result
+    if not isinstance(weather, WeatherResult):
+        return None
+    plan = compute_crop_water_plan(weather, outcome.request.crop, outcome.request.growth_stage)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow((
+        "date_local", "rain_mm", "et0_mm", "crop_etc_mm", "rain_minus_etc_mm",
+        "cumulative_rain_mm", "cumulative_etc_mm", "cumulative_balance_mm",
+        "crop", "growth_stage", "kc", "kc_source", "forecast_timezone",
+        "fetched_at_utc", "source_url", "saved_result",
+    ))
+    for day in plan.days:
+        writer.writerow(tuple(_csv_cell(value) for value in (
+            day.day.isoformat(), day.rain_mm, day.et0_mm, day.etc_mm,
+            day.crop_balance_mm, day.cumulative_rain_mm, day.cumulative_etc_mm,
+            day.cumulative_balance_mm, plan.crop, plan.growth_stage, plan.kc,
+            plan.kc_source, weather.timezone, weather.fetched_at_utc.isoformat(),
+            weather.source_url, outcome.weather.cached,
+        )))
+    return output.getvalue()
+
+
 def _ical_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
 
@@ -255,6 +280,7 @@ def generate_analysis_bundle(
     forecast_csv = generate_forecast_csv(outcome)
     if forecast_csv is not None:
         files["forecast.csv"] = forecast_csv
+        files["crop_water_budget.csv"] = generate_crop_water_csv(outcome) or ""
         files["fieldwork.ics"] = generate_fieldwork_calendar(outcome) or ""
     checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now)
     if checklist is not None:

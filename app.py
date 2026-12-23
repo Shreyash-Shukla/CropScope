@@ -87,6 +87,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_analysis_bundle,
+    generate_crop_water_csv,
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
@@ -1218,6 +1219,18 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         })
         st.line_chart(cumulative_frame, x="Date", y=cumulative_frame.columns[1:].tolist(), y_label=len_unit, height=260)
         st.caption("Each point sums forecast rain and estimated crop demand from the first displayed date. It does not represent measured soil moisture or an irrigation amount.")
+        st.markdown(f"**Daily crop water budget ({len_unit})**")
+        st.dataframe(pd.DataFrame([
+            {
+                "Date": day.day.isoformat(),
+                f"Rain ({len_unit})": to_len(day.rain_mm),
+                f"Reference ET₀ ({len_unit})": to_len(day.et0_mm),
+                f"Crop ETc ({len_unit})": to_len(day.etc_mm),
+                f"Rain − ETc ({len_unit})": to_len(day.crop_balance_mm),
+            }
+            for day in crop_plan.days
+        ]), hide_index=True, width="stretch")
+        st.caption("ETc applies the selected crop and stage coefficient to reference ET₀ for every date. The balance is a forecast estimate, not measured soil water.")
 
     with st.expander("🚜 Field Operations Planner (7-day operational windows)", expanded=False):
         op1, op2, op3 = st.columns(3)
@@ -1829,6 +1842,14 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
                 use_container_width=True,
                 help="All-day planning cues for forecast machinery, spraying, and scouting windows; verify conditions on site.",
             )
+        st.download_button(
+            label="Download daily crop water budget (CSV)",
+            data=generate_crop_water_csv(outcome),
+            file_name=f"{filename_base}_crop_water_budget.csv",
+            mime="text/csv",
+            use_container_width=True,
+            help="Daily rain, ET₀, crop ETc, and cumulative balance with coefficient and source dates.",
+        )
 
     marked_ids: set[str] = set()
     if outcome.suggestions:
