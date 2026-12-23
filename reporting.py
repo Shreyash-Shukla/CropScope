@@ -6,6 +6,7 @@ import hashlib
 import html
 import io
 import json
+import math
 import zipfile
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -19,10 +20,77 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome
-from location import generate_area_geojson_str
+from location import area_to_geojson, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import summarize_scouting_hotspot
 from weather import daylight_label, wind_compass
+
+
+def scouting_waypoints(result: SatelliteResult) -> list[dict]:
+    """Return quadrant-center navigation cues for quadrants with usable NDVI."""
+    stats = result.quadrant_stats
+    if not isinstance(stats, dict):
+        return []
+    area = result.area
+    mid_lat = (area.south + area.north) / 2
+    mid_lon = (area.west + area.east) / 2
+    centers = {
+        "North-West": ((mid_lat + area.north) / 2, (area.west + mid_lon) / 2),
+        "North-East": ((mid_lat + area.north) / 2, (mid_lon + area.east) / 2),
+        "South-West": ((area.south + mid_lat) / 2, (area.west + mid_lon) / 2),
+        "South-East": ((area.south + mid_lat) / 2, (mid_lon + area.east) / 2),
+    }
+    waypoints = []
+    for name, (lat, lon) in centers.items():
+        values = stats.get(name)
+        if not isinstance(values, dict):
+            continue
+        try:
+            mean_ndvi = float(values["mean_ndvi"])
+            low_vigor_pct = float(values["low_vigor_pct"])
+            valid_pct = float(values["valid_pct"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (math.isfinite(mean_ndvi) and -1 <= mean_ndvi <= 1
+                and math.isfinite(low_vigor_pct) and 0 <= low_vigor_pct <= 100
+                and math.isfinite(valid_pct) and 0 < valid_pct <= 100):
+            continue
+        waypoints.append({
+            "quadrant": name,
+            "latitude": round(lat, 6),
+            "longitude": round(lon, 6),
+            "mean_ndvi": round(mean_ndvi, 3),
+            "low_vigor_pct": round(low_vigor_pct, 1),
+            "valid_pct": round(valid_pct, 1),
+        })
+    return waypoints
+
+
+def generate_scouting_waypoints_geojson(result: SatelliteResult) -> str | None:
+    """Export the field rectangle and quadrant centers with observation provenance."""
+    waypoints = scouting_waypoints(result)
+    if not waypoints:
+        return None
+    features = [area_to_geojson(result.area, "CropScope analysis rectangle")]
+    for point in waypoints:
+        features.append({
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [point["longitude"], point["latitude"]],
+            },
+            "properties": {
+                "name": f"{point['quadrant']} quadrant center",
+                "quadrant": point["quadrant"],
+                "mean_ndvi": point["mean_ndvi"],
+                "low_vigor_pct": point["low_vigor_pct"],
+                "valid_pixel_pct": point["valid_pct"],
+                "scene_id": result.scene_id,
+                "acquired_at_utc": result.acquired_at_utc.isoformat(),
+                "description": "Navigation cue at quadrant center; not the location of a verified stressed plant.",
+            },
+        })
+    return json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2) + "\n"
 
 
 def _csv_cell(value: object) -> object:
@@ -197,6 +265,9 @@ def generate_analysis_bundle(
             files["satellite_true_color.png"] = satellite.true_color_png
         if satellite.ndvi_png:
             files["satellite_ndvi.png"] = satellite.ndvi_png
+        waypoints_geojson = generate_scouting_waypoints_geojson(satellite)
+        if waypoints_geojson is not None:
+            files["scouting_waypoints.geojson"] = waypoints_geojson
 
     weather = outcome.weather.result
     manifest = {

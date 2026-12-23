@@ -19,7 +19,9 @@ from reporting import (
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
+    generate_scouting_waypoints_geojson,
     generate_whatsapp_brief,
+    scouting_waypoints,
 )
 
 
@@ -248,6 +250,21 @@ class ReportingTests(unittest.TestCase):
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["satellite"]["uniformity_score_pct"], 62.5)
         self.assertIn("South-East", data["satellite"]["quadrant_stats"])
+
+        waypoints = scouting_waypoints(sat)
+        self.assertEqual([p["quadrant"] for p in waypoints], ["North-West", "South-East"])
+        self.assertAlmostEqual(waypoints[0]["latitude"], (SAMPLE_AREA.north * 3 + SAMPLE_AREA.south) / 4)
+        self.assertAlmostEqual(waypoints[0]["longitude"], (SAMPLE_AREA.west * 3 + SAMPLE_AREA.east) / 4)
+        geojson = json.loads(generate_scouting_waypoints_geojson(sat))
+        self.assertEqual(geojson["type"], "FeatureCollection")
+        self.assertEqual(geojson["features"][0]["geometry"]["type"], "Polygon")
+        self.assertEqual(geojson["features"][1]["geometry"]["coordinates"],
+                         [waypoints[0]["longitude"], waypoints[0]["latitude"]])
+        self.assertEqual(geojson["features"][2]["properties"]["scene_id"], "scene-quad")
+        self.assertIn("not the location of a verified stressed plant", geojson["features"][1]["properties"]["description"])
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
+            self.assertIn("scouting_waypoints.geojson", archive.namelist())
+        self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
 
     def test_whatsapp_brief_and_share_url(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)

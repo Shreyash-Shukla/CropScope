@@ -90,7 +90,9 @@ from reporting import (
     generate_forecast_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
+    generate_scouting_waypoints_geojson,
     generate_whatsapp_brief,
+    scouting_waypoints,
 )
 from satellite import observation_coverage, summarize_scouting_hotspot
 from weather import daylight_label, wind_compass
@@ -1540,6 +1542,29 @@ def show_satellite(result: SatelliteResult) -> None:
                                     delta=f"{q_data['low_vigor_pct']:.1f}% sparse/bare",
                                     delta_color="off",
                                 )
+                    waypoints = scouting_waypoints(result)
+                    if waypoints:
+                        st.markdown("**Quadrant center waypoints**")
+                        st.dataframe(pd.DataFrame([
+                            {
+                                "Quadrant": point["quadrant"],
+                                "Latitude": point["latitude"],
+                                "Longitude": point["longitude"],
+                                "Mean NDVI": point["mean_ndvi"],
+                                "Sparse / bare (%)": point["low_vigor_pct"],
+                                "Usable pixels (%)": point["valid_pct"],
+                            }
+                            for point in waypoints
+                        ]), hide_index=True, width="stretch")
+                        st.download_button(
+                            "Download scouting waypoints (GeoJSON)",
+                            data=generate_scouting_waypoints_geojson(result),
+                            file_name="cropscope_scouting_waypoints.geojson",
+                            mime="application/geo+json",
+                            use_container_width=True,
+                            help="Imports the field boundary and quadrant centers into GIS or a map app.",
+                        )
+                        st.caption("Waypoint coordinates mark quadrant centers for navigation. They do not locate an exact stressed plant; inspect the area on site.")
 
         if active_ndvi_png is not None:
             with st.expander("🗺️ Georeferenced NDVI Field Overlay (Locate Stress on Map)", expanded=False):
