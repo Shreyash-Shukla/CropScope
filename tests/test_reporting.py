@@ -324,10 +324,13 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Field Canopy Uniformity", md)
         self.assertIn("62.5%", md)
         self.assertIn("South-East", md)
+        self.assertIn("Suggested scouting order", md)
 
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["satellite"]["uniformity_score_pct"], 62.5)
         self.assertIn("South-East", data["satellite"]["quadrant_stats"])
+        self.assertEqual(data["satellite"]["scouting_order"][0]["quadrant"], "South-East")
+        self.assertIn("Suggested scouting order", generate_advisory_html(outcome, generated_at=NOW))
 
         waypoints = scouting_waypoints(sat)
         self.assertEqual([p["quadrant"] for p in waypoints], ["North-West", "South-East"])

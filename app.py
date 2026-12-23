@@ -99,7 +99,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import observation_coverage, summarize_scouting_hotspot
+from satellite import observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, wind_compass
 from auth import (
@@ -1601,6 +1601,20 @@ def show_satellite(result: SatelliteResult) -> None:
                                     delta=f"{q_data['low_vigor_pct']:.1f}% sparse/bare",
                                     delta_color="off",
                                 )
+                    ranked_quadrants = rank_scouting_quadrants(quadrant_stats)
+                    if ranked_quadrants:
+                        st.markdown("**Suggested scouting order**")
+                        st.dataframe(pd.DataFrame([
+                            {
+                                "Priority": row["rank"],
+                                "Quadrant": row["quadrant"],
+                                "Mean NDVI": row["mean_ndvi"],
+                                "Sparse / bare (%)": row["low_vigor_pct"],
+                                "Usable pixels (%)": row["valid_pct"],
+                            }
+                            for row in ranked_quadrants
+                        ]), hide_index=True, width="stretch")
+                        st.caption("Lower mean NDVI appears first among quadrants with at least 10% usable pixels. This ranks where to look, not where a stressed plant has been confirmed.")
                     waypoints = scouting_waypoints(result)
                     if waypoints:
                         st.markdown("**Quadrant center waypoints**")

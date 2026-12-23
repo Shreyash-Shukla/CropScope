@@ -28,6 +28,7 @@ MAX_SCENE_CLOUD_PERCENT = 60.0
 MAX_CANDIDATES = 4
 SATELLITE_BUDGET_SECONDS = 90
 MIN_VALID_PIXEL_PERCENT = 10.0
+MIN_QUADRANT_VALID_PERCENT = 10.0
 # SCL: vegetation, bare soil, water. All remaining classes are uncertain,
 # shadows, clouds, snow, saturated/defective, or no data.
 CLEAR_SCL_CLASSES = (4, 5, 6)
@@ -325,6 +326,30 @@ def compute_spatial_scouting_metrics(
     return ndvi_std, uniformity, (quadrants or None)
 
 
+def rank_scouting_quadrants(quadrant_stats: dict[str, dict[str, float]] | None) -> list[dict[str, float | str | int]]:
+    """Order quadrants with enough clear pixels by relative canopy greenness."""
+    if not isinstance(quadrant_stats, dict):
+        return []
+    eligible = []
+    for label, values in quadrant_stats.items():
+        if not isinstance(values, dict):
+            continue
+        try:
+            mean = float(values["mean_ndvi"])
+            sparse = float(values["low_vigor_pct"])
+            valid = float(values["valid_pct"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (math.isfinite(mean) and -1 <= mean <= 1
+                and math.isfinite(sparse) and 0 <= sparse <= 100
+                and math.isfinite(valid) and MIN_QUADRANT_VALID_PERCENT <= valid <= 100):
+            continue
+        eligible.append({"quadrant": label, "mean_ndvi": mean,
+                         "low_vigor_pct": sparse, "valid_pct": valid})
+    eligible.sort(key=lambda row: (row["mean_ndvi"], -row["low_vigor_pct"], row["quadrant"]))
+    return [{"rank": index, **row} for index, row in enumerate(eligible, 1)]
+
+
 def summarize_scouting_hotspot(
     quadrant_stats: dict[str, dict[str, float]] | None,
     uniformity_score_pct: float | None,
@@ -332,18 +357,14 @@ def summarize_scouting_hotspot(
     """Summarize which field quadrant to inspect first based on spatial NDVI spread."""
     if not quadrant_stats:
         return ""
-    weakest_label, weakest_data = min(
-        quadrant_stats.items(),
-        key=lambda item: item[1].get("mean_ndvi", 1.0),
-    )
-    strongest_data = max(
-        quadrant_stats.values(),
-        key=lambda item: item.get("mean_ndvi", -1.0),
-    )
-    spread = strongest_data.get("mean_ndvi", 0.0) - weakest_data.get("mean_ndvi", 0.0)
-    if spread >= 0.04 or weakest_data.get("low_vigor_pct", 0.0) >= 25.0:
+    ranked = rank_scouting_quadrants(quadrant_stats)
+    if not ranked:
+        return "Quadrant coverage is too limited for a reliable scouting order; inspect the field on site."
+    weakest_data = ranked[0]
+    spread = ranked[-1]["mean_ndvi"] - weakest_data["mean_ndvi"]
+    if spread >= 0.04 or weakest_data["low_vigor_pct"] >= 25.0:
         return (
-            f"Priority scouting zone: {weakest_label} quadrant "
+            f"Priority scouting zone: {weakest_data['quadrant']} quadrant "
             f"(mean NDVI {weakest_data['mean_ndvi']:.3f}; "
             f"{weakest_data['low_vigor_pct']:.1f}% sparse/bare)."
         )

@@ -9,6 +9,7 @@ from PIL import Image
 
 from location import validate_rectangle
 from satellite import (
+    rank_scouting_quadrants,
     BandWindow,
     NoSceneError,
     _fetch_thumbnail,
@@ -28,6 +29,17 @@ from satellite import (
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_scouting_rank_skips_low_coverage_quadrants(self):
+        stats = {
+            "North-West": {"mean_ndvi": 0.46, "low_vigor_pct": 20.0, "valid_pct": 90.0},
+            "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 80.0, "valid_pct": 5.0},
+            "North-East": {"mean_ndvi": 0.33, "low_vigor_pct": 45.0, "valid_pct": 50.0},
+        }
+        ranked = rank_scouting_quadrants(stats)
+        self.assertEqual([row["quadrant"] for row in ranked], ["North-East", "North-West"])
+        self.assertEqual([row["rank"] for row in ranked], [1, 2])
+        self.assertIn("North-East", summarize_scouting_hotspot(stats, 60.0))
+
     def test_observation_coverage_uses_selected_area_and_acquisition_date(self):
         from models import SatelliteResult
         area = validate_rectangle(47.000, 2.000, 47.004, 2.004)
