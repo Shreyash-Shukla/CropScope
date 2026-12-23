@@ -13,6 +13,7 @@ from agronomy import (
     cumulative_gdd_base10,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
+    evaluate_operation_day,
     generate_weather_alerts,
     get_crop_coefficient,
     get_growth_stage_guidance,
@@ -24,6 +25,19 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_operation_day_details_match_thresholds_and_missing_wind(self):
+        calm = ForecastDay(date(2026, 11, 1), 0.0, 27.0, 3.0)
+        detail = evaluate_operation_day(calm)
+        self.assertTrue(detail.spraying_candidate)
+        self.assertIn("wind speed is unavailable", detail.spraying_reason)
+        limited = ForecastDay(date(2026, 11, 2), 12.0, 37.0, 3.0, wind_speed_max_kmh=18.0)
+        detail = evaluate_operation_day(limited)
+        self.assertFalse(detail.machinery_candidate)
+        self.assertFalse(detail.spraying_candidate)
+        self.assertFalse(detail.scouting_candidate)
+        self.assertIn("wind 18.0 km/h", detail.spraying_reason)
+        self.assertIn("rain 12.0 mm", detail.scouting_reason)
+
     def test_rain_chance_outlook_uses_available_daily_maxima(self):
         days = (
             ForecastDay(date(2026, 11, 1), 0, 25, 2, rain_probability_pct=20),

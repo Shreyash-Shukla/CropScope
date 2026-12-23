@@ -30,6 +30,7 @@ from agronomy import (
     compute_crop_water_plan,
     cumulative_gdd_base10,
     evaluate_operational_windows,
+    evaluate_operation_day,
     generate_weather_alerts,
     get_growth_stage_guidance,
     rain_chance_outlook,
@@ -1297,6 +1298,26 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             for day in summary.days
         ]), hide_index=True, width="stretch")
         st.caption("These are all-day forecast candidates, not verified safe work hours. Check local conditions, product labels, and field access before acting.")
+        st.markdown("**Inspect one forecast day**")
+        selected_date = st.selectbox(
+            "Forecast date",
+            [day.day for day in result.days],
+            format_func=lambda day: day.strftime("%a %d %b"),
+            key="operation_date_select",
+        )
+        selected_weather = next(day for day in result.days if day.day == selected_date)
+        detail = evaluate_operation_day(selected_weather)
+        dc1, dc2, dc3, dc4 = st.columns(4)
+        dc1.metric("Forecast rain", f"{to_len(selected_weather.rain_mm)} {len_unit}")
+        dc2.metric("Daily high", f"{to_temp(selected_weather.max_temp_c)} {temp_unit}")
+        dc3.metric("Peak wind", f"{to_wind(selected_weather.wind_speed_max_kmh)} {wind_unit}" if selected_weather.wind_speed_max_kmh is not None else "—")
+        dc4.metric("Max rain chance", f"{selected_weather.rain_probability_pct:.0f}%" if selected_weather.rain_probability_pct is not None else "—")
+        st.dataframe(pd.DataFrame([
+            {"Activity": "Machinery", "Forecast candidate": detail.machinery_candidate, "Reason": detail.machinery_reason},
+            {"Activity": "Spraying", "Forecast candidate": detail.spraying_candidate, "Reason": detail.spraying_reason},
+            {"Activity": "Scouting", "Forecast candidate": detail.scouting_candidate, "Reason": detail.scouting_reason},
+        ]), hide_index=True, width="stretch")
+        st.caption("The selector uses the forecast's local dates. Thresholds are planning rules; they do not confirm soil condition, safe spray hours, or product-label requirements.")
         if any(day.daylight_seconds is not None for day in result.days):
             st.divider()
             st.markdown("**Daylight planning**")

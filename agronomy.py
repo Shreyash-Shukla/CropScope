@@ -182,6 +182,55 @@ def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | Non
 
 
 @dataclass(frozen=True)
+class OperationDay:
+    day: date
+    spraying_candidate: bool
+    machinery_candidate: bool
+    scouting_candidate: bool
+    spraying_reason: str
+    machinery_reason: str
+    scouting_reason: str
+
+
+def evaluate_operation_day(day: ForecastDay) -> OperationDay:
+    """Explain the same all-day thresholds used by the operations planner."""
+    machinery = day.rain_mm < 10.0
+    machinery_reason = (
+        "Forecast rain below 10 mm; actual soil access is unverified."
+        if machinery else f"Forecast rain {day.rain_mm:.1f} mm reaches the 10 mm access threshold."
+    )
+
+    spray_limits = []
+    if day.rain_mm >= 2.0:
+        spray_limits.append(f"rain {day.rain_mm:.1f} mm ≥ 2 mm")
+    if day.max_temp_c >= 32.0:
+        spray_limits.append(f"high {day.max_temp_c:.1f} °C ≥ 32 °C")
+    if day.wind_speed_max_kmh is not None and day.wind_speed_max_kmh >= 15.0:
+        spray_limits.append(f"wind {day.wind_speed_max_kmh:.1f} km/h ≥ 15 km/h")
+    spraying = not spray_limits
+    spraying_reason = (
+        "Forecast threshold reached: " + "; ".join(spray_limits) + "."
+        if spray_limits else
+        ("Rain and heat are below thresholds; wind speed is unavailable, so verify it on site."
+         if day.wind_speed_max_kmh is None else
+         "Forecast rain, heat, and wind are below thresholds; verify conditions on site.")
+    )
+
+    scout_limits = []
+    if day.rain_mm >= 5.0:
+        scout_limits.append(f"rain {day.rain_mm:.1f} mm ≥ 5 mm")
+    if day.max_temp_c >= 36.0:
+        scout_limits.append(f"high {day.max_temp_c:.1f} °C ≥ 36 °C")
+    scouting = not scout_limits
+    scouting_reason = (
+        "Forecast threshold reached: " + "; ".join(scout_limits) + "."
+        if scout_limits else "Forecast rain and heat are below thresholds; verify field access on site."
+    )
+    return OperationDay(day.day, spraying, machinery, scouting,
+                        spraying_reason, machinery_reason, scouting_reason)
+
+
+@dataclass(frozen=True)
 class OperationalWindows:
     spraying_favorable_days: tuple[date, ...]
     machinery_accessible_days: tuple[date, ...]
@@ -195,12 +244,12 @@ def evaluate_operational_windows(weather: WeatherResult) -> OperationalWindows:
     scouting = []
 
     for day in weather.days:
-        if day.rain_mm < 10.0:
+        detail = evaluate_operation_day(day)
+        if detail.machinery_candidate:
             machinery.append(day.day)
-        wind_ok = day.wind_speed_max_kmh is None or day.wind_speed_max_kmh < 15.0
-        if day.rain_mm < 2.0 and day.max_temp_c < 32.0 and wind_ok:
+        if detail.spraying_candidate:
             spraying.append(day.day)
-        if day.rain_mm < 5.0 and day.max_temp_c < 36.0:
+        if detail.scouting_candidate:
             scouting.append(day.day)
 
     return OperationalWindows(

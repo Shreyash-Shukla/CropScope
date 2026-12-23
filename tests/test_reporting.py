@@ -177,6 +177,8 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[2]["scouting_candidate"], "True")
         self.assertEqual(rows[5]["machinery_candidate"], "False")
         self.assertEqual(rows[5]["fieldwork_window"], "Restricted: Rain")
+        self.assertIn("10 mm access threshold", rows[5]["machinery_reason"])
+        self.assertIn("wind speed is unavailable", rows[0]["spraying_reason"])
         self.assertEqual(rows[0]["forecast_timezone"], "Asia/Kolkata")
         self.assertEqual(rows[0]["planning_only"], "True")
         cached = replace(outcome, weather=replace(outcome.weather, cached=True))

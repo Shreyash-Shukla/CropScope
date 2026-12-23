@@ -17,6 +17,7 @@ from agronomy import (
     compute_crop_water_plan,
     cumulative_gdd_base10,
     evaluate_operational_windows,
+    evaluate_operation_day,
     generate_weather_alerts,
     get_growth_stage_guidance,
     rain_chance_outlook,
@@ -217,15 +218,19 @@ def generate_operations_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "machinery_candidate", "spraying_candidate", "scouting_candidate",
+        "machinery_reason", "spraying_reason", "scouting_reason",
         "fieldwork_window", "forecast_reason", "rain_mm", "max_temp_c",
         "wind_speed_max_kmh", "forecast_timezone", "fetched_at_utc", "source_url",
         "saved_result", "planning_only",
     ))
-    for day in summary.days:
+    for day, source_day in zip(summary.days, weather.days):
+        detail = evaluate_operation_day(source_day)
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.day in windows.machinery_accessible_days,
             day.day in windows.spraying_favorable_days,
-            day.day in windows.scouting_recommended_days, day.suitability, day.reason,
+            day.day in windows.scouting_recommended_days,
+            detail.machinery_reason, detail.spraying_reason, detail.scouting_reason,
+            day.suitability, day.reason,
             day.rain_mm, day.max_temp_c, day.wind_speed_max_kmh, weather.timezone,
             weather.fetched_at_utc.isoformat(), weather.source_url,
             outcome.weather.cached, True,
