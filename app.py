@@ -3085,7 +3085,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–8 Complete
+                Watched.earth Design System &bull; Phase 0–9 Complete
               </div>
             </div>
             <div>
