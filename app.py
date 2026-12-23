@@ -95,6 +95,7 @@ from reporting import (
     scouting_waypoints,
 )
 from satellite import observation_coverage, summarize_scouting_hotspot
+from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, wind_compass
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
@@ -723,6 +724,7 @@ def coordinate_area() -> tuple[AnalysisArea | None, str | None]:
     coord_entry_type = st.radio(
         t("coord_mode_label", lang),
         ["Center Point (Latitude & Longitude)", "Four-Corner Boundary (N/S/W/E)"],
+        index=None if "coord_entry_type" in st.session_state else 0,
         format_func=lambda x: t(f"entry_{x}", lang),
         horizontal=True,
         key="coord_entry_type",
@@ -1715,6 +1717,45 @@ def _checklist_widget_key(outcome: AnalysisOutcome, action_id: str) -> str:
     return "scouting_check_" + hashlib.sha256(repr(identity).encode()).hexdigest()[:24]
 
 
+def _restore_shared_setup() -> str | None:
+    """Apply a shared input link once per URL, before area and crop widgets render."""
+    if not any(key in st.query_params for key in SETUP_KEYS):
+        st.session_state.pop("_shared_setup_token", None)
+        st.session_state.pop("_shared_setup_error", None)
+        return None
+    raw = {key: st.query_params.get(key) for key in SETUP_KEYS}
+    token = tuple(raw.items())
+    if st.session_state.get("_shared_setup_token") == token:
+        return st.session_state.get("_shared_setup_error")
+    try:
+        request = parse_setup_params(raw)
+    except ValueError as exc:
+        error = str(exc)
+    else:
+        area = request.area
+        st.session_state["location_mode"] = "Enter coordinates"
+        st.session_state["location_mode_radio"] = "Enter coordinates"
+        st.session_state["coord_entry_type"] = "Four-Corner Boundary (N/S/W/E)"
+        st.session_state["coord_north"] = area.north
+        st.session_state["coord_south"] = area.south
+        st.session_state["coord_west"] = area.west
+        st.session_state["coord_east"] = area.east
+        if request.crop in COMMON_CROPS:
+            st.session_state["crop_select"] = request.crop
+        else:
+            st.session_state["crop_select"] = "Custom / Other..."
+            st.session_state["custom_crop_input"] = request.crop
+        st.session_state["growth_stage_select"] = request.growth_stage
+        st.session_state.pop("analysis_outcome", None)
+        st.session_state.pop("analysis_request", None)
+        st.session_state.pop("farmer_field_selector", None)
+        set_active_field(None)
+        error = None
+    st.session_state["_shared_setup_token"] = token
+    st.session_state["_shared_setup_error"] = error
+    return error
+
+
 def show_export_section(outcome: AnalysisOutcome) -> None:
     lang = st.session_state.get("selected_language", "en")
     st.markdown(
@@ -1812,6 +1853,12 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
         use_container_width=True,
         help="Offline reports, boundary, available forecast and satellite artifacts, and a source manifest for this analysis area.",
     )
+
+    base_url = getattr(st.context, "url", None)
+    if base_url:
+        with st.expander("🔗 Share this field setup", expanded=False):
+            st.code(build_setup_url(base_url, outcome.request), language="text")
+            st.caption("Copy this link to reopen the same rectangle, crop, and growth stage on this CropScope deployment. It contains no weather, imagery, or account data. Run a new analysis after opening it. Localhost links work only on this computer.")
 
     brief_text = generate_whatsapp_brief(outcome, lang=lang)
     with st.expander("📲 Share Field Brief via WhatsApp / SMS (Localized Copyable Summary)", expanded=False):
@@ -3171,6 +3218,8 @@ render_orbital_recon_easter_egg()
 
 render_auth_drawer(current_lang, show_auth)
 
+shared_setup_error = _restore_shared_setup()
+
 kicker_txt = t("hero_kicker", current_lang)
 prefix_txt = t("hero_title_prefix", current_lang)
 crops_txt = t("hero_title_crops", current_lang)
@@ -3188,6 +3237,8 @@ st.markdown(
 )
 
 st.markdown('<div style="border-bottom: 1px solid var(--line); margin-bottom: 24px;"></div>', unsafe_allow_html=True)
+if shared_setup_error:
+    st.warning(shared_setup_error)
 
 current_farmer = get_current_farmer()
 saved_area = None
@@ -3213,7 +3264,7 @@ else:
     mode = st.radio(
         t("choose_area_mode", current_lang),
         mode_options,
-        index=mode_options.index(st.session_state["location_mode"]),
+        index=None if "location_mode_radio" in st.session_state else mode_options.index(st.session_state["location_mode"]),
         format_func=lambda m: format_mode_label(m, current_lang),
         horizontal=True,
         key="location_mode_radio",
@@ -3278,7 +3329,7 @@ with first:
     crop_selection = st.selectbox(
         t("crop_label", current_lang),
         crop_options,
-        index=0,
+        index=None if "crop_select" in st.session_state else 0,
         key="crop_select",
         format_func=lambda c: format_crop_label(c, current_lang) if c in COMMON_CROPS else (t("select_crop_placeholder", current_lang) if c == "Select a crop..." else c),
         help="Select a common crop or choose 'Custom / Other...' to type any crop name.",
