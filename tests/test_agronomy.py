@@ -10,6 +10,7 @@ from agronomy import (
     WeatherAlert,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    cumulative_gdd_base10,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
     generate_weather_alerts,
@@ -22,6 +23,17 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_cumulative_gdd_requires_complete_temperature_series(self):
+        days = (
+            ForecastDay(date(2026, 11, 1), 0, 20, 2, min_temp_c=10),
+            ForecastDay(date(2026, 11, 2), 0, 12, 2, min_temp_c=6),
+            ForecastDay(date(2026, 11, 3), 0, 21, 2, min_temp_c=11),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", date(2026, 11, 1), "http://test")
+        self.assertEqual(cumulative_gdd_base10(weather), (5.0, 5.0, 11.0))
+        incomplete = WeatherResult(SAMPLE_AREA, days[:2] + (ForecastDay(date(2026, 11, 3), 0, 21, 2),), "UTC", date(2026, 11, 1), "http://test")
+        self.assertIsNone(cumulative_gdd_base10(incomplete))
+
     def test_suitability_classification(self):
         # Heavy rain
         suit, reason = evaluate_fieldwork_suitability(ForecastDay(date(2026, 11, 1), 12.0, 25.0, 3.0))

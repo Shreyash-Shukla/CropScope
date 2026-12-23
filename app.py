@@ -28,6 +28,7 @@ from agronomy import (
     GROWTH_STAGE_GUIDANCE,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    cumulative_gdd_base10,
     evaluate_operational_windows,
     generate_weather_alerts,
     get_growth_stage_guidance,
@@ -1159,6 +1160,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             temp_cols.append(f"Min temp ({temp_unit})")
         st.markdown(f"**Daily temperature range ({temp_unit})**")
         st.line_chart(frame, x="Date", y=temp_cols, y_label=temp_unit, height=260)
+
+    gdd_curve = cumulative_gdd_base10(result)
+    if gdd_curve is not None:
+        st.markdown("**Accumulated growing degree days (base 10°C)**")
+        st.line_chart(pd.DataFrame({
+            "Date": [day.day.isoformat() for day in result.days],
+            "Cumulative GDD (°C·d)": gdd_curve,
+        }), x="Date", y="Cumulative GDD (°C·d)", y_label="°C·d", height=220)
+        st.caption("GDD sums forecast daily heat units from the first displayed date, using the average of forecast minimum and maximum temperatures above 10°C. It is not a crop-specific growth stage prediction.")
 
     windows = evaluate_operational_windows(result)
     crop_plan = compute_crop_water_plan(result, request.crop, request.growth_stage)

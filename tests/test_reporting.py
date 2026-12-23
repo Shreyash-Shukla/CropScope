@@ -3,6 +3,7 @@ import csv
 import io
 import zipfile
 import unittest
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 from analysis import AnalysisOutcome, SourceState
@@ -107,6 +108,17 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[2]["saved_result"], "False")
         self.assertEqual(rows[2]["area_south"], str(SAMPLE_AREA.south))
         self.assertIsNone(generate_forecast_csv(sample_outcome(weather_ok=False)))
+
+    def test_forecast_csv_cumulative_gdd_requires_complete_minima(self):
+        outcome = sample_outcome()
+        weather = outcome.weather.result
+        days = tuple(replace(day, min_temp_c=12.0) for day in weather.days)
+        complete = replace(outcome, weather=replace(outcome.weather, result=replace(weather, days=days)))
+        rows = list(csv.DictReader(io.StringIO(generate_forecast_csv(complete))))
+        self.assertEqual(rows[0]["daily_gdd_base10_c_day"], "10.0")
+        self.assertEqual(rows[1]["cumulative_gdd_base10_c_day"], "20.5")
+        missing = list(csv.DictReader(io.StringIO(generate_forecast_csv(outcome))))
+        self.assertEqual(missing[0]["cumulative_gdd_base10_c_day"], "")
 
     def test_daily_crop_water_budget_export(self):
         outcome = sample_outcome()

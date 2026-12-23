@@ -157,6 +157,19 @@ def compute_agro_climatic_summary(weather: WeatherResult) -> AgroClimaticSummary
     )
 
 
+def cumulative_gdd_base10(weather: WeatherResult) -> tuple[float, ...] | None:
+    """Return dated cumulative heat units only for a complete min/max series."""
+    if not weather.days or any(day.min_temp_c is None for day in weather.days):
+        return None
+    cumulative = 0.0
+    values = []
+    for day in weather.days:
+        daily = max(0.0, (day.max_temp_c + day.min_temp_c) / 2.0 - 10.0)
+        cumulative += round(daily, 1)
+        values.append(round(cumulative, 1))
+    return tuple(values)
+
+
 @dataclass(frozen=True)
 class OperationalWindows:
     spraying_favorable_days: tuple[date, ...]

@@ -14,6 +14,7 @@ from urllib.parse import quote
 from agronomy import (
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    cumulative_gdd_base10,
     evaluate_operational_windows,
     generate_weather_alerts,
     get_growth_stage_guidance,
@@ -111,17 +112,24 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
         "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
         "min_temp_c", "wind_speed_max_kmh", "wind_direction_deg", "humidity_mean_pct",
         "sunrise_local", "sunset_local", "daylight_seconds", "et0_mm",
-        "net_p_minus_et0_mm", "forecast_timezone", "fetched_at_utc",
+        "net_p_minus_et0_mm", "daily_gdd_base10_c_day", "cumulative_gdd_base10_c_day",
+        "forecast_timezone", "fetched_at_utc",
         "source_url", "saved_result", "area_south", "area_west",
         "area_north", "area_east",
     ))
     area = outcome.request.area
-    for day in weather.days:
+    gdd_curve = cumulative_gdd_base10(weather)
+    for index, day in enumerate(weather.days):
+        daily_gdd = (
+            round(max(0.0, (day.max_temp_c + day.min_temp_c) / 2.0 - 10.0), 1)
+            if day.min_temp_c is not None else None
+        )
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
             day.max_temp_c, day.min_temp_c, day.wind_speed_max_kmh, day.wind_direction_deg,
             day.humidity_mean_pct, day.sunrise_local, day.sunset_local,
             day.daylight_seconds, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
+            daily_gdd, gdd_curve[index] if gdd_curve is not None else None,
             weather.timezone, weather.fetched_at_utc.isoformat(),
             weather.source_url, outcome.weather.cached, area.south, area.west,
             area.north, area.east,
