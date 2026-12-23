@@ -205,6 +205,33 @@ def generate_crop_water_csv(outcome: AnalysisOutcome) -> str | None:
     return output.getvalue()
 
 
+def generate_operations_csv(outcome: AnalysisOutcome) -> str | None:
+    """Export the same dated operation candidates shown in the planner."""
+    weather = outcome.weather.result
+    if not isinstance(weather, WeatherResult):
+        return None
+    windows = evaluate_operational_windows(weather)
+    summary = compute_agro_climatic_summary(weather)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow((
+        "date_local", "machinery_candidate", "spraying_candidate", "scouting_candidate",
+        "fieldwork_window", "forecast_reason", "rain_mm", "max_temp_c",
+        "wind_speed_max_kmh", "forecast_timezone", "fetched_at_utc", "source_url",
+        "saved_result", "planning_only",
+    ))
+    for day in summary.days:
+        writer.writerow(tuple(_csv_cell(value) for value in (
+            day.day.isoformat(), day.day in windows.machinery_accessible_days,
+            day.day in windows.spraying_favorable_days,
+            day.day in windows.scouting_recommended_days, day.suitability, day.reason,
+            day.rain_mm, day.max_temp_c, day.wind_speed_max_kmh, weather.timezone,
+            weather.fetched_at_utc.isoformat(), weather.source_url,
+            outcome.weather.cached, True,
+        )))
+    return output.getvalue()
+
+
 def _ical_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
 
@@ -339,6 +366,7 @@ def generate_analysis_bundle(
     if forecast_csv is not None:
         files["forecast.csv"] = forecast_csv
         files["crop_water_budget.csv"] = generate_crop_water_csv(outcome) or ""
+        files["operations_planner.csv"] = generate_operations_csv(outcome) or ""
         files["fieldwork.ics"] = generate_fieldwork_calendar(outcome) or ""
     checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now, notes=notes)
     if checklist is not None:

@@ -91,6 +91,7 @@ from reporting import (
     generate_crop_water_csv,
     generate_field_kml,
     generate_forecast_csv,
+    generate_operations_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_waypoints_geojson,
@@ -1253,6 +1254,18 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         st.markdown(f"**🚜 Machinery accessible days:** {format_days(windows.machinery_accessible_days)}")
         st.markdown(f"**🚿 Spraying favorable days:** {format_days(windows.spraying_favorable_days)}")
         st.markdown(f"**🔍 Recommended scouting days:** {format_days(windows.scouting_recommended_days)}")
+        st.markdown("**Daily operation candidates**")
+        st.dataframe(pd.DataFrame([
+            {
+                "Date": day.day.isoformat(),
+                "Machinery": "Candidate" if day.day in windows.machinery_accessible_days else "—",
+                "Spraying": "Candidate" if day.day in windows.spraying_favorable_days else "—",
+                "Scouting": "Candidate" if day.day in windows.scouting_recommended_days else "—",
+                "Forecast reason": day.reason,
+            }
+            for day in summary.days
+        ]), hide_index=True, width="stretch")
+        st.caption("These are all-day forecast candidates, not verified safe work hours. Check local conditions, product labels, and field access before acting.")
         if any(day.daylight_seconds is not None for day in result.days):
             st.divider()
             st.markdown("**Daylight planning**")
@@ -1877,6 +1890,14 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             mime="text/csv",
             use_container_width=True,
             help="Daily rain, ET₀, crop ETc, and cumulative balance with coefficient and source dates.",
+        )
+        st.download_button(
+            label="Download operations planner (CSV)",
+            data=generate_operations_csv(outcome),
+            file_name=f"{filename_base}_operations.csv",
+            mime="text/csv",
+            use_container_width=True,
+            help="Seven dated all-day operation candidates with forecast reasons, source time, and saved-result status.",
         )
 
     marked_ids: set[str] = set()
@@ -3136,7 +3157,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–9 Complete
+                Watched.earth Design System &bull; Phase 0–10 Complete
               </div>
             </div>
             <div>

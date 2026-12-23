@@ -21,6 +21,7 @@ from reporting import (
     generate_crop_water_csv,
     generate_field_kml,
     generate_forecast_csv,
+    generate_operations_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_waypoints_geojson,
@@ -167,6 +168,22 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Wheat & Rye", root.find(".//k:Placemark/k:name", namespace).text)
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("field_plan.kml", archive.namelist())
+
+    def test_operations_csv_matches_planning_windows_and_source_status(self):
+        outcome = sample_outcome()
+        rows = list(csv.DictReader(io.StringIO(generate_operations_csv(outcome))))
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[0]["spraying_candidate"], "True")
+        self.assertEqual(rows[2]["scouting_candidate"], "True")
+        self.assertEqual(rows[5]["machinery_candidate"], "False")
+        self.assertEqual(rows[5]["fieldwork_window"], "Restricted: Rain")
+        self.assertEqual(rows[0]["forecast_timezone"], "Asia/Kolkata")
+        self.assertEqual(rows[0]["planning_only"], "True")
+        cached = replace(outcome, weather=replace(outcome.weather, cached=True))
+        self.assertEqual(list(csv.DictReader(io.StringIO(generate_operations_csv(cached))))[0]["saved_result"], "True")
+        self.assertIsNone(generate_operations_csv(sample_outcome(weather_ok=False)))
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
+            self.assertIn("operations_planner.csv", archive.namelist())
 
     def test_markdown_full_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
