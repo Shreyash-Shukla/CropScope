@@ -98,6 +98,7 @@ from reporting import (
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_waypoints_geojson,
+    generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
     scouting_waypoints,
 )
@@ -1661,14 +1662,27 @@ def show_satellite(result: SatelliteResult) -> None:
                             }
                             for point in waypoints
                         ]), hide_index=True, width="stretch")
-                        st.download_button(
-                            "Download scouting waypoints (GeoJSON)",
-                            data=generate_scouting_waypoints_geojson(result),
-                            file_name="cropscope_scouting_waypoints.geojson",
-                            mime="application/geo+json",
-                            use_container_width=True,
-                            help="Imports the field boundary and quadrant centers into GIS or a map app.",
-                        )
+                        export_geojson, export_gpx = st.columns(2)
+                        with export_geojson:
+                            st.download_button(
+                                "Download waypoints (GeoJSON)",
+                                data=generate_scouting_waypoints_geojson(result),
+                                file_name="cropscope_scouting_waypoints.geojson",
+                                mime="application/geo+json",
+                                use_container_width=True,
+                                help="Imports the field boundary and quadrant centers into GIS or a map app.",
+                            )
+                        gpx = generate_scouting_waypoints_gpx(result)
+                        if gpx is not None:
+                            with export_gpx:
+                                st.download_button(
+                                    "Download waypoints (GPX)",
+                                    data=gpx,
+                                    file_name="cropscope_scouting_waypoints.gpx",
+                                    mime="application/gpx+xml",
+                                    use_container_width=True,
+                                    help="Imports quadrant centers with at least 10% usable pixels into a GPS app, in suggested inspection order.",
+                                )
                         st.caption("Waypoint coordinates mark quadrant centers for navigation. They do not locate an exact stressed plant; inspect the area on site.")
 
         if active_ndvi_png is not None:
@@ -3223,7 +3237,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–10 Complete
+                Watched.earth Design System &bull; Phase 0–11 Complete
               </div>
             </div>
             <div>

@@ -97,6 +97,39 @@ def generate_scouting_waypoints_geojson(result: SatelliteResult) -> str | None:
     return json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2) + "\n"
 
 
+def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
+    """Export sufficiently clear quadrant centers as GPX 1.1 waypoints."""
+    points = {point["quadrant"]: point for point in scouting_waypoints(result)}
+    ranked = [row for row in rank_scouting_quadrants(result.quadrant_stats)
+              if row["quadrant"] in points]
+    if not ranked:
+        return None
+    namespace = "http://www.topografix.com/GPX/1/1"
+    ET.register_namespace("", namespace)
+    tag = lambda name: f"{{{namespace}}}{name}"
+    root = ET.Element(tag("gpx"), {"version": "1.1", "creator": "CropScope"})
+    metadata = ET.SubElement(root, tag("metadata"))
+    ET.SubElement(metadata, tag("name")).text = "CropScope quadrant scouting waypoints"
+    ET.SubElement(metadata, tag("desc")).text = (
+        "Quadrant-center navigation cues from a dated satellite scene; "
+        "not verified stressed-plant locations or a route."
+    )
+    for rank, row in enumerate(ranked, 1):
+        point = points[row["quadrant"]]
+        marker = ET.SubElement(root, tag("wpt"), {
+            "lat": f"{point['latitude']:.6f}", "lon": f"{point['longitude']:.6f}",
+        })
+        ET.SubElement(marker, tag("name")).text = f"{rank}. {row['quadrant']} center"
+        ET.SubElement(marker, tag("desc")).text = (
+            f"Mean NDVI {row['mean_ndvi']:.3f}; {row['low_vigor_pct']:.1f}% sparse/bare; "
+            f"{row['valid_pct']:.1f}% usable pixels. Scene {result.scene_id}; "
+            f"acquired {result.acquired_at_utc.isoformat()}. "
+            "Inspect the surrounding quadrant on site."
+        )
+        ET.SubElement(marker, tag("src")).text = "CropScope Sentinel-2 quadrant summary"
+    return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
+
+
 def generate_field_kml(outcome: AnalysisOutcome) -> str:
     """Export the analysis rectangle and any valid scouting centers as KML 2.2."""
     namespace = "http://www.opengis.net/kml/2.2"
@@ -386,6 +419,9 @@ def generate_analysis_bundle(
         waypoints_geojson = generate_scouting_waypoints_geojson(satellite)
         if waypoints_geojson is not None:
             files["scouting_waypoints.geojson"] = waypoints_geojson
+        waypoints_gpx = generate_scouting_waypoints_gpx(satellite)
+        if waypoints_gpx is not None:
+            files["scouting_waypoints.gpx"] = waypoints_gpx
 
     weather = outcome.weather.result
     manifest = {

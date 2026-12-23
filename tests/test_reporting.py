@@ -25,6 +25,7 @@ from reporting import (
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_waypoints_geojson,
+    generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
     scouting_waypoints,
 )
@@ -348,9 +349,28 @@ class ReportingTests(unittest.TestCase):
                          [waypoints[0]["longitude"], waypoints[0]["latitude"]])
         self.assertEqual(geojson["features"][2]["properties"]["scene_id"], "scene-quad")
         self.assertIn("not the location of a verified stressed plant", geojson["features"][1]["properties"]["description"])
+        gpx = ET.fromstring(generate_scouting_waypoints_gpx(sat))
+        ns = {"g": "http://www.topografix.com/GPX/1/1"}
+        self.assertEqual(gpx.attrib["version"], "1.1")
+        markers = gpx.findall("g:wpt", ns)
+        self.assertEqual(len(markers), 2)
+        self.assertEqual(markers[0].findtext("g:name", namespaces=ns), "1. South-East center")
+        self.assertEqual(float(markers[0].attrib["lat"]), waypoints[1]["latitude"])
+        self.assertEqual(float(markers[0].attrib["lon"]), waypoints[1]["longitude"])
+        self.assertIn("scene-quad", markers[0].findtext("g:desc", namespaces=ns))
+        self.assertIn(NOW.isoformat(), markers[0].findtext("g:desc", namespaces=ns))
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("scouting_waypoints.geojson", archive.namelist())
+            self.assertIn("scouting_waypoints.gpx", archive.namelist())
+            self.assertEqual(archive.read("scouting_waypoints.gpx").decode(), generate_scouting_waypoints_gpx(sat))
         self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
+        self.assertIsNone(generate_scouting_waypoints_gpx(sample_outcome().satellite.result))
+
+        low_coverage = replace(sat, quadrant_stats={
+            "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 60.0, "valid_pct": 5.0},
+        })
+        self.assertIsNotNone(generate_scouting_waypoints_geojson(low_coverage))
+        self.assertIsNone(generate_scouting_waypoints_gpx(low_coverage))
 
     def test_whatsapp_brief_and_share_url(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
