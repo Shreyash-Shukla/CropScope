@@ -170,6 +170,17 @@ def cumulative_gdd_base10(weather: WeatherResult) -> tuple[float, ...] | None:
     return tuple(values)
 
 
+def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | None:
+    """Summarize available daily maximum precipitation probabilities."""
+    available = [day for day in weather.days if day.rain_probability_pct is not None]
+    if not available:
+        return None
+    highest = max(available, key=lambda day: day.rain_probability_pct)
+    return highest.day, highest.rain_probability_pct, sum(
+        day.rain_probability_pct >= 60.0 for day in available
+    )
+
+
 @dataclass(frozen=True)
 class OperationalWindows:
     spraying_favorable_days: tuple[date, ...]

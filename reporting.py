@@ -19,6 +19,7 @@ from agronomy import (
     evaluate_operational_windows,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    rain_chance_outlook,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome
@@ -460,6 +461,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             lines.append(f"- **7-Day Mean Relative Humidity:** {summary.avg_humidity_pct:.1f}%")
         if summary.total_gdd_base10 is not None:
             lines.append(f"- **7-Day Growing Degree Days (GDD Base 10°C):** {summary.total_gdd_base10:.1f} °C·d")
+        chance = rain_chance_outlook(weather_res)
+        if chance is not None:
+            lines.append(f"- **Highest daily maximum precipitation probability:** {chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%; this is not an hourly rain chance).")
         alerts = generate_weather_alerts(weather_res)
         lines.append(
             f"- **Field Operations Windows:** {len(windows.spraying_favorable_days)} spraying days, "
@@ -686,6 +690,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         windows = evaluate_operational_windows(weather_res)
         alerts = generate_weather_alerts(weather_res)
         crop_plan = compute_crop_water_plan(weather_res, outcome.request.crop, outcome.request.growth_stage)
+        chance = rain_chance_outlook(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
             "timezone": weather_res.timezone,
@@ -719,6 +724,11 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "max_wind_kmh": summary.max_wind_kmh,
             "avg_humidity_pct": summary.avg_humidity_pct,
             "total_gdd_base10": summary.total_gdd_base10,
+            "rain_chance_outlook": {
+                "highest_date": chance[0].isoformat(),
+                "highest_daily_max_pct": chance[1],
+                "days_at_least_60_pct": chance[2],
+            } if chance is not None else None,
             "operational_windows": {
                 "spraying_days": [d.isoformat() for d in windows.spraying_favorable_days],
                 "machinery_days": [d.isoformat() for d in windows.machinery_accessible_days],
@@ -925,6 +935,13 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<th>ET₀ (mm)</th><th>Net (mm)</th><th>Suitability</th></tr></thead>"
             f"<tbody>{''.join(rows_html)}</tbody></table>"
         )
+        chance = rain_chance_outlook(weather_res)
+        if chance is not None:
+            weather_html += (
+                f"<p><strong>Highest daily maximum precipitation probability:</strong> "
+                f"{chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%). "
+                "This is not an hourly rain chance or a rain amount.</p>"
+            )
         if any(day.daylight_seconds is not None for day in summary.days):
             daylight_rows = []
             for day in summary.days:

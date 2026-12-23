@@ -32,6 +32,7 @@ from agronomy import (
     evaluate_operational_windows,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    rain_chance_outlook,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, SourceState, analyze as run_analysis
@@ -1182,6 +1183,16 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             temp_cols.append(f"Min temp ({temp_unit})")
         st.markdown(f"**Daily temperature range ({temp_unit})**")
         st.line_chart(frame, x="Date", y=temp_cols, y_label=temp_unit, height=260)
+
+    rain_chance = rain_chance_outlook(result)
+    if rain_chance is not None:
+        with st.expander("🌧️ Rain chance across the week", expanded=False):
+            st.metric("Highest daily rain chance", f"{rain_chance[1]:.0f}%", delta=rain_chance[0].strftime("%a %d %b"), delta_color="off")
+            st.bar_chart(pd.DataFrame({
+                "Date": [day.day.isoformat() for day in result.days],
+                "Daily maximum chance (%)": [day.rain_probability_pct for day in result.days],
+            }), x="Date", y="Daily maximum chance (%)", y_label="%", height=210)
+            st.caption(f"{rain_chance[2]} of {len(result.days)} dates reach at least 60% at some point. This is the daily maximum probability of precipitation, not the chance of rain during every hour or the amount of rain. Check the separate rain totals before planning work.")
 
     gdd_curve = cumulative_gdd_base10(result)
     if gdd_curve is not None:

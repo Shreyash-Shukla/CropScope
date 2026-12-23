@@ -16,6 +16,7 @@ from agronomy import (
     generate_weather_alerts,
     get_crop_coefficient,
     get_growth_stage_guidance,
+    rain_chance_outlook,
     summarize_canopy_health,
 )
 from location import SAMPLE_AREA
@@ -23,6 +24,17 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_rain_chance_outlook_uses_available_daily_maxima(self):
+        days = (
+            ForecastDay(date(2026, 11, 1), 0, 25, 2, rain_probability_pct=20),
+            ForecastDay(date(2026, 11, 2), 1, 25, 2, rain_probability_pct=80),
+            ForecastDay(date(2026, 11, 3), 0, 25, 2, rain_probability_pct=None),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", date(2026, 11, 1), "http://test")
+        self.assertEqual(rain_chance_outlook(weather), (date(2026, 11, 2), 80, 1))
+        missing = WeatherResult(SAMPLE_AREA, days[2:], "UTC", date(2026, 11, 1), "http://test")
+        self.assertIsNone(rain_chance_outlook(missing))
+
     def test_cumulative_gdd_requires_complete_temperature_series(self):
         days = (
             ForecastDay(date(2026, 11, 1), 0, 20, 2, min_temp_c=10),
