@@ -134,7 +134,11 @@ def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
-def generate_scouting_field_card(result: SatelliteResult, notes: dict[str, str] | None = None) -> str | None:
+def generate_scouting_field_card(
+    result: SatelliteResult,
+    notes: dict[str, str] | None = None,
+    visited: set[str] | None = None,
+) -> str | None:
     """Make a printable inspection card for ranked quadrant centers."""
     points = {point["quadrant"]: point for point in scouting_waypoints(result)}
     ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
@@ -165,10 +169,12 @@ def generate_scouting_field_card(result: SatelliteResult, notes: dict[str, str] 
         "", "## On-site observations", "",
         "Visit date and time: ____________________", "",
     ))
+    completed = set(visited or ()) & {row["quadrant"] for row in ranked}
+    lines.extend((f"**Visit progress (user-marked):** {len(completed)} of {len(ranked)} quadrants", ""))
     for order, row in enumerate(ranked, 1):
         lines.extend((
             f"### {order}. {row['quadrant']}", "",
-            "- [ ] Confirm this location is crop land and inspect the surrounding quadrant.",
+            f"- [{'x' if row['quadrant'] in completed else ' '}] Visited on site (user-marked; confirm this is crop land and inspect the surrounding quadrant).",
             "- Visible condition / photo reference: ________________________________________",
             "- Follow-up needed: _________________________________________________________",
             "",
@@ -473,6 +479,7 @@ def generate_analysis_bundle(
     generated_at: datetime | None = None,
     notes: str | None = None,
     quadrant_notes: dict[str, str] | None = None,
+    quadrant_visited: set[str] | None = None,
 ) -> bytes:
     """Package the current area's reports and available source artifacts."""
     now = generated_at or datetime.now(timezone.utc)
@@ -506,7 +513,7 @@ def generate_analysis_bundle(
         waypoints_gpx = generate_scouting_waypoints_gpx(satellite)
         if waypoints_gpx is not None:
             files["scouting_waypoints.gpx"] = waypoints_gpx
-        field_card = generate_scouting_field_card(satellite, quadrant_notes)
+        field_card = generate_scouting_field_card(satellite, quadrant_notes, quadrant_visited)
         if field_card is not None:
             files["scouting_field_card.md"] = field_card
         quadrant_csv = generate_quadrant_csv(satellite)

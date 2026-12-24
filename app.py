@@ -1547,6 +1547,16 @@ def _quadrant_visit_notes(result: SatelliteResult) -> dict[str, str]:
     }
 
 
+def _quadrant_visit_done_key(result: SatelliteResult, quadrant: str) -> str:
+    return _quadrant_note_key(result, quadrant) + "_done"
+
+
+def _visited_quadrants(result: SatelliteResult) -> set[str]:
+    ranked = compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
+    return {row["quadrant"] for row in ranked
+            if st.session_state.get(_quadrant_visit_done_key(result, row["quadrant"]), False)}
+
+
 def show_satellite(result: SatelliteResult) -> None:
     coverage = observation_coverage(result)
     platform_label = getattr(result, "platform", None) or "Sentinel-2"
@@ -1811,9 +1821,12 @@ def show_satellite(result: SatelliteResult) -> None:
                             )
                         if ranked_quadrants:
                             st.markdown("**Quadrant visit notes**")
+                            visited = _visited_quadrants(result)
+                            st.progress(len(visited) / len(ranked_quadrants), text=f"{len(visited)} of {len(ranked_quadrants)} quadrants marked visited in this session")
                             note_cols = st.columns(2)
                             for index, row in enumerate(ranked_quadrants):
                                 with note_cols[index % 2]:
+                                    st.checkbox("Visited on site", key=_quadrant_visit_done_key(result, row["quadrant"]), help=f"Mark {row['quadrant']} only after inspecting it on site.")
                                     st.text_area(
                                         f"{row['quadrant']} visit note",
                                         key=_quadrant_note_key(result, row["quadrant"]),
@@ -1822,7 +1835,7 @@ def show_satellite(result: SatelliteResult) -> None:
                                         placeholder="Record what you find on site.",
                                     )
                             st.caption("Notes stay in this app session and are labeled as your observations in the field card. They are not satellite evidence.")
-                        field_card = generate_scouting_field_card(result, _quadrant_visit_notes(result))
+                        field_card = generate_scouting_field_card(result, _quadrant_visit_notes(result), _visited_quadrants(result))
                         if field_card is not None:
                             st.download_button(
                                 "Download scouting field card (Markdown)",
@@ -2160,9 +2173,10 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
 
     satellite_result = outcome.satellite.result
     quadrant_notes = _quadrant_visit_notes(satellite_result) if isinstance(satellite_result, SatelliteResult) else None
+    quadrant_visited = _visited_quadrants(satellite_result) if isinstance(satellite_result, SatelliteResult) else None
     st.download_button(
         label="Download complete analysis bundle (ZIP)",
-        data=generate_analysis_bundle(outcome, marked_ids, notes=field_notes, quadrant_notes=quadrant_notes),
+        data=generate_analysis_bundle(outcome, marked_ids, notes=field_notes, quadrant_notes=quadrant_notes, quadrant_visited=quadrant_visited),
         file_name=f"{filename_base}_bundle.zip",
         mime="application/zip",
         use_container_width=True,

@@ -418,6 +418,10 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("User-entered visit note (unverified)", noted)
         self.assertIn("Leaf curl &lt;unverified&gt;", noted)
         self.assertNotIn("Ignored", noted)
+        visited = generate_scouting_field_card(sat, visited={"South-East", "Unknown"})
+        self.assertIn("Visit progress (user-marked):** 1 of 2", visited)
+        self.assertIn("- [x] Visited on site", visited)
+        self.assertIn("- [ ] Visited on site", visited)
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("scouting_waypoints.geojson", archive.namelist())
             self.assertIn("scouting_waypoints.gpx", archive.namelist())
@@ -428,6 +432,8 @@ class ReportingTests(unittest.TestCase):
             self.assertEqual(archive.read("quadrant_scouting.csv").decode(), generate_quadrant_csv(sat))
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, quadrant_notes={"South-East": "Leaf curl <unverified>"}, generated_at=NOW))) as archive:
             self.assertIn("Leaf curl &lt;unverified&gt;", archive.read("scouting_field_card.md").decode())
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, quadrant_visited={"South-East"}, generated_at=NOW))) as archive:
+            self.assertIn("Visit progress (user-marked):** 1 of 2", archive.read("scouting_field_card.md").decode())
         self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_waypoints_gpx(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_field_card(sample_outcome().satellite.result))

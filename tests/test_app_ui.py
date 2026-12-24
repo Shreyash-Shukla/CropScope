@@ -295,11 +295,15 @@ class AppUITests(unittest.TestCase):
         visit_note = next(field for field in at.text_area if field.label == "South-East visit note")
         visit_note.input("Check southeast corner").run()
         self.assertEqual(at.text_area(key=visit_note.key).value, "Check southeast corner")
+        visit_box = next(box for box in at.checkbox if box.label == "Visited on site")
+        visit_box.check().run()
+        self.assertTrue(at.checkbox(key=visit_box.key).value)
         toggle = at.toggle(key="ndvi_colorblind_toggle")
         self.assertIsNotNone(toggle)
         toggle.set_value(True).run()
         self.assertFalse(at.exception)
         self.assertEqual(at.text_area(key=visit_note.key).value, "Check southeast corner")
+        self.assertTrue(at.checkbox(key=visit_box.key).value)
 
     def test_logged_in_farmer_farm_analytics_panel_renders(self):
         from auth.session import SESSION_FARMER_KEY
