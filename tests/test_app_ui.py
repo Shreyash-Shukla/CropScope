@@ -234,6 +234,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("Crop Coefficient (Kc)", metric_labels)
         self.assertIn("7-Day Crop Demand (ETc)", metric_labels)
         self.assertIn("Crop Net Balance (P − ETc)", metric_labels)
+        self.assertIn("Combined rain − ETc", metric_labels)
         self.assertIn("Est. Deficit Volume", metric_labels)
         self.assertTrue(any("Cumulative forecast rain vs crop demand" in m.value for m in at.markdown))
         self.assertIn("Dominant wind", at.dataframe[0].value.columns)

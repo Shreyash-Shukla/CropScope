@@ -72,6 +72,17 @@ class ReportingTests(unittest.TestCase):
         })
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
 
+    def test_reports_include_crop_deficit_streak(self):
+        outcome = sample_outcome()
+        md = generate_advisory_markdown(outcome, generated_at=NOW)
+        self.assertIn("Longest rain-below-ETc run", md)
+        data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
+        self.assertEqual(data["weather"]["crop_water_plan"]["longest_deficit_run"], {
+            "start_date": "2026-11-01", "end_date": "2026-11-02",
+            "days": 2, "combined_rain_minus_etc_mm": -3.96,
+        })
+        self.assertIn("Longest rain-below-ETc run", generate_advisory_html(outcome, generated_at=NOW))
+
     def test_analysis_bundle_contains_only_available_source_artifacts(self):
         full = generate_analysis_bundle(sample_outcome(), {"check_drainage"}, generated_at=NOW)
         with zipfile.ZipFile(io.BytesIO(full)) as archive:

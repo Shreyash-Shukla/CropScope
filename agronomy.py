@@ -588,6 +588,29 @@ class CropWaterPlan:
     days: tuple[CropWaterDay, ...]
 
 
+def longest_crop_deficit_run(plan: CropWaterPlan) -> tuple[date, date, int, float] | None:
+    """Find the longest consecutive run where forecast rain is below estimated ETc."""
+    best = None
+    start = None
+    length = 0
+    gap_mm = 0.0
+    previous = None
+    for day in plan.days:
+        if day.crop_balance_mm < 0:
+            if start is None or previous is None or (day.day - previous).days != 1:
+                start, length, gap_mm = day.day, 0, 0.0
+            length += 1
+            gap_mm += -day.crop_balance_mm
+            candidate = (start, day.day, length, round(gap_mm, 2))
+            if best is None or (length, candidate[3]) > (best[2], best[3]):
+                best = candidate
+        else:
+            start = None
+            length = 0
+        previous = day.day
+    return best
+
+
 def compute_crop_water_plan(
     weather: WeatherResult,
     crop: str,

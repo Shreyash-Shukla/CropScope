@@ -34,6 +34,7 @@ from agronomy import (
     generate_weather_alerts,
     get_growth_stage_guidance,
     longest_low_rain_run,
+    longest_crop_deficit_run,
     rain_chance_outlook,
     summarize_canopy_health,
 )
@@ -1276,6 +1277,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         })
         st.line_chart(cumulative_frame, x="Date", y=cumulative_frame.columns[1:].tolist(), y_label=len_unit, height=260)
         st.caption("Each point sums forecast rain and estimated crop demand from the first displayed date. It does not represent measured soil moisture or an irrigation amount.")
+        deficit_run = longest_crop_deficit_run(crop_plan)
+        if deficit_run is not None:
+            st.markdown("**Longest run with rain below estimated crop demand**")
+            run_days, run_gap = st.columns(2)
+            run_days.metric("Consecutive days", str(deficit_run[2]))
+            run_gap.metric("Combined rain − ETc", f"{-to_len(deficit_run[3]):.2f} {len_unit}" if is_imperial else f"{-deficit_run[3]:.1f} mm")
+            st.caption(f"{deficit_run[0].isoformat()} to {deficit_run[1].isoformat()} ({result.timezone}). This compares daily forecast rain with estimated ETc; it is not a soil moisture reading or an irrigation instruction.")
+        else:
+            st.caption("No forecast dates have rain below estimated crop demand in this period.")
         st.markdown(f"**Daily crop water budget ({len_unit})**")
         st.dataframe(pd.DataFrame([
             {

@@ -21,6 +21,7 @@ from agronomy import (
     generate_weather_alerts,
     get_growth_stage_guidance,
     longest_low_rain_run,
+    longest_crop_deficit_run,
     rain_chance_outlook,
     summarize_canopy_health,
 )
@@ -495,6 +496,11 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             f"- **Estimated Field Deficit Volume:** {crop_plan.deficit_m3:,.1f} m³ total ({crop_plan.deficit_liters_per_acre:,.0f} L/acre across {crop_plan.field_area_acres:.2f} ac — verify soil moisture before irrigating)",
             f"- **Favorable Fieldwork Days:** {summary.favorable_days_count} of {len(summary.days)} days",
         ])
+        deficit_run = longest_crop_deficit_run(crop_plan)
+        if deficit_run is not None:
+            lines.append(f"- **Longest rain-below-ETc run:** {deficit_run[2]} day(s), {deficit_run[0].isoformat()} to {deficit_run[1].isoformat()} (combined rain − ETc: {-deficit_run[3]:.2f} mm; not measured soil water).")
+        else:
+            lines.append("- **Longest rain-below-ETc run:** No forecast dates with rain below estimated ETc.")
         if summary.min_temp_c is not None:
             lines.append(f"- **7-Day Lowest Min Temp:** {summary.min_temp_c:.1f} °C")
         if summary.max_wind_kmh is not None:
@@ -737,6 +743,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         windows = evaluate_operational_windows(weather_res)
         alerts = generate_weather_alerts(weather_res)
         crop_plan = compute_crop_water_plan(weather_res, outcome.request.crop, outcome.request.growth_stage)
+        deficit_run = longest_crop_deficit_run(crop_plan)
         chance = rain_chance_outlook(weather_res)
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
@@ -757,6 +764,12 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "deficit_m3": crop_plan.deficit_m3,
                 "deficit_liters_per_acre": crop_plan.deficit_liters_per_acre,
                 "status_label": crop_plan.status_label,
+                "longest_deficit_run": {
+                    "start_date": deficit_run[0].isoformat(),
+                    "end_date": deficit_run[1].isoformat(),
+                    "days": deficit_run[2],
+                    "combined_rain_minus_etc_mm": -deficit_run[3],
+                } if deficit_run is not None else None,
                 "cumulative_days": [
                     {
                         "date": day.day.isoformat(),
@@ -962,6 +975,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         summary = compute_agro_climatic_summary(weather_res)
         windows = evaluate_operational_windows(weather_res)
         plan = compute_crop_water_plan(weather_res, req.crop, req.growth_stage)
+        deficit_run = longest_crop_deficit_run(plan)
         alerts = generate_weather_alerts(weather_res)
         alerts_html = "".join(
             f"<li><strong>{esc(a.category)}:</strong> {esc(a.message)}</li>" for a in alerts
@@ -989,6 +1003,15 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<th>ET₀ (mm)</th><th>Net (mm)</th><th>Suitability</th></tr></thead>"
             f"<tbody>{''.join(rows_html)}</tbody></table>"
         )
+        if deficit_run is not None:
+            weather_html += (
+                f"<p><strong>Longest rain-below-ETc run:</strong> {deficit_run[2]} day(s), "
+                f"{deficit_run[0].isoformat()} to {deficit_run[1].isoformat()} "
+                f"(combined rain − ETc: {-deficit_run[3]:.2f} mm). "
+                "This is not measured soil water or an irrigation instruction.</p>"
+            )
+        else:
+            weather_html += "<p><strong>Longest rain-below-ETc run:</strong> No forecast dates with rain below estimated ETc.</p>"
         chance = rain_chance_outlook(weather_res)
         if chance is not None:
             weather_html += (
