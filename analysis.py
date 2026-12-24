@@ -27,6 +27,32 @@ class AnalysisOutcome:
     suggestion_source: str | None
 
 
+def source_status_rows(outcome: AnalysisOutcome) -> tuple[dict[str, str], dict[str, str]]:
+    """Summarize independent source availability without changing their provenance."""
+    weather = outcome.weather.result
+    satellite = outcome.satellite.result
+    weather_dates = (
+        f"{weather.days[0].day.isoformat()} to {weather.days[-1].day.isoformat()} ({weather.timezone})"
+        if isinstance(weather, WeatherResult) and weather.days else "—"
+    )
+    return (
+        {
+            "Source": "Weather forecast",
+            "Status": "Saved" if outcome.weather.cached and isinstance(weather, WeatherResult) else "Live" if isinstance(weather, WeatherResult) else "Unavailable",
+            "Source date": weather_dates,
+            "Fetched (UTC)": weather.fetched_at_utc.isoformat() if isinstance(weather, WeatherResult) else "—",
+            "Issue": outcome.weather.error or "—",
+        },
+        {
+            "Source": "Satellite observation",
+            "Status": "Saved" if outcome.satellite.cached and isinstance(satellite, SatelliteResult) else "Live" if isinstance(satellite, SatelliteResult) else "Unavailable",
+            "Source date": satellite.acquired_at_utc.isoformat() if isinstance(satellite, SatelliteResult) else "—",
+            "Fetched (UTC)": satellite.fetched_at_utc.isoformat() if isinstance(satellite, SatelliteResult) else "—",
+            "Issue": outcome.satellite.error or "—",
+        },
+    )
+
+
 def _fetch_source(area, fetcher, loader, saver, error_type, *, cached_only: bool) -> SourceState:
     if cached_only:
         cached = loader(area)

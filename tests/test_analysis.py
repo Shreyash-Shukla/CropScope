@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from ai import AIError
-from analysis import analyze
+from analysis import AnalysisOutcome, SourceState, analyze, source_status_rows
 from cache import CacheStore
 from location import SAMPLE_AREA, validate_rectangle
 from models import AnalysisRequest, ForecastDay, SatelliteResult, WeatherResult
@@ -28,6 +28,20 @@ def satellite(area=SAMPLE_AREA):
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_source_overview_distinguishes_saved_and_unavailable_results(self):
+        request = AnalysisRequest(SAMPLE_AREA, "Wheat", "Vegetative")
+        outcome = AnalysisOutcome(
+            request, SourceState(weather(), True, "Live weather timeout"),
+            SourceState(None, False, "No scene found"), (), None,
+        )
+        rows = source_status_rows(outcome)
+        self.assertEqual(rows[0]["Status"], "Saved")
+        self.assertIn("2026-10-30 to 2026-11-05", rows[0]["Source date"])
+        self.assertEqual(rows[0]["Issue"], "Live weather timeout")
+        self.assertEqual(rows[1]["Status"], "Unavailable")
+        self.assertEqual(rows[1]["Source date"], "—")
+        self.assertEqual(rows[1]["Issue"], "No scene found")
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

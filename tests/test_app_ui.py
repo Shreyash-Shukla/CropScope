@@ -21,6 +21,8 @@ class AppUITests(unittest.TestCase):
         at.selectbox(key="crop_select").select("Wheat").run()
         at.selectbox(key="growth_stage_select").select("Vegetative").run()
         at.button[1].click().run()
+        self.assertTrue(any("Analysis source status" in value.value for value in at.markdown))
+        self.assertEqual(at.dataframe[0].value["Source"].tolist(), ["Weather forecast", "Satellite observation"])
         self.assertTrue(any("Approximate rectangle span" in caption.value for caption in at.caption))
         self.assertTrue(any("This forecast ended on" in warning.value for warning in at.warning))
         checks = [box for box in at.checkbox if box.label == "Mark for field follow-up"]
@@ -244,7 +246,7 @@ class AppUITests(unittest.TestCase):
         self.assertTrue(any("Second − first" in frame.value.columns for frame in at.dataframe))
         self.assertIn("Est. Deficit Volume", metric_labels)
         self.assertTrue(any("Cumulative forecast rain vs crop demand" in m.value for m in at.markdown))
-        self.assertIn("Dominant wind", at.dataframe[0].value.columns)
+        self.assertTrue(any("Dominant wind" in frame.value.columns for frame in at.dataframe))
         self.assertTrue(any("Daylight planning" in m.value for m in at.markdown))
 
     def test_spatial_scouting_and_colorblind_toggle_render(self):

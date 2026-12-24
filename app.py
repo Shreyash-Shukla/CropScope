@@ -41,7 +41,7 @@ from agronomy import (
     wind_drift_outlook,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome, SourceState, analyze as run_analysis
+from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_status_rows
 from cache import CacheStore
 import chatbot
 if not hasattr(chatbot, "chat_with_kisan_mitra"):
@@ -1982,6 +1982,12 @@ def show_weather_state(state: SourceState, request: AnalysisRequest) -> None:
         show_forecast(state.result, request)
 
 
+def show_source_overview(outcome: AnalysisOutcome) -> None:
+    st.markdown("**📡 Analysis source status**")
+    st.dataframe(pd.DataFrame(source_status_rows(outcome)), hide_index=True, width="stretch")
+    st.caption("Weather dates are forecast dates in the source time zone; the satellite date is its acquisition time. Saved rows retain their original dates. An unavailable source contributes no observations to the checks below.")
+
+
 def show_satellite_state(state: SourceState) -> None:
     if state.cached:
         st.info("Saved same-area satellite result. The scene acquisition and fetch dates below are unchanged.")
@@ -3438,7 +3444,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–13 Complete
+                Watched.earth Design System &bull; Phase 0–14 Complete
               </div>
             </div>
             <div>
@@ -3732,7 +3738,7 @@ if analyze_live or use_saved:
         cache = CacheStore(Path(__file__).resolve().parent / "cache",
                            Path(__file__).resolve().parent / "sample_data")
         status_container = st.container()
-        weather_slot, satellite_slot, suggestion_slot = st.empty(), st.empty(), st.empty()
+        overview_slot, weather_slot, satellite_slot, suggestion_slot = st.empty(), st.empty(), st.empty(), st.empty()
         with status_container:
             with st.status("Loading saved area data…" if use_saved else "Fetching live area data…", expanded=True) as progress:
                 progress.write("Weather: loading saved result…" if use_saved else "Weather: requesting forecast…")
@@ -3755,6 +3761,8 @@ if analyze_live or use_saved:
                 progress.write("Recommendations: validated AI ranking or rule-based fallback complete.")
                 progress.update(label="Analysis complete", state="complete")
         st.session_state.analysis_outcome = outcome
+        with overview_slot.container():
+            show_source_overview(outcome)
         if current_farmer:
             act_field = get_active_field()
             saved_scan = record_scan_outcome(
@@ -3772,6 +3780,7 @@ elif st.session_state.get("analysis_outcome"):
     outcome = st.session_state.analysis_outcome
     if current_request and (outcome.request.crop != current_request.crop or outcome.request.growth_stage != current_request.growth_stage):
         st.info("ℹ️ Inputs have changed. Click 'Analyze / retry live' or 'Use saved result' to update your advisory.")
+    show_source_overview(outcome)
     show_weather_state(outcome.weather, outcome.request)
     show_satellite_state(outcome.satellite)
     show_suggestions(outcome)
