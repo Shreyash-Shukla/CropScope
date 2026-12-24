@@ -184,6 +184,33 @@ def generate_scouting_field_card(result: SatelliteResult, notes: dict[str, str] 
     return "\n".join(lines)
 
 
+def generate_quadrant_csv(result: SatelliteResult) -> str | None:
+    """Export adequately observed quadrant summaries with scene provenance."""
+    points = {point["quadrant"]: point for point in scouting_waypoints(result)}
+    ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
+              if row["quadrant"] in points]
+    if not ranked:
+        return None
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow((
+        "priority", "quadrant", "center_latitude", "center_longitude",
+        "mean_ndvi", "delta_vs_field_mean_ndvi", "low_vigor_pct", "usable_pixel_pct",
+        "scene_id", "acquired_at_utc", "fetched_at_utc",
+        "area_south", "area_west", "area_north", "area_east",
+    ))
+    area = result.area
+    for priority, row in enumerate(ranked, 1):
+        point = points[row["quadrant"]]
+        writer.writerow(tuple(_csv_cell(value) for value in (
+            priority, row["quadrant"], point["latitude"], point["longitude"],
+            row["mean_ndvi"], row["delta_vs_field_ndvi"], row["low_vigor_pct"], row["valid_pct"],
+            result.scene_id, result.acquired_at_utc.isoformat(), result.fetched_at_utc.isoformat(),
+            area.south, area.west, area.north, area.east,
+        )))
+    return output.getvalue()
+
+
 def generate_field_kml(outcome: AnalysisOutcome) -> str:
     """Export the analysis rectangle and any valid scouting centers as KML 2.2."""
     namespace = "http://www.opengis.net/kml/2.2"
@@ -480,6 +507,9 @@ def generate_analysis_bundle(
         field_card = generate_scouting_field_card(satellite, quadrant_notes)
         if field_card is not None:
             files["scouting_field_card.md"] = field_card
+        quadrant_csv = generate_quadrant_csv(satellite)
+        if quadrant_csv is not None:
+            files["quadrant_scouting.csv"] = quadrant_csv
 
     weather = outcome.weather.result
     manifest = {

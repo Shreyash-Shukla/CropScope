@@ -22,6 +22,7 @@ from reporting import (
     generate_field_kml,
     generate_forecast_csv,
     generate_operations_csv,
+    generate_quadrant_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
@@ -394,6 +395,13 @@ class ReportingTests(unittest.TestCase):
         self.assertLess(card.index("### 1. South-East"), card.index("### 2. North-West"))
         self.assertIn("Visit date and time: ____________________", card)
         self.assertIn("29.749000", card)
+        quadrant_rows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(sat))))
+        self.assertEqual([row["quadrant"] for row in quadrant_rows], ["South-East", "North-West"])
+        self.assertEqual(quadrant_rows[0]["priority"], "1")
+        self.assertEqual(quadrant_rows[0]["delta_vs_field_mean_ndvi"], "-0.25")
+        self.assertEqual(quadrant_rows[0]["scene_id"], "scene-quad")
+        self.assertEqual(float(quadrant_rows[0]["center_latitude"]), waypoints[1]["latitude"])
+        self.assertEqual(quadrant_rows[0]["acquired_at_utc"], NOW.isoformat())
         noted = generate_scouting_field_card(sat, {"South-East": "Leaf curl <unverified>", "Other": "Ignored"})
         self.assertIn("User-entered visit note (unverified)", noted)
         self.assertIn("Leaf curl &lt;unverified&gt;", noted)
@@ -402,13 +410,16 @@ class ReportingTests(unittest.TestCase):
             self.assertIn("scouting_waypoints.geojson", archive.namelist())
             self.assertIn("scouting_waypoints.gpx", archive.namelist())
             self.assertIn("scouting_field_card.md", archive.namelist())
+            self.assertIn("quadrant_scouting.csv", archive.namelist())
             self.assertEqual(archive.read("scouting_waypoints.gpx").decode(), generate_scouting_waypoints_gpx(sat))
             self.assertEqual(archive.read("scouting_field_card.md").decode(), card)
+            self.assertEqual(archive.read("quadrant_scouting.csv").decode(), generate_quadrant_csv(sat))
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, quadrant_notes={"South-East": "Leaf curl <unverified>"}, generated_at=NOW))) as archive:
             self.assertIn("Leaf curl &lt;unverified&gt;", archive.read("scouting_field_card.md").decode())
         self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_waypoints_gpx(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_field_card(sample_outcome().satellite.result))
+        self.assertIsNone(generate_quadrant_csv(sample_outcome().satellite.result))
 
         low_coverage = replace(sat, quadrant_stats={
             "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 60.0, "valid_pct": 5.0},
@@ -416,6 +427,9 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNotNone(generate_scouting_waypoints_geojson(low_coverage))
         self.assertIsNone(generate_scouting_waypoints_gpx(low_coverage))
         self.assertIsNone(generate_scouting_field_card(low_coverage))
+        self.assertIsNone(generate_quadrant_csv(low_coverage))
+        unsafe_scene = replace(sat, scene_id="=HYPERLINK('bad')")
+        self.assertTrue(list(csv.DictReader(io.StringIO(generate_quadrant_csv(unsafe_scene))))[0]["scene_id"].startswith("'="))
 
     def test_whatsapp_brief_and_share_url(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)

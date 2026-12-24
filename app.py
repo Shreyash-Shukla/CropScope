@@ -99,6 +99,7 @@ from reporting import (
     generate_field_kml,
     generate_forecast_csv,
     generate_operations_csv,
+    generate_quadrant_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
@@ -1767,6 +1768,16 @@ def show_satellite(result: SatelliteResult) -> None:
                                     use_container_width=True,
                                     help="Imports quadrant centers with at least 10% usable pixels into a GPS app, in suggested inspection order.",
                                 )
+                        quadrant_csv = generate_quadrant_csv(result)
+                        if quadrant_csv is not None:
+                            st.download_button(
+                                "Download quadrant comparison (CSV)",
+                                data=quadrant_csv,
+                                file_name="cropscope_quadrant_scouting.csv",
+                                mime="text/csv",
+                                use_container_width=True,
+                                help="Eligible quadrants with rank, center coordinates, NDVI comparison, coverage, and scene dates.",
+                            )
                         if ranked_quadrants:
                             st.markdown("**Quadrant visit notes**")
                             note_cols = st.columns(2)
