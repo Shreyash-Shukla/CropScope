@@ -203,6 +203,32 @@ def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | Non
     return best
 
 
+def compare_forecast_days(
+    weather: WeatherResult, first_date: date, second_date: date,
+) -> dict[str, tuple[float, float, float] | None] | None:
+    """Return metric values and second-minus-first changes for two distinct dates."""
+    if first_date == second_date:
+        return None
+    by_date = {day.day: day for day in weather.days}
+    first, second = by_date.get(first_date), by_date.get(second_date)
+    if first is None or second is None:
+        return None
+    comparison = {}
+    for name, left, right in (
+        ("rain_mm", first.rain_mm, second.rain_mm),
+        ("max_temp_c", first.max_temp_c, second.max_temp_c),
+        ("min_temp_c", first.min_temp_c, second.min_temp_c),
+        ("et0_mm", first.et0_mm, second.et0_mm),
+        ("wind_speed_max_kmh", first.wind_speed_max_kmh, second.wind_speed_max_kmh),
+        ("rain_probability_pct", first.rain_probability_pct, second.rain_probability_pct),
+    ):
+        comparison[name] = (
+            (left, right, round(right - left, 2))
+            if left is not None and right is not None else None
+        )
+    return comparison
+
+
 @dataclass(frozen=True)
 class OperationDay:
     day: date

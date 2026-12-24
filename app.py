@@ -28,6 +28,7 @@ from agronomy import (
     GROWTH_STAGE_GUIDANCE,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    compare_forecast_days,
     cumulative_gdd_base10,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -1209,6 +1210,40 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             st.metric("Longest stretch", f"{low_rain[2]} day{'s' if low_rain[2] != 1 else ''}")
             st.write(f"**{low_rain[0].isoformat()} to {low_rain[1].isoformat()}** ({result.timezone})")
         st.caption("A low-rain day has less than 1 mm of forecast rain. This is a daily total, not a guarantee of dry hours or suitable field conditions.")
+
+    if len(result.days) >= 2:
+        with st.expander("📅 Compare two forecast days", expanded=False):
+            date_options = [day.day for day in result.days]
+            first_col, second_col = st.columns(2)
+            with first_col:
+                first_date = st.selectbox("First date", date_options, key="compare_first_date")
+            with second_col:
+                second_date = st.selectbox("Second date", date_options, index=1, key="compare_second_date")
+            comparison = compare_forecast_days(result, first_date, second_date)
+            if comparison is None:
+                st.info("Choose two different forecast dates.")
+            else:
+                metrics = (
+                    ("rain_mm", "Forecast rain", to_len, lambda value: to_len(value), len_unit),
+                    ("max_temp_c", "Daily high", to_temp, lambda value: round(value * 9 / 5, 1) if is_imperial else round(value, 1), temp_unit),
+                    ("min_temp_c", "Daily low", to_temp, lambda value: round(value * 9 / 5, 1) if is_imperial else round(value, 1), temp_unit),
+                    ("et0_mm", "Reference ET₀", to_len, lambda value: to_len(value), len_unit),
+                    ("wind_speed_max_kmh", "Peak wind", to_wind, lambda value: to_wind(value), wind_unit),
+                    ("rain_probability_pct", "Max rain chance", lambda value: round(value, 0), lambda value: round(value, 0), "%"),
+                )
+                compare_rows = []
+                for key, label, format_value, format_change, unit in metrics:
+                    values = comparison[key]
+                    if values is None:
+                        continue
+                    compare_rows.append({
+                        "Measure": label,
+                        first_date.isoformat(): f"{format_value(values[0])} {unit}",
+                        second_date.isoformat(): f"{format_value(values[1])} {unit}",
+                        "Second − first": f"{format_change(values[2]):+} {unit}",
+                    })
+                st.dataframe(pd.DataFrame(compare_rows), hide_index=True, width="stretch")
+                st.caption(f"Dates are local to {result.timezone}. Changes compare daily forecast summaries; missing optional values are omitted. Check field conditions before acting.")
 
     gdd_curve = cumulative_gdd_base10(result)
     if gdd_curve is not None:

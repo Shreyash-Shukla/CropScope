@@ -10,6 +10,7 @@ from agronomy import (
     WeatherAlert,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    compare_forecast_days,
     cumulative_gdd_base10,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
@@ -27,6 +28,18 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_compare_forecast_days_handles_differences_and_missing_fields(self):
+        first = ForecastDay(date(2026, 11, 1), 1.0, 25.0, 3.0, min_temp_c=10.0, wind_speed_max_kmh=8.0)
+        second = ForecastDay(date(2026, 11, 2), 4.5, 29.0, 4.0, min_temp_c=None, wind_speed_max_kmh=12.0)
+        weather = WeatherResult(SAMPLE_AREA, (first, second), "UTC", date(2026, 11, 1), "http://test")
+        comparison = compare_forecast_days(weather, first.day, second.day)
+        self.assertEqual(comparison["rain_mm"], (1.0, 4.5, 3.5))
+        self.assertEqual(comparison["max_temp_c"], (25.0, 29.0, 4.0))
+        self.assertEqual(comparison["wind_speed_max_kmh"], (8.0, 12.0, 4.0))
+        self.assertIsNone(comparison["min_temp_c"])
+        self.assertIsNone(comparison["rain_probability_pct"])
+        self.assertIsNone(compare_forecast_days(weather, first.day, first.day))
+
     def test_longest_crop_deficit_run_uses_daily_rain_minus_etc(self):
         start = date(2026, 11, 1)
         days = tuple(ForecastDay(start + timedelta(days=i), rain, 25, 4)
