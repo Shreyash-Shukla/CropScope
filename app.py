@@ -100,6 +100,7 @@ from reporting import (
     generate_operations_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
+    generate_scouting_field_card,
     generate_scouting_waypoints_geojson,
     generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
@@ -1716,6 +1717,16 @@ def show_satellite(result: SatelliteResult) -> None:
                                     use_container_width=True,
                                     help="Imports quadrant centers with at least 10% usable pixels into a GPS app, in suggested inspection order.",
                                 )
+                        field_card = generate_scouting_field_card(result)
+                        if field_card is not None:
+                            st.download_button(
+                                "Download scouting field card (Markdown)",
+                                data=field_card,
+                                file_name="cropscope_scouting_field_card.md",
+                                mime="text/markdown",
+                                use_container_width=True,
+                                help="Printable scouting order, scene provenance, center coordinates, and blank on-site observation prompts.",
+                            )
                         st.caption("Waypoint coordinates mark quadrant centers for navigation. They do not locate an exact stressed plant; inspect the area on site.")
 
         if active_ndvi_png is not None:
@@ -3270,7 +3281,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–11 Complete
+                Watched.earth Design System &bull; Phase 0–12 Complete
               </div>
             </div>
             <div>

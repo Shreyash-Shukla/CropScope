@@ -24,6 +24,7 @@ from reporting import (
     generate_operations_csv,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
+    generate_scouting_field_card,
     generate_scouting_waypoints_geojson,
     generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
@@ -386,18 +387,29 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(float(markers[0].attrib["lon"]), waypoints[1]["longitude"])
         self.assertIn("scene-quad", markers[0].findtext("g:desc", namespaces=ns))
         self.assertIn(NOW.isoformat(), markers[0].findtext("g:desc", namespaces=ns))
+        card = generate_scouting_field_card(sat)
+        self.assertIn("# CropScope scouting field card", card)
+        self.assertIn("scene-quad", card)
+        self.assertIn(NOW.isoformat(), card)
+        self.assertLess(card.index("### 1. South-East"), card.index("### 2. North-West"))
+        self.assertIn("Visit date and time: ____________________", card)
+        self.assertIn("29.749000", card)
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("scouting_waypoints.geojson", archive.namelist())
             self.assertIn("scouting_waypoints.gpx", archive.namelist())
+            self.assertIn("scouting_field_card.md", archive.namelist())
             self.assertEqual(archive.read("scouting_waypoints.gpx").decode(), generate_scouting_waypoints_gpx(sat))
+            self.assertEqual(archive.read("scouting_field_card.md").decode(), card)
         self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_waypoints_gpx(sample_outcome().satellite.result))
+        self.assertIsNone(generate_scouting_field_card(sample_outcome().satellite.result))
 
         low_coverage = replace(sat, quadrant_stats={
             "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 60.0, "valid_pct": 5.0},
         })
         self.assertIsNotNone(generate_scouting_waypoints_geojson(low_coverage))
         self.assertIsNone(generate_scouting_waypoints_gpx(low_coverage))
+        self.assertIsNone(generate_scouting_field_card(low_coverage))
 
     def test_whatsapp_brief_and_share_url(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)

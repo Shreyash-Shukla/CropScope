@@ -132,6 +132,53 @@ def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
+def generate_scouting_field_card(result: SatelliteResult) -> str | None:
+    """Make a printable inspection card for ranked quadrant centers."""
+    points = {point["quadrant"]: point for point in scouting_waypoints(result)}
+    ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
+              if row["quadrant"] in points]
+    if not ranked:
+        return None
+    area = result.area
+    scene_id = html.escape(result.scene_id).replace("|", "\\|")
+    lines = [
+        "# CropScope scouting field card", "",
+        f"- **Scene:** {scene_id}",
+        f"- **Acquired (UTC):** {result.acquired_at_utc.isoformat()}",
+        f"- **Fetched (UTC):** {result.fetched_at_utc.isoformat()}",
+        f"- **Analysis rectangle bounds:** south {area.south:.6f}°, west {area.west:.6f}°, north {area.north:.6f}°, east {area.east:.6f}°",
+        "- **Scouting rule:** lower mean NDVI first; only quadrants with at least 10% usable pixels",
+        "",
+        "| Order | Quadrant center | Latitude | Longitude | Mean NDVI | Vs whole area | Usable pixels |",
+        "| ---: | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for order, row in enumerate(ranked, 1):
+        point = points[row["quadrant"]]
+        delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
+        lines.append(
+            f"| {order} | {row['quadrant']} | {point['latitude']:.6f} | {point['longitude']:.6f} | "
+            f"{row['mean_ndvi']:.3f} | {delta} | {row['valid_pct']:.1f}% |"
+        )
+    lines.extend((
+        "", "## On-site observations", "",
+        "Visit date and time: ____________________", "",
+    ))
+    for order, row in enumerate(ranked, 1):
+        lines.extend((
+            f"### {order}. {row['quadrant']}", "",
+            "- [ ] Confirm this location is crop land and inspect the surrounding quadrant.",
+            "- Visible condition / photo reference: ________________________________________",
+            "- Follow-up needed: _________________________________________________________",
+            "",
+        ))
+    lines.extend((
+        "---", "",
+        "Quadrant centers are navigation cues, not verified stressed-plant locations. NDVI shows greenness and cannot diagnose a cause. Confirm conditions on site.",
+        "",
+    ))
+    return "\n".join(lines)
+
+
 def generate_field_kml(outcome: AnalysisOutcome) -> str:
     """Export the analysis rectangle and any valid scouting centers as KML 2.2."""
     namespace = "http://www.opengis.net/kml/2.2"
@@ -424,6 +471,9 @@ def generate_analysis_bundle(
         waypoints_gpx = generate_scouting_waypoints_gpx(satellite)
         if waypoints_gpx is not None:
             files["scouting_waypoints.gpx"] = waypoints_gpx
+        field_card = generate_scouting_field_card(satellite)
+        if field_card is not None:
+            files["scouting_field_card.md"] = field_card
 
     weather = outcome.weather.result
     manifest = {
