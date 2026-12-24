@@ -650,6 +650,15 @@ def longest_crop_deficit_run(plan: CropWaterPlan) -> tuple[date, date, int, floa
     return best
 
 
+def largest_daily_crop_gap(plan: CropWaterPlan) -> tuple[date, float, int] | None:
+    """Find the largest single-day rain-minus-ETc shortfall and deficit-day count."""
+    deficit_days = [day for day in plan.days if day.crop_balance_mm < 0]
+    if not deficit_days:
+        return None
+    largest = min(deficit_days, key=lambda day: day.crop_balance_mm)
+    return largest.day, largest.crop_balance_mm, len(deficit_days)
+
+
 def compute_crop_water_plan(
     weather: WeatherResult,
     crop: str,

@@ -36,6 +36,7 @@ from agronomy import (
     get_growth_stage_guidance,
     longest_low_rain_run,
     longest_crop_deficit_run,
+    largest_daily_crop_gap,
     rain_chance_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
@@ -1354,6 +1355,16 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             }
             for day in crop_plan.days
         ]), hide_index=True, width="stretch")
+        st.markdown(f"**Daily rain − ETc balance ({len_unit})**")
+        st.bar_chart(pd.DataFrame({
+            "Date": [day.day.isoformat() for day in crop_plan.days],
+            f"Rain − ETc ({len_unit})": [to_len(day.crop_balance_mm) for day in crop_plan.days],
+        }), x="Date", y=f"Rain − ETc ({len_unit})", y_label=len_unit, height=220)
+        daily_gap = largest_daily_crop_gap(crop_plan)
+        if daily_gap is not None:
+            gap_col, count_col = st.columns(2)
+            gap_col.metric("Largest single-day gap", f"{to_len(-daily_gap[1])} {len_unit}", delta=daily_gap[0].strftime("%a %d %b"), delta_color="off")
+            count_col.metric("Dates with rain below ETc", f"{daily_gap[2]} / {len(crop_plan.days)}")
         st.caption("ETc applies the selected crop and stage coefficient to reference ET₀ for every date. The balance is a forecast estimate, not measured soil water.")
 
     with st.expander("🚜 Field Operations Planner (7-day operational windows)", expanded=False):

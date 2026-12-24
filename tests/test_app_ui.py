@@ -238,6 +238,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("7-Day Crop Demand (ETc)", metric_labels)
         self.assertIn("Crop Net Balance (P − ETc)", metric_labels)
         self.assertIn("Combined rain − ETc", metric_labels)
+        self.assertIn("Largest single-day gap", metric_labels)
         self.assertEqual(at.selectbox(key="compare_first_date").value, days[0].day)
         self.assertEqual(at.selectbox(key="compare_second_date").value, days[1].day)
         self.assertTrue(any("Second − first" in frame.value.columns for frame in at.dataframe))

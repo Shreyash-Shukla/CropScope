@@ -78,12 +78,17 @@ class ReportingTests(unittest.TestCase):
         outcome = sample_outcome()
         md = generate_advisory_markdown(outcome, generated_at=NOW)
         self.assertIn("Longest rain-below-ETc run", md)
+        self.assertIn("Largest single-day rain-below-ETc gap", md)
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["weather"]["crop_water_plan"]["longest_deficit_run"], {
             "start_date": "2026-11-01", "end_date": "2026-11-02",
             "days": 2, "combined_rain_minus_etc_mm": -3.96,
         })
+        self.assertEqual(data["weather"]["crop_water_plan"]["largest_daily_gap"], {
+            "date": "2026-11-01", "rain_minus_etc_mm": -2.98, "deficit_dates": 2,
+        })
         self.assertIn("Longest rain-below-ETc run", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("Largest single-day rain-below-ETc gap", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_analysis_bundle_contains_only_available_source_artifacts(self):
         full = generate_analysis_bundle(sample_outcome(), {"check_drainage"}, generated_at=NOW)

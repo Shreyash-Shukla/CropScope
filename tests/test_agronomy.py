@@ -20,6 +20,7 @@ from agronomy import (
     get_growth_stage_guidance,
     longest_low_rain_run,
     longest_crop_deficit_run,
+    largest_daily_crop_gap,
     rain_chance_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
@@ -59,8 +60,10 @@ class AgronomyTests(unittest.TestCase):
                      for i, rain in enumerate((0, 6, 0, 0, 0, 8, 0)))
         plan = compute_crop_water_plan(WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test"), "Wheat", "Flowering")
         self.assertEqual(longest_crop_deficit_run(plan), (start + timedelta(days=2), start + timedelta(days=4), 3, 13.8))
+        self.assertEqual(largest_daily_crop_gap(plan), (start, -4.6, 5))
         wet = compute_crop_water_plan(WeatherResult(SAMPLE_AREA, days[5:6], "UTC", start, "http://test"), "Wheat", "Flowering")
         self.assertIsNone(longest_crop_deficit_run(wet))
+        self.assertIsNone(largest_daily_crop_gap(wet))
 
     def test_longest_low_rain_run_uses_consecutive_local_dates(self):
         start = date(2026, 11, 1)
