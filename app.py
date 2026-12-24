@@ -108,7 +108,7 @@ from reporting import (
 )
 from satellite import compare_quadrant_ndvi, observation_coverage, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
-from weather import daylight_label, wind_compass
+from weather import daylight_label, forecast_freshness, wind_compass
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1825,6 +1825,18 @@ def show_weather_state(state: SourceState, request: AnalysisRequest) -> None:
     if state.error:
         st.warning(f"Live weather: {state.error}" if state.result else state.error)
     if isinstance(state.result, WeatherResult):
+        freshness = forecast_freshness(state.result)
+        if freshness is not None:
+            if freshness.days_after_end:
+                st.warning(
+                    f"This forecast ended on {freshness.last_date.isoformat()} "
+                    f"({freshness.days_after_end} day(s) before today in {freshness.timezone_label}). "
+                    "Use a live analysis for upcoming conditions."
+                )
+            elif freshness.days_until_start:
+                st.info(f"This forecast begins on {freshness.first_date.isoformat()} in {freshness.timezone_label}.")
+            if freshness.hours_since_fetch >= 24:
+                st.caption(f"Forecast fetched {freshness.hours_since_fetch:.0f} hours ago. Check a live forecast before planning fieldwork.")
         show_forecast(state.result, request)
 
 

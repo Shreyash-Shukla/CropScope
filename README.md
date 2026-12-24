@@ -65,6 +65,8 @@ Code proposes a finite set of checks based on available forecast or usable NDVI 
 
 Each successful live source is saved locally under `cache/`. A failed live request may display a saved result **only for the exact same rectangle**; **Use saved result for this rectangle** loads it without a network request. Saved results are explicitly labeled and retain the original forecast, acquisition, and fetch dates. A dated Karnal example is bundled in `sample_data/` for an offline demo. It is never substituted for a different rectangle. An old saved forecast is historical, not a current prediction.
 
+The weather panel checks the forecast's local date window against today and warns when that window has ended. It also labels forecasts fetched at least 24 hours ago, including saved results, so historical data is not mistaken for current planning guidance.
+
 The saved Karnal example is **29.748–29.752° N, 77.048–77.052° E**. `sample_data/karnal_scene.json` retains the Phase 2 reference metadata; the keyed JSON files contain the dated Phase 5 weather and NDVI demo cache. [Karnal NDVI](screenshots/karnal_ndvi.png) and [rule-based suggestions](screenshots/karnal_suggestions.png) are screenshots from a live app run on 30 October 2026, before the key was configured. A separate [Gemini-ranked result](screenshots/karnal_gemini.png) was captured on 31 October from the explicitly labeled saved same-area data. The [two-minute demo script](DEMO.md) identifies what to show and how to use the backup cache. The [updated presentation](presentation/CropScope_Demo_2026-10-31.pptx) uses the observed results and records the later live Gemini validation.
 
 To run focused checks:

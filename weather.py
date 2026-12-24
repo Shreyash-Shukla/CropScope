@@ -2,7 +2,9 @@
 
 import json
 import math
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -49,6 +51,45 @@ def daylight_label(seconds: float) -> str:
 
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
+
+
+@dataclass(frozen=True)
+class ForecastFreshness:
+    first_date: date
+    last_date: date
+    current_date: date
+    days_after_end: int
+    days_until_start: int
+    hours_since_fetch: float
+    timezone_label: str
+
+
+def forecast_freshness(weather: WeatherResult, now_utc: datetime | None = None) -> ForecastFreshness | None:
+    """Compare dated forecast coverage and fetch time with the present."""
+    if not weather.days:
+        return None
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    try:
+        local_zone = ZoneInfo(weather.timezone)
+        timezone_label = weather.timezone
+    except (ZoneInfoNotFoundError, TypeError, ValueError):
+        local_zone = timezone.utc
+        timezone_label = "UTC (forecast time zone unavailable)"
+    current_date = now.astimezone(local_zone).date()
+    first_date = min(day.day for day in weather.days)
+    last_date = max(day.day for day in weather.days)
+    fetched = weather.fetched_at_utc
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=timezone.utc)
+    hours_since_fetch = max(0.0, (now.astimezone(timezone.utc) - fetched.astimezone(timezone.utc)).total_seconds() / 3600)
+    return ForecastFreshness(
+        first_date, last_date, current_date,
+        max(0, (current_date - last_date).days),
+        max(0, (first_date - current_date).days),
+        round(hours_since_fetch, 1), timezone_label,
+    )
 
 
 def _number(value: object, name: str) -> float:

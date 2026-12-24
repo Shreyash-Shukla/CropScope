@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, fetch_weather, parse_weather, wind_compass
+from weather import WeatherError, daylight_label, fetch_weather, forecast_freshness, parse_weather, wind_compass
 
 
 def forecast_payload():
@@ -37,6 +37,18 @@ def forecast_payload():
 
 
 class WeatherTests(unittest.TestCase):
+    def test_forecast_freshness_checks_date_window_and_fetch_age(self):
+        result = parse_weather(forecast_payload(), validate_rectangle(48.100, 2.100, 48.104, 2.105), "https://example.test", datetime(2026, 10, 29, 8, tzinfo=timezone.utc))
+        current = forecast_freshness(result, datetime(2026, 11, 1, 12, tzinfo=timezone.utc))
+        self.assertEqual(current.days_after_end, 0)
+        self.assertEqual(current.days_until_start, 0)
+        self.assertEqual(current.hours_since_fetch, 76.0)
+        expired = forecast_freshness(result, datetime(2026, 11, 6, 12, tzinfo=timezone.utc))
+        self.assertEqual(expired.days_after_end, 2)
+        upcoming = forecast_freshness(result, datetime(2026, 10, 27, 12, tzinfo=timezone.utc))
+        self.assertEqual(upcoming.days_until_start, 2)
+        self.assertEqual(upcoming.hours_since_fetch, 0.0)
+
     def setUp(self):
         self.area = validate_rectangle(48.100, 2.100, 48.104, 2.105)
         self.now = datetime(2026, 10, 29, 8, 0, tzinfo=timezone.utc)
