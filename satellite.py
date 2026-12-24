@@ -350,6 +350,23 @@ def rank_scouting_quadrants(quadrant_stats: dict[str, dict[str, float]] | None) 
     return [{"rank": index, **row} for index, row in enumerate(eligible, 1)]
 
 
+def compare_quadrant_ndvi(
+    quadrant_stats: dict[str, dict[str, float]] | None,
+    field_mean_ndvi: float | None,
+) -> list[dict[str, float | str | int | None]]:
+    """Compare adequately observed quadrant means with the whole-area mean."""
+    field_mean = (
+        float(field_mean_ndvi)
+        if isinstance(field_mean_ndvi, (int, float)) and not isinstance(field_mean_ndvi, bool)
+        and math.isfinite(field_mean_ndvi) and -1 <= field_mean_ndvi <= 1
+        else None
+    )
+    return [
+        {**row, "delta_vs_field_ndvi": round(row["mean_ndvi"] - field_mean, 3) if field_mean is not None else None}
+        for row in rank_scouting_quadrants(quadrant_stats)
+    ]
+
+
 def summarize_scouting_hotspot(
     quadrant_stats: dict[str, dict[str, float]] | None,
     uniformity_score_pct: float | None,

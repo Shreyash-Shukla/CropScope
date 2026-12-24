@@ -284,6 +284,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("Canopy Uniformity", metric_labels)
         self.assertIn("↘ South-East", metric_labels)
         self.assertTrue(any("Quadrant center waypoints" in m.value for m in at.markdown))
+        self.assertTrue(any("Quadrant NDVI compared with whole area" in m.value for m in at.markdown))
         toggle = at.toggle(key="ndvi_colorblind_toggle")
         self.assertIsNotNone(toggle)
         toggle.set_value(True).run()

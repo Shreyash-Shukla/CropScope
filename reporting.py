@@ -28,7 +28,7 @@ from agronomy import (
 from analysis import AnalysisOutcome
 from location import area_to_geojson, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
-from satellite import rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, rank_scouting_quadrants, summarize_scouting_hotspot
 from weather import daylight_label, wind_compass
 
 
@@ -646,11 +646,12 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 hotspot = summarize_scouting_hotspot(quadrant_stats, uniformity)
                 if hotspot:
                     lines.append(f"- **Spatial Scouting Cue:** {hotspot}")
-                ranking = rank_scouting_quadrants(quadrant_stats)
+                ranking = compare_quadrant_ndvi(quadrant_stats, sat_res.mean_ndvi)
                 if ranking:
                     lines.append("- **Suggested scouting order (at least 10% usable pixels per quadrant):**")
                     for row in ranking:
-                        lines.append(f"  {row['rank']}. {row['quadrant']} — mean NDVI {row['mean_ndvi']:.3f}; {row['valid_pct']:.1f}% usable")
+                        delta = f"; vs whole area {row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else ""
+                        lines.append(f"  {row['rank']}. {row['quadrant']} — mean NDVI {row['mean_ndvi']:.3f}{delta}; {row['valid_pct']:.1f}% usable")
                 lines.append("- **4-Quadrant Vigor Breakdown:**")
                 for q_name, q_vals in quadrant_stats.items():
                     lines.append(
@@ -846,6 +847,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "uniformity_score_pct": getattr(sat_res, "uniformity_score_pct", None),
             "quadrant_stats": getattr(sat_res, "quadrant_stats", None),
             "scouting_order": rank_scouting_quadrants(getattr(sat_res, "quadrant_stats", None)),
+            "quadrant_comparison": compare_quadrant_ndvi(getattr(sat_res, "quadrant_stats", None), sat_res.mean_ndvi),
             "canopy_zones": getattr(sat_res, "canopy_zones", None),
             "quality_message": sat_res.quality_message,
             "has_true_color_image": getattr(sat_res, "true_color_png", None) is not None,
@@ -1067,17 +1069,22 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         hotspot = summarize_scouting_hotspot(quads, uniformity)
         quad_html = ""
         if quads:
-            ranking = rank_scouting_quadrants(quads)
+            ranking = compare_quadrant_ndvi(quads, sat_res.mean_ndvi)
             quad_items = "".join(
                 f"<li><strong>{esc(qn)}:</strong> Mean NDVI {qv['mean_ndvi']:.3f} ({qv['low_vigor_pct']:.1f}% sparse/bare)</li>"
                 for qn, qv in quads.items()
             )
             order_text = ", ".join(f"{row['rank']}. {row['quadrant']}" for row in ranking)
+            comparison_items = "".join(
+                f"<li>{esc(row['quadrant'])}: {row['delta_vs_field_ndvi']:+.3f} NDVI vs whole area</li>"
+                for row in ranking if row["delta_vs_field_ndvi"] is not None
+            )
             quad_html = (
                 f"<p><strong>Spatial Scouting:</strong> {esc(hotspot)}</p>"
                 + (f"<p><strong>Suggested scouting order:</strong> {esc(order_text)} "
                    "(quadrants with at least 10% usable pixels; inspect on site).</p>" if ranking else "")
                 + f"<ul>{quad_items}</ul>"
+                + (f"<p><strong>Quadrant comparison:</strong> eligible means vs whole-area mean.</p><ul>{comparison_items}</ul>" if comparison_items else "")
             )
         ndvi_val = f"{sat_res.mean_ndvi:.3f}" if sat_res.mean_ndvi is not None else "N/A"
         savi_val = f"{sat_res.mean_savi:.3f}" if getattr(sat_res, "mean_savi", None) is not None else "N/A"

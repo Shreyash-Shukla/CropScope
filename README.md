@@ -53,6 +53,8 @@ The satellite result also shows the scene's age and approximate usable versus ma
 
 When at least 10% of a quadrant's pixels are usable, the panel ranks those quadrants from lower to higher mean NDVI for a suggested scouting order. The rank and scene date also appear in the advisory reports. Low greenness may reflect bare soil or non-crop land; this is a cue to inspect, not a diagnosis.
 
+A comparison chart places each eligible quadrant's mean NDVI beside the whole-area mean, and the scouting table shows the numeric difference. The reports carry the comparison too. The whole-area mean covers all clear pixels, so unequal quadrant coverage can affect this comparison.
+
 The Spatial Scouting panel also exports those eligible quadrant centers as GPX 1.1 waypoints for a GPS app. Waypoint names follow the suggested inspection order, and descriptions retain the scene ID, acquisition time, and NDVI summary. The offline ZIP includes the GPX when eligible quadrants exist. These are navigation cues, not an optimized route or verified stressed-plant locations.
 
 Weather and satellite requests have separate loading and failure states: a failure in one still allows the other result to appear. Open-Meteo and catalog requests have 20-second network timeouts; image reads have 15-second network timeouts and a four-scene, 90-second candidate budget. If no recent suitable scene fully covers the rectangle, the app explains that and leaves the weather result available. Sentinel-2 systematic land coverage is approximately 56°S–84°N. The public catalog and image assets are best-effort services, so retrying may help after an outage.

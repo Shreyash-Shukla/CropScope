@@ -360,7 +360,10 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(data["satellite"]["uniformity_score_pct"], 62.5)
         self.assertIn("South-East", data["satellite"]["quadrant_stats"])
         self.assertEqual(data["satellite"]["scouting_order"][0]["quadrant"], "South-East")
+        self.assertEqual(data["satellite"]["quadrant_comparison"][0]["delta_vs_field_ndvi"], -0.25)
         self.assertIn("Suggested scouting order", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("Quadrant comparison", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("vs whole area -0.250", md)
 
         waypoints = scouting_waypoints(sat)
         self.assertEqual([p["quadrant"] for p in waypoints], ["North-West", "South-East"])
