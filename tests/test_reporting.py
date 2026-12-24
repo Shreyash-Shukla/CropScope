@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
 from analysis import AnalysisOutcome, SourceState
-from location import SAMPLE_AREA, import_kml_rectangle
+from location import SAMPLE_AREA, import_bundle_rectangle, import_kml_rectangle
 from models import AnalysisRequest, ForecastDay, SatelliteResult, WeatherResult
 from recommendations import Candidate, Evidence, Suggestion
 from reporting import (
@@ -87,6 +87,7 @@ class ReportingTests(unittest.TestCase):
 
     def test_analysis_bundle_contains_only_available_source_artifacts(self):
         full = generate_analysis_bundle(sample_outcome(), {"check_drainage"}, generated_at=NOW)
+        self.assertEqual(import_bundle_rectangle(full), SAMPLE_AREA)
         with zipfile.ZipFile(io.BytesIO(full)) as archive:
             names = set(archive.namelist())
             self.assertTrue({"manifest.json", "advisory.md", "advisory.json", "advisory.html",

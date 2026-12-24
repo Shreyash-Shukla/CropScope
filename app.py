@@ -81,6 +81,7 @@ from location import (
     get_ip_location,
     import_geojson_rectangle,
     import_kml_rectangle,
+    import_bundle_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
     rectangle_from_geojson,
@@ -900,18 +901,23 @@ _gps_locator_component = st.components.v1.declare_component("gps_locator", path=
 
 
 def imported_boundary_area() -> tuple[AnalysisArea | None, str | None]:
-    st.caption("Upload one rectangular field boundary as GeoJSON or KML. Point waypoints in the file are ignored.")
+    st.caption("Upload one rectangular field boundary as GeoJSON or KML, or reuse the boundary from a CropScope ZIP bundle. Point waypoints and bundled observations are ignored.")
     uploaded = st.file_uploader(
-        "Field boundary (GeoJSON or KML)",
-        type=["geojson", "json", "kml"],
+        "Field boundary (GeoJSON, KML, or CropScope ZIP)",
+        type=["geojson", "json", "kml", "zip"],
         key="boundary_upload",
-        help="One rectangle, up to 1 MB. Importing only fills the analysis area; click Analyze to fetch observations.",
+        help="GeoJSON/KML up to 1 MB, or a CropScope ZIP bundle up to 25 MB. Importing only fills the area; click Analyze to fetch observations.",
     )
     if uploaded is None:
         return None, None
     try:
-        area = (import_kml_rectangle(uploaded.getvalue()) if uploaded.name.lower().endswith(".kml")
-                else import_geojson_rectangle(uploaded.getvalue()))
+        name = uploaded.name.lower()
+        if name.endswith(".zip"):
+            area = import_bundle_rectangle(uploaded.getvalue())
+        elif name.endswith(".kml"):
+            area = import_kml_rectangle(uploaded.getvalue())
+        else:
+            area = import_geojson_rectangle(uploaded.getvalue())
     except LocationError as exc:
         return None, str(exc)
     st.caption(f"Imported area: **{area.formatted_area()}**")
@@ -3369,7 +3375,7 @@ def render_footer(current_lang: str) -> None:
                 Hyperlocal precision farming decision support combining Copernicus Sentinel-2 satellite imagery, gridded agrometeorology, and AI-assisted agronomy.
               </div>
               <div class="app-footer-text" style="font-family: var(--font-mono); font-size: 11px; color: var(--bone-3);">
-                Watched.earth Design System &bull; Phase 0–12 Complete
+                Watched.earth Design System &bull; Phase 0–13 Complete
               </div>
             </div>
             <div>

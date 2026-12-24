@@ -1,4 +1,6 @@
 import json
+import io
+import zipfile
 import unittest
 
 from unittest.mock import MagicMock, patch
@@ -13,6 +15,7 @@ from location import (
     get_ip_location,
     import_geojson_rectangle,
     import_kml_rectangle,
+    import_bundle_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
     rectangle_from_geojson,
@@ -122,6 +125,30 @@ class RectangleSelectionTests(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid[:50]), self.assertRaises(LocationError):
                 import_kml_rectangle(invalid)
+
+    def test_bundle_upload_restores_only_manifested_rectangle(self):
+        boundary = generate_area_geojson_str(SAMPLE_AREA)
+        def make_bundle(files):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                for name, content in files:
+                    archive.writestr(name, content)
+            return buffer.getvalue()
+        valid = make_bundle([
+            ("manifest.json", json.dumps({"files": ["boundary.geojson", "advisory.json"]})),
+            ("boundary.geojson", boundary),
+            ("advisory.json", '{"weather": "old observation"}'),
+        ])
+        self.assertEqual(import_bundle_rectangle(valid), SAMPLE_AREA)
+        for invalid in (
+            b"not a zip", b" " * 25_000_001,
+            make_bundle([("boundary.geojson", boundary)]),
+            make_bundle([("manifest.json", "{}"), ("boundary.geojson", boundary)]),
+            make_bundle([("manifest.json", json.dumps({"files": ["boundary.geojson"]})),
+                         ("boundary.geojson", boundary), ("boundary.geojson", boundary)]),
+        ):
+            with self.subTest(invalid=invalid[:30]), self.assertRaises(LocationError):
+                import_bundle_rectangle(invalid)
 
     def test_area_from_coordinates_creates_valid_rectangle(self):
         area = area_from_coordinates(29.750, 77.050, side_km=0.5)

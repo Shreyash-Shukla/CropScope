@@ -1,8 +1,10 @@
 """Validate drawn or typed field-analysis rectangles."""
 
 import json
+import io
 import math
 import re
+import zipfile
 from xml.etree import ElementTree as ET
 from functools import lru_cache
 from typing import Optional
@@ -144,6 +146,33 @@ def import_kml_rectangle(raw: bytes) -> AnalysisArea:
     except ValueError as exc:
         raise LocationError("The KML rectangle has invalid coordinates.") from exc
     return rectangle_from_geojson({"type": "Polygon", "coordinates": [points]})
+
+
+def import_bundle_rectangle(raw: bytes) -> AnalysisArea:
+    """Restore only the rectangle from a CropScope offline ZIP bundle."""
+    if not isinstance(raw, bytes) or len(raw) > 25_000_000:
+        raise LocationError("Choose a CropScope ZIP bundle smaller than 25 MB.")
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            entries = archive.infolist()
+            manifests = [item for item in entries if item.filename == "manifest.json"]
+            boundaries = [item for item in entries if item.filename == "boundary.geojson"]
+            if len(manifests) != 1 or len(boundaries) != 1:
+                raise LocationError("The ZIP must contain one CropScope manifest and one boundary.geojson file.")
+            if manifests[0].file_size > 100_000 or boundaries[0].file_size > 1_000_000:
+                raise LocationError("The ZIP manifest or boundary is too large.")
+            with archive.open(manifests[0]) as manifest_file:
+                manifest_raw = manifest_file.read(100_001)
+            manifest = json.loads(manifest_raw.decode("utf-8-sig"))
+            if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list) or "boundary.geojson" not in manifest["files"]:
+                raise LocationError("The ZIP does not have a valid CropScope file manifest.")
+            with archive.open(boundaries[0]) as boundary_file:
+                boundary = boundary_file.read(1_000_001)
+    except LocationError:
+        raise
+    except (zipfile.BadZipFile, RuntimeError, ValueError, UnicodeDecodeError, json.JSONDecodeError, KeyError, OSError) as exc:
+        raise LocationError("This file is not a readable CropScope ZIP bundle.") from exc
+    return import_geojson_rectangle(boundary)
 
 
 def area_to_geojson(area: AnalysisArea, name: str | None = None) -> dict:
