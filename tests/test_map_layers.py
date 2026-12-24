@@ -97,15 +97,21 @@ class MapLayersTests(unittest.TestCase):
         quads = {
             "North-West": {"mean_ndvi": 0.65, "low_vigor_pct": 5.0, "valid_pct": 100.0},
             "South-East": {"mean_ndvi": 0.25, "low_vigor_pct": 60.0, "valid_pct": 100.0},
+            "North-East": {"mean_ndvi": 0.15, "low_vigor_pct": 70.0, "valid_pct": 5.0},
         }
         m = build_ndvi_overlay_map(SAMPLE_AREA, b"\x89PNG\r\n\x1a\nfakepng", opacity=0.8, quadrant_stats=quads)
         overlays = [c for c in m._children.values() if isinstance(c, folium.raster_layers.ImageOverlay)]
         self.assertEqual(len(overlays), 1)
         self.assertEqual(overlays[0].layer_name, "🌿 Cloud-Masked NDVI Overlay")
         markers = [c for c in m._children.values() if isinstance(c, folium.CircleMarker)]
-        self.assertEqual(len(markers), 2)
+        self.assertEqual(len(markers), 1)
+        ranked_markers = [c for c in m._children.values() if type(c) is folium.Marker]
+        self.assertEqual(len(ranked_markers), 2)
         html = m._repr_html_()
         self.assertIn("data:image/png;base64,", html)
+        self.assertIn("Priority 1", html)
+        self.assertIn("Priority 2", html)
+        self.assertIn("insufficient usable pixels", html)
 
 
 if __name__ == "__main__":

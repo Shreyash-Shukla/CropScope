@@ -63,6 +63,8 @@ When at least 10% of a quadrant's pixels are usable, the panel ranks those quadr
 
 A comparison chart places each eligible quadrant's mean NDVI beside the whole-area mean, and the scouting table shows the numeric difference. The reports carry the comparison too. The whole-area mean covers all clear pixels, so unequal quadrant coverage can affect this comparison.
 
+The georeferenced NDVI overlay now places numbered markers at eligible quadrant centers in scouting priority order. Quadrants with too little usable data keep a gray, unranked marker. The markers guide inspection of an area, not a particular plant.
+
 The scouting panel can download those eligible quadrant summaries as a CSV with rank, center coordinates, NDVI difference, usable-pixel percentage, scene dates, and rectangle bounds. The offline ZIP includes the CSV only when at least one quadrant qualifies.
 
 The Spatial Scouting panel also exports those eligible quadrant centers as GPX 1.1 waypoints for a GPS app. Waypoint names follow the suggested inspection order, and descriptions retain the scene ID, acquisition time, and NDVI summary. The offline ZIP includes the GPX when eligible quadrants exist. These are navigation cues, not an optimized route or verified stressed-plant locations.

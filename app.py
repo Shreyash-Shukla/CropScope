@@ -112,7 +112,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import compare_quadrant_ndvi, observation_coverage, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, forecast_freshness, wind_compass
 from auth import (
@@ -1466,6 +1466,7 @@ def build_ndvi_overlay_map(
 
     if quadrant_stats:
         lat_mid, lon_mid = area.center
+        ranks = {row["quadrant"]: row["rank"] for row in rank_scouting_quadrants(quadrant_stats)}
         q_centers = {
             "North-West": ((lat_mid + area.north) / 2, (area.west + lon_mid) / 2),
             "North-East": ((lat_mid + area.north) / 2, (lon_mid + area.east) / 2),
@@ -1475,18 +1476,25 @@ def build_ndvi_overlay_map(
         for q_name, q_vals in quadrant_stats.items():
             if q_name in q_centers:
                 q_lat, q_lon = q_centers[q_name]
-                folium.CircleMarker(
-                    location=[q_lat, q_lon],
-                    radius=5,
-                    color="#ff6a1a",
-                    fill=True,
-                    fill_color="#0c0e11",
-                    fill_opacity=0.85,
-                    tooltip=(
-                        f"{q_name}: Mean NDVI {q_vals['mean_ndvi']:.3f} "
-                        f"({q_vals['low_vigor_pct']:.1f}% sparse/bare)"
-                    ),
-                ).add_to(overlay_map)
+                if q_name in ranks:
+                    folium.Marker(
+                        location=[q_lat, q_lon],
+                        icon=folium.DivIcon(
+                            html=(
+                                f'<div style="width:24px;height:24px;border-radius:50%;background:#ff6a1a;'
+                                f'border:2px solid #0c0e11;color:white;text-align:center;line-height:24px;'
+                                f'font-weight:700;font-size:13px;">{ranks[q_name]}</div>'
+                            ),
+                            icon_size=(28, 28), icon_anchor=(14, 14),
+                        ),
+                        tooltip=f"Priority {ranks[q_name]} · {q_name}: mean NDVI {q_vals['mean_ndvi']:.3f}",
+                    ).add_to(overlay_map)
+                else:
+                    folium.CircleMarker(
+                        location=[q_lat, q_lon], radius=5, color="#8a9690",
+                        fill=True, fill_color="#0c0e11", fill_opacity=0.85,
+                        tooltip=f"{q_name}: insufficient usable pixels for scouting rank",
+                    ).add_to(overlay_map)
 
     add_map_layers(overlay_map)
     overlay_map.fit_bounds([[area.south, area.west], [area.north, area.east]])
@@ -1889,7 +1897,7 @@ def show_satellite(result: SatelliteResult) -> None:
                     zoom=15,
                     returned_objects=[],
                 )
-                st.caption("Toggle the '🌿 Cloud-Masked NDVI Overlay' checkbox in the top-right layer menu to compare crop stress directly against roads, canals, and field boundaries.")
+                st.caption("Toggle the '🌿 Cloud-Masked NDVI Overlay' layer to compare the image with roads, canals, and field boundaries. Numbered center markers follow the suggested scouting order; gray markers have too little usable data to rank. Inspect each surrounding quadrant on site.")
 
         # Always show vegetation canopy distribution and core metrics for complete agronomic analysis
         if canopy_zones:
