@@ -2,6 +2,7 @@
 
 import json
 import io
+import hashlib
 import math
 import re
 import zipfile
@@ -168,6 +169,11 @@ def import_bundle_rectangle(raw: bytes) -> AnalysisArea:
                 raise LocationError("The ZIP does not have a valid CropScope file manifest.")
             with archive.open(boundaries[0]) as boundary_file:
                 boundary = boundary_file.read(1_000_001)
+            checksums = manifest.get("sha256")
+            if checksums is not None:
+                expected = checksums.get("boundary.geojson") if isinstance(checksums, dict) else None
+                if not isinstance(expected, str) or len(expected) != 64 or expected != hashlib.sha256(boundary).hexdigest():
+                    raise LocationError("The ZIP boundary does not match its manifest checksum.")
     except LocationError:
         raise
     except (zipfile.BadZipFile, RuntimeError, ValueError, UnicodeDecodeError, json.JSONDecodeError, KeyError, OSError) as exc:

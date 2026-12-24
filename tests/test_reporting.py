@@ -1,6 +1,7 @@
 import json
 import csv
 import io
+import hashlib
 import zipfile
 import unittest
 from dataclasses import replace
@@ -102,6 +103,9 @@ class ReportingTests(unittest.TestCase):
             self.assertEqual(archive.read("satellite_ndvi.png"), b"ndvi")
             manifest = json.loads(archive.read("manifest.json"))
             self.assertEqual(set(manifest["files"]), names - {"manifest.json"})
+            self.assertEqual(set(manifest["sha256"]), names - {"manifest.json"})
+            self.assertTrue(all(manifest["sha256"][name] == hashlib.sha256(archive.read(name)).hexdigest()
+                                for name in manifest["files"]))
             self.assertEqual(manifest["satellite"]["scene_id"], "scene-karnal-123")
             self.assertIn("- [x] Check drainage", archive.read("scouting_checklist.md").decode())
 

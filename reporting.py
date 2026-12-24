@@ -588,6 +588,10 @@ def generate_analysis_bundle(
     manifest = {
         "generated_at_utc": now.astimezone(timezone.utc).isoformat(),
         "files": sorted(files),
+        "sha256": {
+            name: hashlib.sha256(data if isinstance(data, bytes) else data.encode("utf-8")).hexdigest()
+            for name, data in sorted(files.items())
+        },
         "weather": {
             "available": isinstance(weather, WeatherResult),
             "saved_result": outcome.weather.cached,

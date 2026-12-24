@@ -1,5 +1,6 @@
 import json
 import io
+import hashlib
 import zipfile
 import unittest
 
@@ -144,12 +145,20 @@ class RectangleSelectionTests(unittest.TestCase):
             ("advisory.json", '{"weather": "old observation"}'),
         ])
         self.assertEqual(import_bundle_rectangle(valid), SAMPLE_AREA)
+        hashed_manifest = {"files": ["boundary.geojson"], "sha256": {
+            "boundary.geojson": hashlib.sha256(boundary.encode()).hexdigest(),
+        }}
+        hashed = make_bundle([("manifest.json", json.dumps(hashed_manifest)), ("boundary.geojson", boundary)])
+        self.assertEqual(import_bundle_rectangle(hashed), SAMPLE_AREA)
+        tampered = make_bundle([("manifest.json", json.dumps(hashed_manifest)),
+                               ("boundary.geojson", generate_area_geojson_str(SAMPLE_PRESETS["Beauce Region, France"]))])
         for invalid in (
             b"not a zip", b" " * 25_000_001,
             make_bundle([("boundary.geojson", boundary)]),
             make_bundle([("manifest.json", "{}"), ("boundary.geojson", boundary)]),
             make_bundle([("manifest.json", json.dumps({"files": ["boundary.geojson"]})),
                          ("boundary.geojson", boundary), ("boundary.geojson", boundary)]),
+            tampered,
         ):
             with self.subTest(invalid=invalid[:30]), self.assertRaises(LocationError):
                 import_bundle_rectangle(invalid)
