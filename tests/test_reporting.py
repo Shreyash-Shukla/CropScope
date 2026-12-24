@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
 from analysis import AnalysisOutcome, SourceState
-from location import SAMPLE_AREA
+from location import SAMPLE_AREA, import_kml_rectangle
 from models import AnalysisRequest, ForecastDay, SatelliteResult, WeatherResult
 from recommendations import Candidate, Evidence, Suggestion
 from reporting import (
@@ -160,6 +160,7 @@ class ReportingTests(unittest.TestCase):
         )
         namespace = {"k": "http://www.opengis.net/kml/2.2"}
         root = ET.fromstring(generate_field_kml(outcome))
+        self.assertEqual(import_kml_rectangle(generate_field_kml(outcome).encode()), SAMPLE_AREA)
         ring = root.find(".//k:Polygon/k:outerBoundaryIs/k:LinearRing/k:coordinates", namespace)
         corners = ring.text.split()
         self.assertEqual(len(corners), 5)

@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from xml.etree import ElementTree as ET
 from functools import lru_cache
 from typing import Optional
 
@@ -104,6 +105,45 @@ def import_geojson_rectangle(raw: bytes) -> AnalysisArea:
     if not isinstance(geometry, dict) or not isinstance(geometry.get("coordinates"), list) or len(geometry["coordinates"]) != 1:
         raise LocationError("The imported polygon must be one simple rectangle without holes.")
     return rectangle_from_geojson(candidate)
+
+
+def import_kml_rectangle(raw: bytes) -> AnalysisArea:
+    """Read one simple rectangle polygon from a small KML document."""
+    if not isinstance(raw, bytes) or len(raw) > 1_000_000:
+        raise LocationError("Choose a KML file smaller than 1 MB.")
+    if b"<!doctype" in raw.lower() or b"<!entity" in raw.lower():
+        raise LocationError("KML document declarations and entities are not supported.")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise LocationError("This file is not valid KML XML.") from exc
+    if root.tag.split("}")[-1] != "kml":
+        raise LocationError("Choose a KML document containing one rectangle polygon.")
+    polygons = root.findall(".//{*}Polygon")
+    if len(polygons) != 1:
+        raise LocationError("The KML must contain exactly one rectangle polygon.")
+    polygon = polygons[0]
+    if polygon.findall("{*}innerBoundaryIs"):
+        raise LocationError("The imported polygon must be one rectangle without holes.")
+    boundaries = polygon.findall("{*}outerBoundaryIs")
+    if len(boundaries) != 1:
+        raise LocationError("The imported polygon needs one outer boundary.")
+    coordinates = boundaries[0].find("{*}LinearRing/{*}coordinates")
+    if coordinates is None or not coordinates.text:
+        raise LocationError("The KML rectangle has no coordinates.")
+    points = []
+    try:
+        for tuple_text in coordinates.text.split():
+            values = tuple_text.split(",")
+            if len(values) not in (2, 3) or not all(values):
+                raise ValueError("Invalid coordinate tuple")
+            lon, lat = float(values[0]), float(values[1])
+            if len(values) == 3 and not math.isfinite(float(values[2])):
+                raise ValueError("Invalid altitude")
+            points.append([lon, lat])
+    except ValueError as exc:
+        raise LocationError("The KML rectangle has invalid coordinates.") from exc
+    return rectangle_from_geojson({"type": "Polygon", "coordinates": [points]})
 
 
 def area_to_geojson(area: AnalysisArea, name: str | None = None) -> dict:

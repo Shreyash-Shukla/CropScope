@@ -7,11 +7,11 @@ APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
 class AppUITests(unittest.TestCase):
-    def test_geojson_import_mode_is_available_without_auto_analysis(self):
+    def test_boundary_import_mode_is_available_without_auto_analysis(self):
         at = AppTest.from_file(APP_PATH, default_timeout=15)
         at.run()
-        at.radio[0].set_value("Import GeoJSON").run()
-        self.assertIn("Import GeoJSON", at.radio[0].options)
+        at.radio[0].set_value("Import boundary").run()
+        self.assertIn("Import boundary", at.radio[0].options)
         self.assertTrue(any("Select one analysis rectangle" in info.value for info in at.info))
 
     def test_saved_result_shows_scouting_checklist_and_download(self):

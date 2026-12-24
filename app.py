@@ -77,6 +77,7 @@ from location import (
     generate_area_geojson_str,
     get_ip_location,
     import_geojson_rectangle,
+    import_kml_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
     rectangle_from_geojson,
@@ -893,18 +894,19 @@ _GPS_LOCATOR_PATH = Path(__file__).resolve().parent / "components" / "gps_locato
 _gps_locator_component = st.components.v1.declare_component("gps_locator", path=str(_GPS_LOCATOR_PATH))
 
 
-def imported_geojson_area() -> tuple[AnalysisArea | None, str | None]:
-    st.caption("Upload one rectangular field boundary exported by CropScope or another GIS tool. Point waypoints in the file are ignored.")
+def imported_boundary_area() -> tuple[AnalysisArea | None, str | None]:
+    st.caption("Upload one rectangular field boundary as GeoJSON or KML. Point waypoints in the file are ignored.")
     uploaded = st.file_uploader(
-        "Field boundary (GeoJSON)",
-        type=["geojson", "json"],
-        key="geojson_boundary_upload",
-        help="One GeoJSON rectangle, up to 1 MB. Importing only fills the analysis area; click Analyze to fetch observations.",
+        "Field boundary (GeoJSON or KML)",
+        type=["geojson", "json", "kml"],
+        key="boundary_upload",
+        help="One rectangle, up to 1 MB. Importing only fills the analysis area; click Analyze to fetch observations.",
     )
     if uploaded is None:
         return None, None
     try:
-        area = import_geojson_rectangle(uploaded.getvalue())
+        area = (import_kml_rectangle(uploaded.getvalue()) if uploaded.name.lower().endswith(".kml")
+                else import_geojson_rectangle(uploaded.getvalue()))
     except LocationError as exc:
         return None, str(exc)
     st.caption(f"Imported area: **{area.formatted_area()}**")
@@ -3403,7 +3405,7 @@ if saved_area:
     field_title = f"🌾 {active_f.get('name', 'Saved Field')}" if active_f else "Saved Field"
     preview_area(area, location_title=field_title)
 else:
-    mode_options = ["Search location", "Enter coordinates", "Use my location", "Draw on map", "Import GeoJSON", "Use sample preset"]
+    mode_options = ["Search location", "Enter coordinates", "Use my location", "Draw on map", "Import boundary", "Use sample preset"]
     default_mode_idx = 0
     if st.query_params.get("user_lat") and st.query_params.get("user_lon"):
         default_mode_idx = 2
@@ -3432,8 +3434,8 @@ else:
         area, location_error = my_location_area()
     elif mode == "Draw on map":
         area, location_error = draw_area()
-    elif mode == "Import GeoJSON":
-        area, location_error = imported_geojson_area()
+    elif mode == "Import boundary":
+        area, location_error = imported_boundary_area()
     else:
         preset_name = st.selectbox(
             "Select sample farmland location",

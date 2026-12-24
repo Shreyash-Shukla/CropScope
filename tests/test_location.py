@@ -12,6 +12,7 @@ from location import (
     generate_area_geojson_str,
     get_ip_location,
     import_geojson_rectangle,
+    import_kml_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
     rectangle_from_geojson,
@@ -106,6 +107,21 @@ class RectangleSelectionTests(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid[:50]), self.assertRaises(LocationError):
                 import_geojson_rectangle(invalid)
+
+    def test_kml_upload_accepts_one_rectangle_with_optional_point(self):
+        ring = "77.048,29.748,0 77.052,29.748,0 77.052,29.752,0 77.048,29.752,0 77.048,29.748,0"
+        polygon = f"<Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>{ring}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>"
+        document = f'<kml xmlns="http://www.opengis.net/kml/2.2"><Document>{polygon}<Placemark><Point><coordinates>77.05,29.75</coordinates></Point></Placemark></Document></kml>'
+        self.assertEqual(import_kml_rectangle(document.encode()), SAMPLE_AREA)
+        for invalid in (
+            b"not xml", b" " * 1_000_001, b"<other/>",
+            f"<kml>{polygon}{polygon}</kml>".encode(),
+            f"<kml>{polygon.replace('</Polygon>', '<innerBoundaryIs/></Polygon>')}</kml>".encode(),
+            f"<kml>{polygon.replace('77.052,29.752,0', '77.051,29.752,0')}</kml>".encode(),
+            b'<!DOCTYPE kml [<!ENTITY x "bad">]><kml/>',
+        ):
+            with self.subTest(invalid=invalid[:50]), self.assertRaises(LocationError):
+                import_kml_rectangle(invalid)
 
     def test_area_from_coordinates_creates_valid_rectangle(self):
         area = area_from_coordinates(29.750, 77.050, side_km=0.5)
