@@ -60,6 +60,18 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_reports_include_dated_low_rain_stretch(self):
+        outcome = sample_outcome()
+        md = generate_advisory_markdown(outcome, generated_at=NOW)
+        self.assertIn("Longest forecast low-rain stretch", md)
+        self.assertIn("2026-11-01 to 2026-11-01", md)
+        data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
+        self.assertEqual(data["weather"]["low_rain_stretch"], {
+            "start_date": "2026-11-01", "end_date": "2026-11-01",
+            "days": 1, "daily_rain_below_mm": 1.0,
+        })
+        self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
+
     def test_analysis_bundle_contains_only_available_source_artifacts(self):
         full = generate_analysis_bundle(sample_outcome(), {"check_drainage"}, generated_at=NOW)
         with zipfile.ZipFile(io.BytesIO(full)) as archive:

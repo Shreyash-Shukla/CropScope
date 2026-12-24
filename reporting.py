@@ -20,6 +20,7 @@ from agronomy import (
     evaluate_operation_day,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    longest_low_rain_run,
     rain_chance_outlook,
     summarize_canopy_health,
 )
@@ -505,6 +506,11 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         chance = rain_chance_outlook(weather_res)
         if chance is not None:
             lines.append(f"- **Highest daily maximum precipitation probability:** {chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%; this is not an hourly rain chance).")
+        low_rain = longest_low_rain_run(weather_res)
+        if low_rain is not None:
+            lines.append(f"- **Longest forecast low-rain stretch:** {low_rain[2]} day(s), {low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({weather_res.timezone}; each day <1 mm forecast rain, not guaranteed dry hours).")
+        else:
+            lines.append("- **Longest forecast low-rain stretch:** No dates below 1 mm of forecast rain.")
         alerts = generate_weather_alerts(weather_res)
         lines.append(
             f"- **Field Operations Windows:** {len(windows.spraying_favorable_days)} spraying days, "
@@ -732,6 +738,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         alerts = generate_weather_alerts(weather_res)
         crop_plan = compute_crop_water_plan(weather_res, outcome.request.crop, outcome.request.growth_stage)
         chance = rain_chance_outlook(weather_res)
+        low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
             "timezone": weather_res.timezone,
@@ -770,6 +777,12 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "highest_daily_max_pct": chance[1],
                 "days_at_least_60_pct": chance[2],
             } if chance is not None else None,
+            "low_rain_stretch": {
+                "start_date": low_rain[0].isoformat(),
+                "end_date": low_rain[1].isoformat(),
+                "days": low_rain[2],
+                "daily_rain_below_mm": 1.0,
+            } if low_rain is not None else None,
             "operational_windows": {
                 "spraying_days": [d.isoformat() for d in windows.spraying_favorable_days],
                 "machinery_days": [d.isoformat() for d in windows.machinery_accessible_days],
@@ -983,6 +996,15 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"{chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%). "
                 "This is not an hourly rain chance or a rain amount.</p>"
             )
+        low_rain = longest_low_rain_run(weather_res)
+        if low_rain is not None:
+            weather_html += (
+                f"<p><strong>Longest forecast low-rain stretch:</strong> {low_rain[2]} day(s), "
+                f"{low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({html.escape(weather_res.timezone)}). "
+                "Each day has less than 1 mm of forecast rain; dry hours are not guaranteed.</p>"
+            )
+        else:
+            weather_html += "<p><strong>Longest forecast low-rain stretch:</strong> No dates below 1 mm of forecast rain.</p>"
         if any(day.daylight_seconds is not None for day in summary.days):
             daylight_rows = []
             for day in summary.days:

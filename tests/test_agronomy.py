@@ -17,6 +17,7 @@ from agronomy import (
     generate_weather_alerts,
     get_crop_coefficient,
     get_growth_stage_guidance,
+    longest_low_rain_run,
     rain_chance_outlook,
     summarize_canopy_health,
 )
@@ -25,6 +26,16 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_longest_low_rain_run_uses_consecutive_local_dates(self):
+        start = date(2026, 11, 1)
+        days = tuple(ForecastDay(start + timedelta(days=i), rain, 25, 2)
+                     for i, rain in enumerate((0, 0.9, 1.0, 0.2, 0, 0, 3)))
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(longest_low_rain_run(weather), (start + timedelta(days=3), start + timedelta(days=5), 3))
+        self.assertIsNone(longest_low_rain_run(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+        gap = WeatherResult(SAMPLE_AREA, (days[0], days[3]), "UTC", start, "http://test")
+        self.assertEqual(longest_low_rain_run(gap), (start, start, 1))
+
     def test_operation_day_details_match_thresholds_and_missing_wind(self):
         calm = ForecastDay(date(2026, 11, 1), 0.0, 27.0, 3.0)
         detail = evaluate_operation_day(calm)

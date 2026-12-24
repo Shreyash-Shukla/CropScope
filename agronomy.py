@@ -181,6 +181,28 @@ def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | Non
     )
 
 
+def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
+    """Find the longest forecast run with less than 1 mm rain per day."""
+    best = None
+    start = None
+    end = None
+    length = 0
+    previous = None
+    for day in weather.days:
+        if day.rain_mm < 1.0:
+            if start is None or previous is None or (day.day - previous).days != 1:
+                start, length = day.day, 0
+            end = day.day
+            length += 1
+            if best is None or length > best[2]:
+                best = (start, end, length)
+        else:
+            start = None
+            length = 0
+        previous = day.day
+    return best
+
+
 @dataclass(frozen=True)
 class OperationDay:
     day: date

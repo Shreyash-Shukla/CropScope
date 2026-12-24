@@ -33,6 +33,7 @@ from agronomy import (
     evaluate_operation_day,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    longest_low_rain_run,
     rain_chance_outlook,
     summarize_canopy_health,
 )
@@ -1197,6 +1198,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 "Daily maximum chance (%)": [day.rain_probability_pct for day in result.days],
             }), x="Date", y="Daily maximum chance (%)", y_label="%", height=210)
             st.caption(f"{rain_chance[2]} of {len(result.days)} dates reach at least 60% at some point. This is the daily maximum probability of precipitation, not the chance of rain during every hour or the amount of rain. Check the separate rain totals before planning work.")
+
+    with st.expander("☀️ Forecast low-rain stretch", expanded=False):
+        low_rain = longest_low_rain_run(result)
+        if low_rain is None:
+            st.info("No dates with less than 1 mm of forecast rain in this period.")
+        else:
+            st.metric("Longest stretch", f"{low_rain[2]} day{'s' if low_rain[2] != 1 else ''}")
+            st.write(f"**{low_rain[0].isoformat()} to {low_rain[1].isoformat()}** ({result.timezone})")
+        st.caption("A low-rain day has less than 1 mm of forecast rain. This is a daily total, not a guarantee of dry hours or suitable field conditions.")
 
     gdd_curve = cumulative_gdd_base10(result)
     if gdd_curve is not None:
