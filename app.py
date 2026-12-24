@@ -37,6 +37,7 @@ from agronomy import (
     longest_low_rain_run,
     longest_crop_deficit_run,
     rain_chance_outlook,
+    wind_drift_outlook,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, SourceState, analyze as run_analysis
@@ -1208,6 +1209,19 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 "Daily maximum chance (%)": [day.rain_probability_pct for day in result.days],
             }), x="Date", y="Daily maximum chance (%)", y_label="%", height=210)
             st.caption(f"{rain_chance[2]} of {len(result.days)} dates reach at least 60% at some point. This is the daily maximum probability of precipitation, not the chance of rain during every hour or the amount of rain. Check the separate rain totals before planning work.")
+
+    wind_outlook = wind_drift_outlook(result)
+    if wind_outlook is not None:
+        with st.expander("💨 Daily peak wind and spray rule", expanded=False):
+            wind_peak, wind_days = st.columns(2)
+            wind_peak.metric("Highest forecast wind", f"{to_wind(wind_outlook[1])} {wind_unit}", delta=wind_outlook[0].strftime("%a %d %b"), delta_color="off")
+            wind_days.metric("Dates at or above 15 km/h", f"{wind_outlook[2]} / {len(result.days)}")
+            st.line_chart(pd.DataFrame({
+                "Date": [day.day.isoformat() for day in result.days],
+                f"Daily peak ({wind_unit})": [to_wind(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None for day in result.days],
+                f"Spray-rule threshold ({wind_unit})": [to_wind(15.0)] * len(result.days),
+            }), x="Date", y=[f"Daily peak ({wind_unit})", f"Spray-rule threshold ({wind_unit})"], y_label=wind_unit, height=220)
+            st.caption(f"The 15 km/h line is CropScope's screening threshold, not a verified safe spray hour. Daily peak wind may occur at any time; {wind_outlook[3]} date(s) lack wind data. Check local conditions and product labels.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)

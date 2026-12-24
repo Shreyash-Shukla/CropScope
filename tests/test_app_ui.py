@@ -230,6 +230,7 @@ class AppUITests(unittest.TestCase):
         metric_labels = {m.label for m in at.metric}
         self.assertIn("Lowest min temp", metric_labels)
         self.assertIn("Peak wind speed", metric_labels)
+        self.assertIn("Highest forecast wind", metric_labels)
         self.assertIn("Mean humidity", metric_labels)
         self.assertIn("7-Day GDD (Base 10°C)", metric_labels)
         self.assertIn("Longest stretch", metric_labels)

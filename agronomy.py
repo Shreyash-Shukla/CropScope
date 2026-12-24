@@ -181,6 +181,19 @@ def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | Non
     )
 
 
+def wind_drift_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | None:
+    """Summarize daily peak winds against the app's 15 km/h spray rule."""
+    available = [day for day in weather.days if day.wind_speed_max_kmh is not None]
+    if not available:
+        return None
+    highest = max(available, key=lambda day: day.wind_speed_max_kmh)
+    return (
+        highest.day, highest.wind_speed_max_kmh,
+        sum(day.wind_speed_max_kmh >= 15.0 for day in available),
+        len(weather.days) - len(available),
+    )
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

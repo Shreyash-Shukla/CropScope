@@ -329,9 +329,12 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("10 h 20 min", md)
         self.assertIn("GDD Base 10°C", md)
         self.assertIn("Highest daily maximum precipitation probability", md)
+        self.assertIn("Daily peak wind vs 15 km/h spray rule", md)
 
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["weather"]["max_wind_kmh"], 18.5)
+        self.assertEqual(data["weather"]["wind_drift_outlook"]["dates_at_or_above_15_kmh"], 7)
+        self.assertIn("Daily peak wind vs 15 km/h spray rule", generate_advisory_html(outcome, generated_at=NOW))
         self.assertEqual(data["weather"]["min_temp_c"], 8.0)
         self.assertIsNotNone(data["weather"]["total_gdd_base10"])
         self.assertEqual(data["weather"]["rain_chance_outlook"]["highest_daily_max_pct"], 20.0)

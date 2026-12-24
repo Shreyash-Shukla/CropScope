@@ -23,6 +23,7 @@ from agronomy import (
     longest_low_rain_run,
     longest_crop_deficit_run,
     rain_chance_outlook,
+    wind_drift_outlook,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome
@@ -599,6 +600,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         chance = rain_chance_outlook(weather_res)
         if chance is not None:
             lines.append(f"- **Highest daily maximum precipitation probability:** {chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%; this is not an hourly rain chance).")
+        wind_outlook = wind_drift_outlook(weather_res)
+        if wind_outlook is not None:
+            lines.append(f"- **Daily peak wind vs 15 km/h spray rule:** {wind_outlook[2]} dates at or above threshold; highest {wind_outlook[1]:.1f} km/h on {wind_outlook[0].isoformat()}; {wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.")
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:
             lines.append(f"- **Longest forecast low-rain stretch:** {low_rain[2]} day(s), {low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({weather_res.timezone}; each day <1 mm forecast rain, not guaranteed dry hours).")
@@ -835,6 +839,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         crop_plan = compute_crop_water_plan(weather_res, outcome.request.crop, outcome.request.growth_stage)
         deficit_run = longest_crop_deficit_run(crop_plan)
         chance = rain_chance_outlook(weather_res)
+        wind_outlook = wind_drift_outlook(weather_res)
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
@@ -880,6 +885,12 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "highest_daily_max_pct": chance[1],
                 "days_at_least_60_pct": chance[2],
             } if chance is not None else None,
+            "wind_drift_outlook": {
+                "highest_date": wind_outlook[0].isoformat(),
+                "highest_daily_peak_kmh": wind_outlook[1],
+                "dates_at_or_above_15_kmh": wind_outlook[2],
+                "dates_missing_wind": wind_outlook[3],
+            } if wind_outlook is not None else None,
             "low_rain_stretch": {
                 "start_date": low_rain[0].isoformat(),
                 "end_date": low_rain[1].isoformat(),
@@ -1109,6 +1120,13 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"<p><strong>Highest daily maximum precipitation probability:</strong> "
                 f"{chance[1]:.0f}% on {chance[0].isoformat()} ({chance[2]} dates at or above 60%). "
                 "This is not an hourly rain chance or a rain amount.</p>"
+            )
+        wind_outlook = wind_drift_outlook(weather_res)
+        if wind_outlook is not None:
+            weather_html += (
+                f"<p><strong>Daily peak wind vs 15 km/h spray rule:</strong> {wind_outlook[2]} dates "
+                f"at or above threshold; highest {wind_outlook[1]:.1f} km/h on {wind_outlook[0].isoformat()}; "
+                f"{wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.</p>"
             )
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:

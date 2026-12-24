@@ -21,6 +21,7 @@ from agronomy import (
     longest_low_rain_run,
     longest_crop_deficit_run,
     rain_chance_outlook,
+    wind_drift_outlook,
     summarize_canopy_health,
 )
 from location import SAMPLE_AREA
@@ -28,6 +29,18 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_wind_drift_outlook_counts_threshold_and_missing_dates(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 25, 2, wind_speed_max_kmh=14.9),
+            ForecastDay(start + timedelta(days=1), 0, 25, 2, wind_speed_max_kmh=15.0),
+            ForecastDay(start + timedelta(days=2), 0, 25, 2, wind_speed_max_kmh=None),
+            ForecastDay(start + timedelta(days=3), 0, 25, 2, wind_speed_max_kmh=18.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(wind_drift_outlook(weather), (start + timedelta(days=3), 18.0, 2, 1))
+        self.assertIsNone(wind_drift_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
     def test_compare_forecast_days_handles_differences_and_missing_fields(self):
         first = ForecastDay(date(2026, 11, 1), 1.0, 25.0, 3.0, min_temp_c=10.0, wind_speed_max_kmh=8.0)
         second = ForecastDay(date(2026, 11, 2), 4.5, 29.0, 4.0, min_temp_c=None, wind_speed_max_kmh=12.0)
