@@ -557,6 +557,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         f"- **Crop:** {req.crop}",
         f"- **Growth Stage:** {req.growth_stage} ({get_growth_stage_guidance(req.growth_stage)})",
         f"- **Analysis Area:** {area.formatted_area()}",
+        f"- **Approximate Rectangle Span:** {area.width_km:.3f} km east–west × {area.height_km:.3f} km north–south (not surveyed)",
         f"- **Bounding Box:** South {area.south:.6f}°, West {area.west:.6f}°, North {area.north:.6f}°, East {area.east:.6f}°",
         f"- **Center Coordinates:** {lat_center:.5f}°, {lon_center:.5f}°",
         "",
@@ -810,6 +811,8 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "area_km2": area.area_km2,
             "area_ha": round(area.area_ha, 3),
             "area_acres": round(area.area_acres, 3),
+            "approx_width_km": round(area.width_km, 3),
+            "approx_height_km": round(area.height_km, 3),
         },
         "weather": None,
         "satellite": None,
@@ -1234,7 +1237,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
     <div>
       <h1 class="title">CropScope — Field Advisory Report</h1>
       <div class="muted">Generated: {esc(timestamp_str)} · Crop: <strong>{esc(req.crop)}</strong> ({esc(req.growth_stage)})</div>
-      <div class="muted">Area: {esc(area.formatted_area())} · Center: {lat_c:.5f}°, {lon_c:.5f}°</div>
+      <div class="muted">Area: {esc(area.formatted_area())} · Approx. span: {area.width_km:.3f} km E–W × {area.height_km:.3f} km N–S · Center: {lat_c:.5f}°, {lon_c:.5f}°</div>
     </div>
     <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
   </div>

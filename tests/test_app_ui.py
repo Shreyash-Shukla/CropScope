@@ -21,6 +21,7 @@ class AppUITests(unittest.TestCase):
         at.selectbox(key="crop_select").select("Wheat").run()
         at.selectbox(key="growth_stage_select").select("Vegetative").run()
         at.button[1].click().run()
+        self.assertTrue(any("Approximate rectangle span" in caption.value for caption in at.caption))
         self.assertTrue(any("This forecast ended on" in warning.value for warning in at.warning))
         checks = [box for box in at.checkbox if box.label == "Mark for field follow-up"]
         self.assertGreater(len(checks), 0)

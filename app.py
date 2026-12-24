@@ -3595,12 +3595,14 @@ else:
         f"North {area.north:.6f}°, East {area.east:.6f}° "
         f"(centre {latitude:.5f}°, {longitude:.5f}°)."
     )
+    st.caption(f"Approximate rectangle span: {area.width_km:.2f} km east–west × {area.height_km:.2f} km north–south. This is an analysis extent, not a surveyed boundary.")
     with st.expander("COORDINATES / Bounding Box & GIS Geometry", expanded=False):
         c1, c2 = st.columns([2, 1])
         with c1:
             st.code(
                 f"Bounding Box: [West: {area.west:.6f}, South: {area.south:.6f}, East: {area.east:.6f}, North: {area.north:.6f}]\n"
-                f"Center: [{latitude:.6f}, {longitude:.6f}] | Size: {area.formatted_area()}",
+                f"Center: [{latitude:.6f}, {longitude:.6f}] | Size: {area.formatted_area()}\n"
+                f"Approximate span: {area.width_km:.3f} km E-W x {area.height_km:.3f} km N-S",
                 language="yaml",
             )
             render_copy_tooltip_suppression_script()

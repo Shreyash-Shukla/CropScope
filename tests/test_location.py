@@ -39,6 +39,8 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(area.area_km2, 0.135, delta=0.01)
         self.assertAlmostEqual(area.area_ha, 13.5, delta=1.0)
         self.assertAlmostEqual(area.area_acres, 33.3, delta=2.5)
+        self.assertAlmostEqual(area.width_km, 0.303, delta=0.01)
+        self.assertAlmostEqual(area.height_km, 0.445, delta=0.01)
         self.assertIn("ha", area.formatted_area())
         self.assertIn("ac", area.formatted_area())
         self.assertIn("km²", area.formatted_area())
@@ -79,6 +81,8 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertEqual(feat["geometry"]["type"], "Polygon")
         self.assertEqual(feat["properties"]["name"], "Test Field")
         self.assertIn("area_ha", feat["properties"])
+        self.assertIn("approx_width_km", feat["properties"])
+        self.assertIn("approx_height_km", feat["properties"])
         self.assertIn("bounds", feat["properties"])
 
         # Validate roundtrip back into rectangle_from_geojson

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from math import radians, sin
+from math import cos, radians, sin
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,16 @@ class AnalysisArea:
     def area_acres(self) -> float:
         """Area in acres (1 ha ≈ 2.47105 ac)."""
         return self.area_km2 * 247.10538
+
+    @property
+    def width_km(self) -> float:
+        """Approximate east–west span along the rectangle's center latitude."""
+        return 6371.0088 * cos(radians(self.center[0])) * radians(self.east - self.west)
+
+    @property
+    def height_km(self) -> float:
+        """Approximate north–south span along a meridian."""
+        return 6371.0088 * radians(self.north - self.south)
 
     def formatted_area(self) -> str:
         """User-friendly multi-unit representation: ha, acres, and km²."""
