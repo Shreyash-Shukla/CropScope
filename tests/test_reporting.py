@@ -26,6 +26,7 @@ from reporting import (
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
+    generate_scouting_field_card_html,
     generate_scouting_waypoints_geojson,
     generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
@@ -422,10 +423,18 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Visit progress (user-marked):** 1 of 2", visited)
         self.assertIn("- [x] Visited on site", visited)
         self.assertIn("- [ ] Visited on site", visited)
+        printable = generate_scouting_field_card_html(sat, {"South-East": "Check <leaves>"}, {"South-East"})
+        self.assertIn("<!doctype html>", printable)
+        self.assertIn("Print / Save PDF", printable)
+        self.assertIn("Check &lt;leaves&gt;", printable)
+        self.assertNotIn("Check <leaves>", printable)
+        self.assertLess(printable.index("1. South-East"), printable.index("2. North-West"))
+        self.assertIn("1 of 2 user-marked visited", printable)
         with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
             self.assertIn("scouting_waypoints.geojson", archive.namelist())
             self.assertIn("scouting_waypoints.gpx", archive.namelist())
             self.assertIn("scouting_field_card.md", archive.namelist())
+            self.assertIn("scouting_field_card.html", archive.namelist())
             self.assertIn("quadrant_scouting.csv", archive.namelist())
             self.assertEqual(archive.read("scouting_waypoints.gpx").decode(), generate_scouting_waypoints_gpx(sat))
             self.assertEqual(archive.read("scouting_field_card.md").decode(), card)
@@ -437,6 +446,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNone(generate_scouting_waypoints_geojson(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_waypoints_gpx(sample_outcome().satellite.result))
         self.assertIsNone(generate_scouting_field_card(sample_outcome().satellite.result))
+        self.assertIsNone(generate_scouting_field_card_html(sample_outcome().satellite.result))
         self.assertIsNone(generate_quadrant_csv(sample_outcome().satellite.result))
 
         low_coverage = replace(sat, quadrant_stats={
@@ -445,6 +455,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNotNone(generate_scouting_waypoints_geojson(low_coverage))
         self.assertIsNone(generate_scouting_waypoints_gpx(low_coverage))
         self.assertIsNone(generate_scouting_field_card(low_coverage))
+        self.assertIsNone(generate_scouting_field_card_html(low_coverage))
         self.assertIsNone(generate_quadrant_csv(low_coverage))
         unsafe_scene = replace(sat, scene_id="=HYPERLINK('bad')")
         self.assertTrue(list(csv.DictReader(io.StringIO(generate_quadrant_csv(unsafe_scene))))[0]["scene_id"].startswith("'="))

@@ -69,6 +69,8 @@ The Spatial Scouting panel also exports those eligible quadrant centers as GPX 1
 
 A downloadable Markdown scouting field card lists the same eligible centers in inspection order, with scene provenance and blank prompts for observations, photos, and follow-up. It is also included in the offline ZIP when eligible quadrants exist. Entries remain blank until someone checks the field.
 
+The same field card is available as a self-contained printable HTML file. Open it offline in a browser to print or save as PDF; the ZIP includes it when eligible quadrants exist. User-entered notes and visit status appear with their unverified labels.
+
 The Spatial Scouting panel now accepts a separate visit note for each eligible quadrant. Notes remain in the current app session and appear as user-entered, unverified observations in the downloaded field card and ZIP copy. They are tied to the scene and area, so switching to another observation does not mix notes.
 
 Each eligible quadrant also has a **Visited on site** checkbox and a session progress indicator. The field card and its ZIP copy show the user-marked visit status. The checkboxes record a person's claim of inspection; they do not verify a field visit automatically.

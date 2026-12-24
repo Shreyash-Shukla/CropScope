@@ -192,6 +192,67 @@ def generate_scouting_field_card(
     return "\n".join(lines)
 
 
+def generate_scouting_field_card_html(
+    result: SatelliteResult,
+    notes: dict[str, str] | None = None,
+    visited: set[str] | None = None,
+) -> str | None:
+    """Make a self-contained print-ready card for the eligible scouting stops."""
+    points = {point["quadrant"]: point for point in scouting_waypoints(result)}
+    ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
+              if row["quadrant"] in points]
+    if not ranked:
+        return None
+    completed = set(visited or ()) & {row["quadrant"] for row in ranked}
+    table_rows = []
+    observation_cards = []
+    for priority, row in enumerate(ranked, 1):
+        point = points[row["quadrant"]]
+        quadrant = html.escape(row["quadrant"])
+        delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
+        table_rows.append(
+            f"<tr><td>{priority}</td><td>{quadrant}</td><td>{point['latitude']:.6f}, {point['longitude']:.6f}</td>"
+            f"<td>{row['mean_ndvi']:.3f}</td><td>{delta}</td><td>{row['valid_pct']:.1f}%</td></tr>"
+        )
+        raw_note = notes.get(row["quadrant"]) if isinstance(notes, dict) else None
+        note_html = (
+            f"<p class='user-note'><strong>User-entered note (unverified):</strong><br>{html.escape(raw_note.strip()[:500]).replace(chr(10), '<br>')}</p>"
+            if isinstance(raw_note, str) and raw_note.strip() else ""
+        )
+        status = "☑ Visited on site (user-marked)" if row["quadrant"] in completed else "☐ Not marked visited"
+        observation_cards.append(
+            f"<section class='stop'><h2>{priority}. {quadrant}</h2><p>{status}</p>"
+            "<p>Visible condition / photo reference: ________________________________________</p>"
+            "<p>Follow-up needed: _________________________________________________________</p>"
+            f"{note_html}</section>"
+        )
+    area = result.area
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CropScope scouting field card</title>
+<style>
+body {{ max-width: 900px; margin: 32px auto; padding: 0 24px; color: #1c2722; background: #fff; font: 15px/1.5 system-ui, sans-serif; }}
+h1 {{ margin-bottom: 4px; }} h2 {{ font-size: 18px; margin: 0 0 8px; }}
+.eyebrow {{ color: #b44b20; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }}
+.meta {{ color: #46544b; }} table {{ width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 13px; }}
+th, td {{ border-bottom: 1px solid #cbd6cb; padding: 9px 7px; text-align: left; }} th {{ background: #ecf3ec; }}
+.stop {{ border: 1px solid #cbd6cb; border-left: 4px solid #c65b25; padding: 14px 18px; margin: 14px 0; break-inside: avoid; }}
+.user-note {{ background: #f6f4ed; padding: 9px; }} .caution {{ border-top: 1px solid #cbd6cb; padding-top: 12px; color: #46544b; }}
+button {{ background: #c65b25; border: 0; color: white; padding: 9px 14px; cursor: pointer; }}
+@media print {{ body {{ margin: 0; max-width: none; }} button {{ display: none; }} }}
+</style></head><body>
+<div class="eyebrow">CropScope · Field handoff</div><h1>Scouting field card</h1>
+<p class="meta">Scene {html.escape(result.scene_id)} · acquired {result.acquired_at_utc.isoformat()} UTC · fetched {result.fetched_at_utc.isoformat()} UTC<br>
+Analysis rectangle: south {area.south:.6f}°, west {area.west:.6f}°, north {area.north:.6f}°, east {area.east:.6f}°</p>
+<button onclick="window.print()">Print / Save PDF</button>
+<p><strong>Suggested order:</strong> lower mean NDVI first among quadrants with at least 10% usable pixels.
+<strong>Visit progress:</strong> {len(completed)} of {len(ranked)} user-marked visited.</p>
+<table><thead><tr><th>Order</th><th>Quadrant</th><th>Center (lat, lon)</th><th>Mean NDVI</th><th>Vs whole area</th><th>Usable</th></tr></thead>
+<tbody>{''.join(table_rows)}</tbody></table>
+<p>Visit date and time: ____________________</p>{''.join(observation_cards)}
+<p class="caution">Quadrant centers are navigation cues, not verified stressed-plant locations. NDVI shows greenness and cannot diagnose a cause. Confirm conditions on site.</p>
+</body></html>\n"""
+
+
 def generate_quadrant_csv(result: SatelliteResult) -> str | None:
     """Export adequately observed quadrant summaries with scene provenance."""
     points = {point["quadrant"]: point for point in scouting_waypoints(result)}
@@ -516,6 +577,9 @@ def generate_analysis_bundle(
         field_card = generate_scouting_field_card(satellite, quadrant_notes, quadrant_visited)
         if field_card is not None:
             files["scouting_field_card.md"] = field_card
+        field_card_html = generate_scouting_field_card_html(satellite, quadrant_notes, quadrant_visited)
+        if field_card_html is not None:
+            files["scouting_field_card.html"] = field_card_html
         quadrant_csv = generate_quadrant_csv(satellite)
         if quadrant_csv is not None:
             files["quadrant_scouting.csv"] = quadrant_csv

@@ -106,6 +106,7 @@ from reporting import (
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
+    generate_scouting_field_card_html,
     generate_scouting_waypoints_geojson,
     generate_scouting_waypoints_gpx,
     generate_whatsapp_brief,
@@ -1835,16 +1836,31 @@ def show_satellite(result: SatelliteResult) -> None:
                                         placeholder="Record what you find on site.",
                                     )
                             st.caption("Notes stay in this app session and are labeled as your observations in the field card. They are not satellite evidence.")
-                        field_card = generate_scouting_field_card(result, _quadrant_visit_notes(result), _visited_quadrants(result))
+                        notes = _quadrant_visit_notes(result)
+                        visited = _visited_quadrants(result)
+                        field_card = generate_scouting_field_card(result, notes, visited)
+                        field_card_html = generate_scouting_field_card_html(result, notes, visited)
                         if field_card is not None:
-                            st.download_button(
-                                "Download scouting field card (Markdown)",
-                                data=field_card,
-                                file_name="cropscope_scouting_field_card.md",
-                                mime="text/markdown",
-                                use_container_width=True,
-                                help="Printable scouting order, scene provenance, center coordinates, and blank on-site observation prompts.",
-                            )
+                            markdown_col, html_col = st.columns(2)
+                            with markdown_col:
+                                st.download_button(
+                                    "Download field card (Markdown)",
+                                    data=field_card,
+                                    file_name="cropscope_scouting_field_card.md",
+                                    mime="text/markdown",
+                                    use_container_width=True,
+                                    help="Scouting order, scene provenance, visit status, notes, and blank observation prompts.",
+                                )
+                            if field_card_html is not None:
+                                with html_col:
+                                    st.download_button(
+                                        "Download field card (printable HTML)",
+                                        data=field_card_html,
+                                        file_name="cropscope_scouting_field_card.html",
+                                        mime="text/html",
+                                        use_container_width=True,
+                                        help="Open offline in a browser to print or save as PDF.",
+                                    )
                         st.caption("Waypoint coordinates mark quadrant centers for navigation. They do not locate an exact stressed plant; inspect the area on site.")
 
         if active_ndvi_png is not None:
