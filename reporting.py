@@ -132,7 +132,7 @@ def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
-def generate_scouting_field_card(result: SatelliteResult) -> str | None:
+def generate_scouting_field_card(result: SatelliteResult, notes: dict[str, str] | None = None) -> str | None:
     """Make a printable inspection card for ranked quadrant centers."""
     points = {point["quadrant"]: point for point in scouting_waypoints(result)}
     ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
@@ -171,6 +171,11 @@ def generate_scouting_field_card(result: SatelliteResult) -> str | None:
             "- Follow-up needed: _________________________________________________________",
             "",
         ))
+        raw_note = notes.get(row["quadrant"]) if isinstance(notes, dict) else None
+        if isinstance(raw_note, str) and raw_note.strip():
+            lines.append("**User-entered visit note (unverified):**")
+            lines.extend(f"> {html.escape(line)}" for line in raw_note.strip()[:500].splitlines())
+            lines.append("")
     lines.extend((
         "---", "",
         "Quadrant centers are navigation cues, not verified stressed-plant locations. NDVI shows greenness and cannot diagnose a cause. Confirm conditions on site.",
@@ -438,6 +443,7 @@ def generate_analysis_bundle(
     marked_ids: set[str] | None = None,
     generated_at: datetime | None = None,
     notes: str | None = None,
+    quadrant_notes: dict[str, str] | None = None,
 ) -> bytes:
     """Package the current area's reports and available source artifacts."""
     now = generated_at or datetime.now(timezone.utc)
@@ -471,7 +477,7 @@ def generate_analysis_bundle(
         waypoints_gpx = generate_scouting_waypoints_gpx(satellite)
         if waypoints_gpx is not None:
             files["scouting_waypoints.gpx"] = waypoints_gpx
-        field_card = generate_scouting_field_card(satellite)
+        field_card = generate_scouting_field_card(satellite, quadrant_notes)
         if field_card is not None:
             files["scouting_field_card.md"] = field_card
 
