@@ -56,6 +56,31 @@ class ObservationCoverage:
     scene_age_days: int
 
 
+@dataclass(frozen=True)
+class PixelGridSummary:
+    total_pixels: int
+    usable_pixels_approx: int
+    masked_pixels_approx: int
+    pixel_width_m: float
+    pixel_height_m: float
+
+
+def pixel_grid_summary(result: SatelliteResult) -> PixelGridSummary | None:
+    """Estimate pixel counts and ground spacing across the cropped scene window."""
+    if result.width <= 0 or result.height <= 0:
+        return None
+    total = result.width * result.height
+    usable_fraction = min(100.0, max(0.0, result.valid_pixel_percent)) / 100.0
+    usable = round(total * usable_fraction)
+    return PixelGridSummary(
+        total_pixels=total,
+        usable_pixels_approx=usable,
+        masked_pixels_approx=total - usable,
+        pixel_width_m=round((result.area.width_km * 1000.0) / result.width, 1),
+        pixel_height_m=round((result.area.height_km * 1000.0) / result.height, 1),
+    )
+
+
 def observation_coverage(result: SatelliteResult, *, as_of: datetime | None = None) -> ObservationCoverage:
     """Estimate represented area and scene age from the selected rectangle."""
     now = as_of or datetime.now(timezone.utc)

@@ -118,7 +118,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass, wind_direction_summary
 from auth import (
@@ -1681,6 +1681,13 @@ def show_satellite(result: SatelliteResult) -> None:
     cover_c2.metric("Masked area (approx.)", f"{coverage.masked_area_ha:.2f} ha", help="Pixels excluded from NDVI because of cloud, shadow, snow, invalid data, or no data.")
     cover_c3.metric("Scene age", f"{coverage.scene_age_days} days", help="Calendar days since this satellite acquisition; the forecast may have a different date.")
     st.caption("Coverage is an approximate pixel-based footprint within the selected rectangle, not a surveyed crop area. Scene-wide cloud cover does not describe this rectangle's visibility.")
+    grid = pixel_grid_summary(result)
+    if grid is not None:
+        st.caption(
+            f"Cropped raster grid: {grid.total_pixels:,} pixels ({result.width}×{result.height}; "
+            f"≈{grid.usable_pixels_approx:,} usable, ≈{grid.masked_pixels_approx:,} masked) · "
+            f"Approx. {grid.pixel_width_m:.1f} m × {grid.pixel_height_m:.1f} m per pixel."
+        )
     if result.quality_message:
         st.warning(result.quality_message)
         st.metric("Usable pixels in selected rectangle", f"{result.valid_pixel_percent:.1f}%")

@@ -26,6 +26,7 @@ from satellite import (
     fetch_satellite,
     ndvi_skew_note,
     observation_coverage,
+    pixel_grid_summary,
     search_scenes,
     summarize_scouting_hotspot,
 )
@@ -75,6 +76,18 @@ class SatelliteTests(unittest.TestCase):
         self.assertAlmostEqual(coverage.usable_area_ha, area.area_ha * 0.75)
         self.assertAlmostEqual(coverage.masked_area_ha, area.area_ha * 0.25)
         self.assertEqual(coverage.scene_age_days, 5)
+        grid = pixel_grid_summary(result)
+        self.assertIsNotNone(grid)
+        self.assertEqual(grid.total_pixels, 100)
+        self.assertEqual(grid.usable_pixels_approx, 75)
+        self.assertEqual(grid.masked_pixels_approx, 25)
+        self.assertGreater(grid.pixel_width_m, 0)
+        self.assertGreater(grid.pixel_height_m, 0)
+        self.assertIsNone(pixel_grid_summary(SatelliteResult(
+            area, "empty", datetime(2026, 10, 25, tzinfo=timezone.utc),
+            0.0, "https://example.test", self.now, b"", b"", None,
+            None, None, 0.0, "No pixels", 0, 0,
+        )))
 
     def setUp(self):
         self.area = validate_rectangle(47.000, 2.000, 47.004, 2.004)
