@@ -235,6 +235,17 @@ def heat_stress_outlook(weather: WeatherResult) -> tuple[date, float, int, int] 
     return peak.day, peak.max_temp_c, elevated, extreme
 
 
+def frost_risk_outlook(weather: WeatherResult) -> tuple[date, float, int, int, int] | None:
+    """Summarize cold-night (≤5 °C) and frost-hazard (≤2 °C) forecast dates."""
+    available = [day for day in weather.days if day.min_temp_c is not None]
+    if not available or all(day.min_temp_c > 5.0 for day in available):
+        return None
+    coldest = min(available, key=lambda day: day.min_temp_c)
+    cold_days = sum(day.min_temp_c <= 5.0 for day in available)
+    frost_days = sum(day.min_temp_c <= 2.0 for day in available)
+    return coldest.day, coldest.min_temp_c, cold_days, frost_days, len(weather.days) - len(available)
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

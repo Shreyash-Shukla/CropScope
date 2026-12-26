@@ -42,6 +42,7 @@ from agronomy import (
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
+    frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
@@ -1282,6 +1283,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             h2.metric("Dates ≥ 35 °C (95 °F)", f"{heat_outlook[2]} / {len(result.days)}")
             h3.metric("Dates ≥ 38 °C (100 °F)", f"{heat_outlook[3]} / {len(result.days)}")
             st.caption("Forecast highs are gridded 2 m air temperatures, not leaf-surface temperatures. Check canopy conditions on site during hot afternoons.")
+
+    frost_outlook = frost_risk_outlook(result)
+    if frost_outlook is not None:
+        with st.expander("❄️ Cold & frost risk outlook", expanded=False):
+            f1, f2, f3 = st.columns(3)
+            f1.metric("Coldest forecast low", f"{to_temp(frost_outlook[1])} {temp_unit}", delta=frost_outlook[0].strftime("%a %d %b"), delta_color="off")
+            f2.metric("Dates ≤ 5 °C (41 °F)", f"{frost_outlook[2]} / {len(result.days)}")
+            f3.metric("Dates ≤ 2 °C (35.6 °F)", f"{frost_outlook[3]} / {len(result.days)}")
+            st.caption(f"Gridded 2 m lows can differ from ground-level canopy temperature ({frost_outlook[4]} date(s) lack minimum temperature data). Confirm local frost risk on site.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)

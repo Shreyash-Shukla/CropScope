@@ -26,6 +26,7 @@ from agronomy import (
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
+    frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
@@ -58,6 +59,17 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(humidity_outlook(weather), (start + timedelta(days=3), 88.0, 2, 1))
         self.assertIsNone(humidity_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
+    def test_frost_risk_outlook_counts_cold_and_frost_nights(self):
+        start = date(2026, 11, 1)
+        warm = tuple(ForecastDay(start + timedelta(days=i), 0, 20, 2, min_temp_c=8.0) for i in range(3))
+        self.assertIsNone(frost_risk_outlook(WeatherResult(SAMPLE_AREA, warm, "UTC", start, "http://test")))
+        cold = (
+            ForecastDay(start, 0, 12, 1, min_temp_c=5.0),
+            ForecastDay(start + timedelta(days=1), 0, 10, 1, min_temp_c=1.2),
+            ForecastDay(start + timedelta(days=2), 0, 14, 1, min_temp_c=None),
+        )
+        self.assertEqual(frost_risk_outlook(WeatherResult(SAMPLE_AREA, cold, "UTC", start, "http://test")), (start + timedelta(days=1), 1.2, 2, 1, 1))
 
     def test_heat_stress_outlook_counts_elevated_and_extreme_highs(self):
         start = date(2026, 11, 1)
