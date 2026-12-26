@@ -39,7 +39,7 @@ The planner highlights the longest consecutive run of forecast dates when rain f
 
 A daily balance chart shows each forecast date's rain minus ETc above or below zero, and highlights the largest single-day shortfall and number of deficit dates. The advisory reports include that dated summary. These remain forecast estimates, not soil moisture measurements.
 
-The crop water planner also compares estimated 7-day ETc, balance, and deficit volume across all five canonical growth stages for the selected crop, highlighting the active stage. This illustrates coefficient sensitivity under the same forecast rather than predicting crop stage or prescribing irrigation.
+The crop water planner also compares estimated 7-day ETc, balance, and deficit volume across all five canonical growth stages for the selected crop, highlighting the active stage. A downloadable CSV (also bundled in the offline ZIP when weather is available) exports that comparison with provenance and saved-result status. This illustrates coefficient sensitivity under the same forecast rather than predicting crop stage or prescribing irrigation.
 
 When forecast minimum temperatures are available for all seven days, the weather panel plots accumulated growing degree days above a 10°C base. The forecast CSV includes daily and cumulative heat units; older saved forecasts without minimum temperatures leave those cells blank. GDD is a thermal indicator, not a prediction of crop growth stage.
 

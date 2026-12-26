@@ -19,6 +19,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_analysis_bundle,
+    generate_crop_stage_csv,
     generate_crop_water_csv,
     generate_field_kml,
     generate_forecast_csv,
@@ -187,6 +188,21 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[1]["cumulative_gdd_base10_c_day"], "20.5")
         missing = list(csv.DictReader(io.StringIO(generate_forecast_csv(outcome))))
         self.assertEqual(missing[0]["cumulative_gdd_base10_c_day"], "")
+
+    def test_crop_stage_comparison_csv_export(self):
+        outcome = sample_outcome()
+        raw = generate_crop_stage_csv(outcome)
+        rows = list(csv.DictReader(io.StringIO(raw)))
+        self.assertEqual(len(rows), 5)
+        by_stage = {row["growth_stage"]: row for row in rows}
+        self.assertEqual(by_stage["Vegetative"]["selected_stage"], "True")
+        self.assertEqual(by_stage["Flowering"]["selected_stage"], "False")
+        self.assertEqual(by_stage["Vegetative"]["saved_result"], "False")
+        self.assertIsNone(generate_crop_stage_csv(sample_outcome(weather_ok=False)))
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(outcome, generated_at=NOW))) as archive:
+            self.assertIn("crop_stage_comparison.csv", archive.namelist())
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(sample_outcome(weather_ok=False), generated_at=NOW))) as archive:
+            self.assertNotIn("crop_stage_comparison.csv", archive.namelist())
 
     def test_daily_crop_water_budget_export(self):
         outcome = sample_outcome()

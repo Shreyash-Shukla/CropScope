@@ -15,6 +15,7 @@ from urllib.parse import quote
 from agronomy import (
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_stage_water_comparison,
     cumulative_gdd_base10,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -405,6 +406,32 @@ def generate_crop_water_csv(outcome: AnalysisOutcome) -> str | None:
     return output.getvalue()
 
 
+def generate_crop_stage_csv(outcome: AnalysisOutcome) -> str | None:
+    """Export 7-day FAO-56 crop water demand sensitivity across canonical growth stages."""
+    weather = outcome.weather.result
+    if not isinstance(weather, WeatherResult):
+        return None
+    plans = crop_stage_water_comparison(weather, outcome.request.crop)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow((
+        "crop", "growth_stage", "selected_stage", "kc", "kc_source",
+        "total_rain_mm", "total_et0_mm", "total_etc_mm", "rain_minus_etc_mm",
+        "estimated_deficit_mm", "deficit_m3", "deficit_liters_per_acre",
+        "forecast_timezone", "fetched_at_utc", "source_url", "saved_result",
+    ))
+    for plan in plans:
+        writer.writerow(tuple(_csv_cell(value) for value in (
+            plan.crop, plan.growth_stage, plan.growth_stage == outcome.request.growth_stage,
+            plan.kc, plan.kc_source, plan.total_rain_mm, plan.total_et0_mm,
+            plan.total_etc_mm, plan.crop_net_balance_mm, plan.estimated_deficit_mm,
+            plan.deficit_m3, plan.deficit_liters_per_acre,
+            weather.timezone, weather.fetched_at_utc.isoformat(),
+            weather.source_url, outcome.weather.cached,
+        )))
+    return output.getvalue()
+
+
 def generate_operations_csv(outcome: AnalysisOutcome) -> str | None:
     """Export the same dated operation candidates shown in the planner."""
     weather = outcome.weather.result
@@ -578,6 +605,7 @@ def generate_analysis_bundle(
     if forecast_csv is not None:
         files["forecast.csv"] = forecast_csv
         files["crop_water_budget.csv"] = generate_crop_water_csv(outcome) or ""
+        files["crop_stage_comparison.csv"] = generate_crop_stage_csv(outcome) or ""
         files["operations_planner.csv"] = generate_operations_csv(outcome) or ""
         files["fieldwork.ics"] = generate_fieldwork_calendar(outcome) or ""
     checklist = generate_scouting_checklist(outcome, marked_ids, generated_at=now, notes=notes)

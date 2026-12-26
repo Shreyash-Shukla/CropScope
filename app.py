@@ -103,6 +103,7 @@ from reporting import (
     generate_advisory_json,
     generate_advisory_markdown,
     generate_analysis_bundle,
+    generate_crop_stage_csv,
     generate_crop_water_csv,
     generate_field_kml,
     generate_forecast_csv,
@@ -2256,6 +2257,14 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             mime="text/csv",
             use_container_width=True,
             help="Daily rain, ET₀, crop ETc, and cumulative balance with coefficient and source dates.",
+        )
+        st.download_button(
+            label="Download crop stage water comparison (CSV)",
+            data=generate_crop_stage_csv(outcome),
+            file_name=f"{filename_base}_crop_stage_comparison.csv",
+            mime="text/csv",
+            use_container_width=True,
+            help="Compares 7-day FAO-56 ETc, balance, and deficit volume across all five canonical growth stages.",
         )
         st.download_button(
             label="Download operations planner (CSV)",
