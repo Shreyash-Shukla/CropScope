@@ -24,6 +24,7 @@ from agronomy import (
     longest_low_rain_run,
     longest_crop_deficit_run,
     largest_daily_crop_gap,
+    rain_coverage_pct,
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
@@ -121,6 +122,24 @@ class AgronomyTests(unittest.TestCase):
         self.assertGreater(by_stage["Flowering"].estimated_deficit_mm, by_stage["Vegetative"].estimated_deficit_mm)
         self.assertEqual(by_stage["Flowering"].kc, 1.15)
         self.assertEqual(by_stage["Maturity"].kc, 0.40)
+
+    def test_rain_coverage_pct_caps_and_handles_zero_etc(self):
+        start = date(2026, 11, 1)
+        partial = compute_crop_water_plan(
+            WeatherResult(SAMPLE_AREA, (ForecastDay(start, 2.3, 25, 4.0),), "UTC", start, "http://test"),
+            "Wheat", "Flowering",
+        )
+        self.assertEqual(rain_coverage_pct(partial), 50.0)
+        surplus = compute_crop_water_plan(
+            WeatherResult(SAMPLE_AREA, (ForecastDay(start, 12.0, 25, 4.0),), "UTC", start, "http://test"),
+            "Wheat", "Flowering",
+        )
+        self.assertEqual(rain_coverage_pct(surplus), 100.0)
+        zero = compute_crop_water_plan(
+            WeatherResult(SAMPLE_AREA, (ForecastDay(start, 0.0, 25, 0.0),), "UTC", start, "http://test"),
+            "Wheat", "Flowering",
+        )
+        self.assertIsNone(rain_coverage_pct(zero))
 
     def test_longest_crop_deficit_run_uses_daily_rain_minus_etc(self):
         start = date(2026, 11, 1)

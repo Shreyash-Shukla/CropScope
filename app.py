@@ -40,6 +40,7 @@ from agronomy import (
     longest_low_rain_run,
     longest_crop_deficit_run,
     largest_daily_crop_gap,
+    rain_coverage_pct,
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
@@ -1415,6 +1416,9 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             f"📊 {crop_plan.guidance_note}{irrig_note} "
             "*(FAO-56 atmospheric estimate only; verify soil moisture on site before irrigating.)*"
         )
+        rain_cov = rain_coverage_pct(crop_plan)
+        if rain_cov is not None:
+            st.progress(rain_cov / 100.0, text=f"Forecast rain covers {rain_cov:.0f}% of estimated 7-day crop demand (ETc)")
         st.markdown(f"**Cumulative forecast rain vs crop demand ({len_unit})**")
         cumulative_frame = pd.DataFrame({
             "Date": [day.day.isoformat() for day in crop_plan.days],

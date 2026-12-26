@@ -756,6 +756,13 @@ def largest_daily_crop_gap(plan: CropWaterPlan) -> tuple[date, float, int] | Non
     return largest.day, largest.crop_balance_mm, len(deficit_days)
 
 
+def rain_coverage_pct(plan: CropWaterPlan) -> float | None:
+    """Percentage of estimated 7-day crop demand (ETc) covered by forecast rain, capped at 100%."""
+    if plan.total_etc_mm <= 0:
+        return None
+    return round(min(100.0, max(0.0, (plan.total_rain_mm / plan.total_etc_mm) * 100.0)), 1)
+
+
 def compute_crop_water_plan(
     weather: WeatherResult,
     crop: str,
