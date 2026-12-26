@@ -47,6 +47,15 @@ class AnalysisArea:
         """Approximate north–south span along a meridian."""
         return 6371.0088 * radians(self.north - self.south)
 
+    @property
+    def perimeter_km(self) -> float:
+        """Approximate rectangle perimeter along its north/south parallels and meridians."""
+        earth_radius_km = 6371.0088
+        lon_rad = radians(self.east - self.west)
+        north_km = earth_radius_km * cos(radians(self.north)) * lon_rad
+        south_km = earth_radius_km * cos(radians(self.south)) * lon_rad
+        return north_km + south_km + 2.0 * self.height_km
+
     def formatted_area(self) -> str:
         """User-friendly multi-unit representation: ha, acres, and km²."""
         return f"{self.area_ha:.2f} ha ({self.area_acres:.2f} ac / {self.area_km2:.3f} km²)"

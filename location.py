@@ -212,6 +212,7 @@ def area_to_geojson(area: AnalysisArea, name: str | None = None) -> dict:
             "area_acres": round(area.area_acres, 3),
             "approx_width_km": round(area.width_km, 3),
             "approx_height_km": round(area.height_km, 3),
+            "approx_perimeter_km": round(area.perimeter_km, 3),
             "center_latitude": round(area.center[0], 6),
             "center_longitude": round(area.center[1], 6),
             "bounds": {
