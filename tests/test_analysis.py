@@ -136,6 +136,23 @@ class AnalysisTests(unittest.TestCase):
         self.assertIsNone(outcome.satellite.result)
         fetch.assert_not_called()
 
+    def test_cache_describe_and_delete_preserve_sample_root(self):
+        with tempfile.TemporaryDirectory() as sample_dir:
+            sample_store = CacheStore(Path(sample_dir))
+            sample_store.save_weather(weather())
+            layered = CacheStore(Path(self.directory.name), sample_root=Path(sample_dir))
+            layered.save_satellite(satellite())
+            meta = layered.describe_area(SAMPLE_AREA)
+            self.assertEqual(meta["weather"]["origin"], "sample")
+            self.assertEqual(meta["weather"]["date_range"], "2026-10-30 to 2026-11-05")
+            self.assertEqual(meta["satellite"]["origin"], "local")
+            self.assertEqual(meta["satellite"]["scene_id"], "scene-1")
+            # Deletes only local satellite file, leaves sample weather intact
+            self.assertEqual(layered.delete_area(SAMPLE_AREA), 1)
+            meta_after = layered.describe_area(SAMPLE_AREA)
+            self.assertIsNotNone(meta_after["weather"])
+            self.assertIsNone(meta_after["satellite"])
+
     def test_aged_satellite_scene_adds_scene_age_evidence(self):
         from recommendations import build_candidates
         older_sat = SatelliteResult(

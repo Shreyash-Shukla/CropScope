@@ -48,6 +48,61 @@ class CacheStore:
         temporary.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
         temporary.replace(path)
 
+    def _read_with_origin(self, kind: str, area: AnalysisArea) -> tuple[dict, str] | None:
+        filename = _name(kind, area)
+        for origin, directory in (("local", self.root), ("sample", self.sample_root)):
+            if directory is None:
+                continue
+            try:
+                payload = json.loads((directory / filename).read_text(encoding="utf-8"))
+                if payload.get("version") == VERSION and payload.get("area") == _area_dict(area):
+                    return payload, origin
+            except (OSError, ValueError, TypeError, AttributeError):
+                continue
+        return None
+
+    def describe_area(self, area: AnalysisArea) -> dict[str, dict[str, str] | None]:
+        """Return lightweight provenance metadata for saved entries of one rectangle."""
+        info: dict[str, dict[str, str] | None] = {"weather": None, "satellite": None}
+        found_weather = self._read_with_origin("weather", area)
+        if found_weather is not None:
+            payload, origin = found_weather
+            days = payload.get("days") or []
+            date_range = (
+                f"{days[0]['day']} to {days[-1]['day']}"
+                if days and isinstance(days[0], dict) and "day" in days[0] and "day" in days[-1]
+                else "—"
+            )
+            info["weather"] = {
+                "origin": origin,
+                "date_range": date_range,
+                "timezone": str(payload.get("timezone", "")),
+                "fetched_at_utc": str(payload.get("fetched_at_utc", "")),
+            }
+        found_sat = self._read_with_origin("satellite", area)
+        if found_sat is not None:
+            payload, origin = found_sat
+            info["satellite"] = {
+                "origin": origin,
+                "scene_id": str(payload.get("scene_id", "")),
+                "acquired_at_utc": str(payload.get("acquired_at_utc", "")),
+                "fetched_at_utc": str(payload.get("fetched_at_utc", "")),
+            }
+        return info
+
+    def delete_area(self, area: AnalysisArea) -> int:
+        """Delete local cache files for one exact rectangle without touching sample data."""
+        removed = 0
+        for kind in ("weather", "satellite"):
+            path = self.root / _name(kind, area)
+            try:
+                if path.is_file():
+                    path.unlink()
+                    removed += 1
+            except OSError:
+                continue
+        return removed
+
     def save_weather(self, result: WeatherResult) -> None:
         self._write("weather", result.area, {
             "version": VERSION, "area": _area_dict(result.area),
