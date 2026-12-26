@@ -42,6 +42,7 @@ from agronomy import (
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
+    heat_stress_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -1272,6 +1273,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 ],
             }), x="Date", y=f"Day − night ({temp_unit})", y_label=temp_unit, height=220)
             st.caption(f"Large day-to-night swings (≥15 °C / 27 °F) can coincide with cooler nights, dew, or added crop stress. {swing_outlook[4]} date(s) lack minimum temperature data. This is a forecast thermal cue, not a frost or disease guarantee.")
+
+    heat_outlook = heat_stress_outlook(result)
+    if heat_outlook is not None:
+        with st.expander("☀️ Heat stress outlook", expanded=False):
+            h1, h2, h3 = st.columns(3)
+            h1.metric("Peak forecast high", f"{to_temp(heat_outlook[1])} {temp_unit}", delta=heat_outlook[0].strftime("%a %d %b"), delta_color="off")
+            h2.metric("Dates ≥ 35 °C (95 °F)", f"{heat_outlook[2]} / {len(result.days)}")
+            h3.metric("Dates ≥ 38 °C (100 °F)", f"{heat_outlook[3]} / {len(result.days)}")
+            st.caption("Forecast highs are gridded 2 m air temperatures, not leaf-surface temperatures. Check canopy conditions on site during hot afternoons.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)

@@ -222,6 +222,19 @@ def diurnal_temp_range_outlook(weather: WeatherResult) -> tuple[date, float, flo
     return widest_day, widest_swing, mean_swing, wide_days, len(weather.days) - len(swings)
 
 
+def heat_stress_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | None:
+    """Summarize dates reaching elevated (≥35 °C) or extreme (≥38 °C) forecast highs."""
+    if not weather.days:
+        return None
+    warm = [day for day in weather.days if day.max_temp_c >= 32.0]
+    if not warm:
+        return None
+    peak = max(weather.days, key=lambda day: day.max_temp_c)
+    elevated = sum(day.max_temp_c >= 35.0 for day in weather.days)
+    extreme = sum(day.max_temp_c >= 38.0 for day in weather.days)
+    return peak.day, peak.max_temp_c, elevated, extreme
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

@@ -26,6 +26,7 @@ from agronomy import (
     rain_chance_outlook,
     humidity_outlook,
     diurnal_temp_range_outlook,
+    heat_stress_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -57,6 +58,17 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(humidity_outlook(weather), (start + timedelta(days=3), 88.0, 2, 1))
         self.assertIsNone(humidity_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
+    def test_heat_stress_outlook_counts_elevated_and_extreme_highs(self):
+        start = date(2026, 11, 1)
+        mild = tuple(ForecastDay(start + timedelta(days=i), 0, 29.0, 3) for i in range(4))
+        self.assertIsNone(heat_stress_outlook(WeatherResult(SAMPLE_AREA, mild, "UTC", start, "http://test")))
+        hot = (
+            ForecastDay(start, 0, 32.0, 4),
+            ForecastDay(start + timedelta(days=1), 0, 35.0, 5),
+            ForecastDay(start + timedelta(days=2), 0, 39.2, 6),
+        )
+        self.assertEqual(heat_stress_outlook(WeatherResult(SAMPLE_AREA, hot, "UTC", start, "http://test")), (start + timedelta(days=2), 39.2, 2, 1))
 
     def test_diurnal_temp_range_outlook_handles_threshold_and_missing_dates(self):
         start = date(2026, 11, 1)
