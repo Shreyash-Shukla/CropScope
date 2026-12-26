@@ -761,3 +761,23 @@ def compute_crop_water_plan(
     )
 
 
+COMPARISON_STAGES: tuple[str, ...] = (
+    "Seedling",
+    "Vegetative",
+    "Flowering",
+    "Fruit or grain filling",
+    "Maturity",
+)
+
+
+def crop_stage_water_comparison(
+    weather: WeatherResult,
+    crop: str,
+) -> tuple[CropWaterPlan, ...]:
+    """Compare estimated 7-day crop demand across standard growth stages."""
+    return tuple(
+        compute_crop_water_plan(weather, crop, stage)
+        for stage in COMPARISON_STAGES
+    )
+
+

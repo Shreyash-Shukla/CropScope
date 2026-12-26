@@ -28,6 +28,7 @@ from agronomy import (
     GROWTH_STAGE_GUIDANCE,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_stage_water_comparison,
     compare_forecast_days,
     cumulative_gdd_base10,
     evaluate_operational_windows,
@@ -1400,6 +1401,20 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             gap_col.metric("Largest single-day gap", f"{to_len(-daily_gap[1])} {len_unit}", delta=daily_gap[0].strftime("%a %d %b"), delta_color="off")
             count_col.metric("Dates with rain below ETc", f"{daily_gap[2]} / {len(crop_plan.days)}")
         st.caption("ETc applies the selected crop and stage coefficient to reference ET₀ for every date. The balance is a forecast estimate, not measured soil water.")
+        stage_plans = crop_stage_water_comparison(result, request.crop)
+        st.markdown("**Compare demand across growth stages**")
+        vol_unit_label = "gal/ac" if is_imperial else "L/ac"
+        st.dataframe(pd.DataFrame([
+            {
+                "Growth stage": f"{plan.growth_stage} (selected)" if plan.growth_stage == request.growth_stage else plan.growth_stage,
+                "Kc": f"{plan.kc:.2f}",
+                f"7-day ETc ({len_unit})": to_len(plan.total_etc_mm),
+                f"P − ETc ({len_unit})": f"{to_len(plan.crop_net_balance_mm):+.2f}" if is_imperial else f"{plan.crop_net_balance_mm:+.1f}",
+                f"Est. deficit ({vol_unit_label})": f"{plan.deficit_liters_per_acre / 3.78541:,.0f}" if is_imperial else f"{plan.deficit_liters_per_acre:,.0f}",
+            }
+            for plan in stage_plans
+        ]), hide_index=True, width="stretch")
+        st.caption(f"Shows how FAO-56 stage coefficients shift estimated demand under this same forecast ({stage_plans[0].kc_source.split('(')[0].strip()}). Not a growth-stage prediction or irrigation prescription.")
 
     with st.expander("🚜 Field Operations Planner (7-day operational windows)", expanded=False):
         op1, op2, op3 = st.columns(3)

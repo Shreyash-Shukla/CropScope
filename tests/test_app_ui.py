@@ -454,6 +454,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("Dates at or above 80%", metric_labels)
         self.assertIn("Largest swing", metric_labels)
         self.assertIn("Mean daily swing", metric_labels)
+        self.assertTrue(any("Compare demand across growth stages" in m.value for m in at.markdown))
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ from agronomy import (
     WeatherAlert,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_stage_water_comparison,
     compare_forecast_days,
     cumulative_gdd_base10,
     evaluate_fieldwork_suitability,
@@ -79,6 +80,20 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(comparison["min_temp_c"])
         self.assertIsNone(comparison["rain_probability_pct"])
         self.assertIsNone(compare_forecast_days(weather, first.day, first.day))
+
+    def test_crop_stage_water_comparison_uses_stage_coefficients(self):
+        start = date(2026, 11, 1)
+        days = tuple(ForecastDay(start + timedelta(days=i), 1.0, 28.0, 4.0) for i in range(7))
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        plans = crop_stage_water_comparison(weather, "Wheat")
+        self.assertEqual([plan.growth_stage for plan in plans], [
+            "Seedling", "Vegetative", "Flowering", "Fruit or grain filling", "Maturity",
+        ])
+        by_stage = {plan.growth_stage: plan for plan in plans}
+        self.assertGreater(by_stage["Flowering"].total_etc_mm, by_stage["Seedling"].total_etc_mm)
+        self.assertGreater(by_stage["Flowering"].estimated_deficit_mm, by_stage["Vegetative"].estimated_deficit_mm)
+        self.assertEqual(by_stage["Flowering"].kc, 1.15)
+        self.assertEqual(by_stage["Maturity"].kc, 0.40)
 
     def test_longest_crop_deficit_run_uses_daily_rain_minus_etc(self):
         start = date(2026, 11, 1)
