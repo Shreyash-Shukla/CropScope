@@ -29,6 +29,7 @@ from agronomy import (
     compute_agro_climatic_summary,
     compute_crop_water_plan,
     crop_stage_water_comparison,
+    daily_water_rates,
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
@@ -1206,6 +1207,13 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             f"Reference ET₀ ({len_unit})": [to_len(row.et0_mm) for row in summary.days],
         })
         st.bar_chart(water_df, x="Date", y=[f"Rain ({len_unit})", f"Reference ET₀ ({len_unit})"], height=260)
+        rates = daily_water_rates(result)
+        if rates is not None:
+            st.caption(
+                f"Daily average: {to_len(rates[0])} {len_unit}/day rain · "
+                f"{to_len(rates[1])} {len_unit}/day ET₀ · "
+                f"{rates[2]} / {len(result.days)} date(s) with ≥1 mm rain."
+            )
     with right:
         temp_cols = [f"Max temp ({temp_unit})"]
         if has_min_temp:

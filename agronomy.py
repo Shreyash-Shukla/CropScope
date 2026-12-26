@@ -246,6 +246,18 @@ def frost_risk_outlook(weather: WeatherResult) -> tuple[date, float, int, int, i
     return coldest.day, coldest.min_temp_c, cold_days, frost_days, len(weather.days) - len(available)
 
 
+def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, float] | None:
+    """Compute average daily rain and ET₀ rates plus count of ≥1 mm rain days."""
+    if not weather.days:
+        return None
+    n = len(weather.days)
+    avg_rain = round(sum(day.rain_mm for day in weather.days) / n, 2)
+    avg_et0 = round(sum(day.et0_mm for day in weather.days) / n, 2)
+    wet_days = sum(day.rain_mm >= 1.0 for day in weather.days)
+    peak = max(weather.days, key=lambda day: day.rain_mm)
+    return avg_rain, avg_et0, wet_days, peak.day, peak.rain_mm
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

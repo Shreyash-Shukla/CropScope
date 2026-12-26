@@ -11,6 +11,7 @@ from agronomy import (
     compute_agro_climatic_summary,
     compute_crop_water_plan,
     crop_stage_water_comparison,
+    daily_water_rates,
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
@@ -130,6 +131,18 @@ class AgronomyTests(unittest.TestCase):
         wet = compute_crop_water_plan(WeatherResult(SAMPLE_AREA, days[5:6], "UTC", start, "http://test"), "Wheat", "Flowering")
         self.assertIsNone(longest_crop_deficit_run(wet))
         self.assertIsNone(largest_daily_crop_gap(wet))
+
+    def test_daily_water_rates_averages_and_counts_wet_days(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.0, 24, 2.0),
+            ForecastDay(start + timedelta(days=1), 0.9, 24, 3.0),
+            ForecastDay(start + timedelta(days=2), 1.0, 24, 4.0),
+            ForecastDay(start + timedelta(days=3), 6.1, 24, 3.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(daily_water_rates(weather), (2.0, 3.0, 2, start + timedelta(days=3), 6.1))
+        self.assertIsNone(daily_water_rates(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_longest_low_rain_run_uses_consecutive_local_dates(self):
         start = date(2026, 11, 1)
