@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from ai import AIError
-from analysis import AnalysisOutcome, SourceState, analyze, source_status_rows
+from analysis import AnalysisOutcome, SourceState, analyze, source_alignment_warnings, source_status_rows
 from cache import CacheStore
 from location import SAMPLE_AREA, validate_rectangle
 from models import AnalysisRequest, ForecastDay, SatelliteResult, WeatherResult
@@ -28,6 +28,38 @@ def satellite(area=SAMPLE_AREA):
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_source_alignment_warnings_flags_mixed_provenance_and_date_gap(self):
+        request = AnalysisRequest(SAMPLE_AREA, "Wheat", "Vegetative")
+        older_sat = SatelliteResult(
+            SAMPLE_AREA, "scene-old", NOW - timedelta(days=20), 5.0,
+            "https://example.test/scene", NOW, b"red", b"nir", b"ndvi",
+            0.42, 0.40, 80.0, None, 4, 4,
+        )
+        mixed = AnalysisOutcome(
+            request,
+            SourceState(weather(), False, None),
+            SourceState(older_sat, True, "Offline"),
+            (), None,
+        )
+        warnings = source_alignment_warnings(mixed)
+        self.assertEqual(len(warnings), 2)
+        self.assertIn("Mixed source provenance", warnings[0])
+        self.assertIn("20 days before", warnings[1])
+        aligned = AnalysisOutcome(
+            request,
+            SourceState(weather(), False, None),
+            SourceState(satellite(), False, None),
+            (), None,
+        )
+        self.assertEqual(source_alignment_warnings(aligned), ())
+        partial = AnalysisOutcome(
+            request,
+            SourceState(weather(), False, None),
+            SourceState(None, False, "No scene"),
+            (), None,
+        )
+        self.assertEqual(source_alignment_warnings(partial), ())
+
     def test_source_overview_distinguishes_saved_and_unavailable_results(self):
         request = AnalysisRequest(SAMPLE_AREA, "Wheat", "Vegetative")
         outcome = AnalysisOutcome(

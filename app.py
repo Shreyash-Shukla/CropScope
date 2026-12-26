@@ -45,7 +45,7 @@ from agronomy import (
     wind_drift_outlook,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_status_rows
+from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows
 from cache import CacheStore
 import chatbot
 if not hasattr(chatbot, "chat_with_kisan_mitra"):
@@ -2057,6 +2057,8 @@ def show_weather_state(state: SourceState, request: AnalysisRequest) -> None:
 def show_source_overview(outcome: AnalysisOutcome) -> None:
     st.markdown("**📡 Analysis source status**")
     st.dataframe(pd.DataFrame(source_status_rows(outcome)), hide_index=True, width="stretch")
+    for warning in source_alignment_warnings(outcome):
+        st.warning(warning)
     st.caption("Weather dates are forecast dates in the source time zone; the satellite date is its acquisition time. Saved rows retain their original dates. An unavailable source contributes no observations to the checks below.")
 
 

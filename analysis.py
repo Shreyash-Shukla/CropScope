@@ -53,6 +53,33 @@ def source_status_rows(outcome: AnalysisOutcome) -> tuple[dict[str, str], dict[s
     )
 
 
+def source_alignment_warnings(outcome: AnalysisOutcome) -> tuple[str, ...]:
+    """Flag mixed live/saved provenance or wide gaps between imagery and forecast."""
+    weather = outcome.weather.result
+    satellite = outcome.satellite.result
+    if not (isinstance(weather, WeatherResult) and isinstance(satellite, SatelliteResult)):
+        return ()
+    warnings: list[str] = []
+    if outcome.weather.cached != outcome.satellite.cached:
+        weather_kind = "saved" if outcome.weather.cached else "live"
+        sat_kind = "saved" if outcome.satellite.cached else "live"
+        warnings.append(
+            f"Mixed source provenance: weather is {weather_kind} while satellite imagery is {sat_kind}. "
+            "Check both source dates before comparing them."
+        )
+    if weather.days:
+        first_forecast_date = weather.days[0].day
+        scene_date = satellite.acquired_at_utc.date()
+        gap_days = (first_forecast_date - scene_date).days
+        if gap_days > 14:
+            warnings.append(
+                f"Satellite imagery was acquired {gap_days} days before the forecast window starts "
+                f"({scene_date.isoformat()} vs {first_forecast_date.isoformat()}). "
+                "Field greenness may have changed since that pass."
+            )
+    return tuple(warnings)
+
+
 def _fetch_source(area, fetcher, loader, saver, error_type, *, cached_only: bool) -> SourceState:
     if cached_only:
         cached = loader(area)
