@@ -25,6 +25,7 @@ class AppUITests(unittest.TestCase):
         self.assertEqual(at.dataframe[0].value["Source"].tolist(), ["Weather forecast", "Satellite observation"])
         self.assertTrue(any("Approximate rectangle span" in caption.value for caption in at.caption))
         self.assertTrue(any("Perimeter:" in caption.value for caption in at.caption))
+        self.assertTrue(any("Saved data for this rectangle" in exp.label for exp in at.expander))
         self.assertTrue(any("This forecast ended on" in warning.value for warning in at.warning))
         checks = [box for box in at.checkbox if box.label == "Mark for field follow-up"]
         self.assertGreater(len(checks), 0)

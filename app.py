@@ -3877,6 +3877,24 @@ with first_button:
 with second_button:
     use_saved = st.button(t("btn_use_saved", current_lang), use_container_width=True)
 
+_area_cache = CacheStore(Path(__file__).resolve().parent / "cache",
+                         Path(__file__).resolve().parent / "sample_data")
+if area is not None:
+    _cache_meta = _area_cache.describe_area(area)
+    if _cache_meta["weather"] or _cache_meta["satellite"]:
+        with st.expander("🗄️ Saved data for this rectangle", expanded=False):
+            if _cache_meta["weather"]:
+                wm = _cache_meta["weather"]
+                st.caption(f"Weather ({wm['origin']}): {wm['date_range']} ({wm['timezone']}) · fetched {wm['fetched_at_utc']}")
+            if _cache_meta["satellite"]:
+                sm = _cache_meta["satellite"]
+                st.caption(f"Satellite ({sm['origin']}): {sm['scene_id']} · acquired {sm['acquired_at_utc']} · fetched {sm['fetched_at_utc']}")
+            has_local = any(entry and entry["origin"] == "local" for entry in _cache_meta.values())
+            if has_local and st.button("Clear local cache for this rectangle", key="clear_area_cache_btn"):
+                removed = _area_cache.delete_area(area)
+                st.success(f"Removed {removed} local cached file(s) for this rectangle. Bundled sample data is preserved.")
+                st.rerun()
+
 current_request = AnalysisRequest(area, crop, growth_stage) if area and crop and growth_stage else None
 last_request = st.session_state.get("analysis_request")
 if last_request and area and last_request.area != area:
