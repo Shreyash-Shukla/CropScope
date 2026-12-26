@@ -56,6 +56,15 @@ class AnalysisArea:
         south_km = earth_radius_km * cos(radians(self.south)) * lon_rad
         return north_km + south_km + 2.0 * self.height_km
 
+    @property
+    def aspect_ratio(self) -> float:
+        """Ratio of the longer side to the shorter side (1.0 = square)."""
+        shorter = min(self.width_km, self.height_km)
+        longer = max(self.width_km, self.height_km)
+        if shorter <= 0:
+            return float("inf")
+        return longer / shorter
+
     def formatted_area(self) -> str:
         """User-friendly multi-unit representation: ha, acres, and km²."""
         return f"{self.area_ha:.2f} ha ({self.area_acres:.2f} ac / {self.area_km2:.3f} km²)"

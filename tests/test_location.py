@@ -11,6 +11,7 @@ from location import (
     SAMPLE_AREA,
     SAMPLE_PRESETS,
     area_from_coordinates,
+    area_shape_note,
     area_to_geojson,
     format_dms,
     generate_area_geojson_str,
@@ -28,6 +29,14 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_area_shape_note_flags_elongated_rectangles(self):
+        self.assertIsNone(area_shape_note(SAMPLE_AREA))
+        strip = validate_rectangle(29.748, 77.048, 29.749, 77.058)
+        self.assertGreaterEqual(strip.aspect_ratio, 4.0)
+        note = area_shape_note(strip)
+        self.assertIsNotNone(note)
+        self.assertIn("elongated", note)
+
     def test_format_dms_handles_hemispheres_and_rollover(self):
         self.assertEqual(format_dms(29.75, 77.05), '29°45\'00.0"N, 77°03\'00.0"E')
         self.assertEqual(format_dms(-34.45, -1.5), '34°27\'00.0"S, 1°30\'00.0"W')

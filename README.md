@@ -23,7 +23,7 @@ Open the local URL printed by Streamlit. Weather, satellite results, and rule-ba
 
 The supported rectangle size is 0.01–9 km², with each side at most 5 km. A rectangle must have south below north and west left of east. Rectangles crossing the 180° meridian need to be drawn on one side at a time. These limits keep later 10 m satellite reads practical. The selected rectangle is an **analysis area**, not a surveyed field boundary; it may include non-crop land.
 
-After selection, CropScope shows approximate east–west width, north–south height, and perimeter in addition to area and bounds, plus degrees–minutes–seconds (DMS) center coordinates in the GIS geometry box. These values are calculated from the geographic rectangle and appear in the advisory and GeoJSON exports; they are not surveyed field measurements.
+After selection, CropScope shows approximate east–west width, north–south height, and perimeter in addition to area and bounds, plus degrees–minutes–seconds (DMS) center coordinates in the GIS geometry box, and advises when a rectangle is highly elongated (4:1 or narrower) due to 10 m border-pixel mixing. These values are calculated from the geographic rectangle and appear in the advisory and GeoJSON exports; they are not surveyed field measurements.
 
 ## Current results
 

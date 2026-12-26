@@ -20,6 +20,18 @@ MAX_AREA_KM2 = 9.0
 MAX_SIDE_KM = 5.0
 SENTINEL2_MIN_LAT = -56.0
 SENTINEL2_MAX_LAT = 84.0
+ELONGATED_ASPECT_RATIO = 4.0
+
+
+def area_shape_note(area: AnalysisArea) -> str | None:
+    """Advise when a very narrow rectangle increases 10 m border-pixel mixing."""
+    if area.aspect_ratio >= ELONGATED_ASPECT_RATIO:
+        return (
+            f"This rectangle is elongated ({area.aspect_ratio:.1f}:1). "
+            "Narrow strips carry more border/mixed pixels at 10 m satellite resolution; "
+            "draw tightly around one block if possible."
+        )
+    return None
 
 
 def sentinel2_coverage_note(area: AnalysisArea) -> str | None:

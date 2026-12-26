@@ -85,6 +85,7 @@ from location import (
     SAMPLE_AREA,
     SAMPLE_PRESETS,
     area_from_coordinates,
+    area_shape_note,
     format_dms,
     generate_area_geojson_str,
     get_ip_location,
@@ -3808,6 +3809,9 @@ else:
     coverage_note = sentinel2_coverage_note(area)
     if coverage_note:
         st.warning(coverage_note)
+    shape_note = area_shape_note(area)
+    if shape_note:
+        st.info(shape_note)
     with st.expander("COORDINATES / Bounding Box & GIS Geometry", expanded=False):
         c1, c2 = st.columns([2, 1])
         with c1:
