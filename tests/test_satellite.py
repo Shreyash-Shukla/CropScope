@@ -28,12 +28,21 @@ from satellite import (
     ndvi_skew_note,
     observation_coverage,
     pixel_grid_summary,
+    sun_elevation_note,
     search_scenes,
     summarize_scouting_hotspot,
 )
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_sun_elevation_note_classifies_illumination_bands(self):
+        self.assertIn("Low sun angle", sun_elevation_note(18.5))
+        self.assertIn("Moderate sun angle", sun_elevation_note(30.0))
+        self.assertIn("High sun angle", sun_elevation_note(52.0))
+        self.assertIsNone(sun_elevation_note(None))
+        self.assertIsNone(sun_elevation_note(float("nan")))
+        self.assertIsNone(sun_elevation_note(True))
+
     def test_ndvi_skew_note_detects_negative_positive_and_balanced_gaps(self):
         neg = ndvi_skew_note(0.42, 0.50)
         self.assertIsNotNone(neg)

@@ -449,6 +449,25 @@ def summarize_scouting_hotspot(
     return "Canopy greenness is broadly comparable across quadrants; verify borders on site."
 
 
+def sun_elevation_note(sun_elevation_deg: float | None) -> str | None:
+    """Explain how solar elevation at acquisition can affect shadow and NDVI consistency."""
+    if (
+        isinstance(sun_elevation_deg, bool)
+        or not isinstance(sun_elevation_deg, (int, float))
+        or not math.isfinite(sun_elevation_deg)
+    ):
+        return None
+    angle = float(sun_elevation_deg)
+    if angle < 25.0:
+        return (
+            f"Low sun angle ({angle:.1f}°): shadows and viewing geometry can shift NDVI; "
+            "cross-check dark patches against the optical photo."
+        )
+    if angle < 35.0:
+        return f"Moderate sun angle ({angle:.1f}°): mild canopy or terrain shadowing may be present."
+    return f"High sun angle ({angle:.1f}°): favorable illumination for comparing NDVI."
+
+
 def ndvi_skew_note(
     mean_ndvi: float | None,
     median_ndvi: float | None,
