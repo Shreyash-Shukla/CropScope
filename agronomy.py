@@ -207,6 +207,21 @@ def humidity_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | N
     )
 
 
+def diurnal_temp_range_outlook(weather: WeatherResult) -> tuple[date, float, float, int, int] | None:
+    """Summarize day-minus-night temperature spread when minimum temps are present."""
+    swings = [
+        (day.day, round(day.max_temp_c - day.min_temp_c, 1))
+        for day in weather.days
+        if day.min_temp_c is not None
+    ]
+    if not swings:
+        return None
+    widest_day, widest_swing = max(swings, key=lambda item: item[1])
+    mean_swing = round(sum(value for _, value in swings) / len(swings), 1)
+    wide_days = sum(value >= 15.0 for _, value in swings)
+    return widest_day, widest_swing, mean_swing, wide_days, len(weather.days) - len(swings)
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

@@ -426,7 +426,10 @@ class AppUITests(unittest.TestCase):
 
         now = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
         days = tuple(
-            ForecastDay(date(2026, 11, 1) + timedelta(days=i), 0.0, 26.0, 3.0, humidity_mean_pct=70.0 + i * 3)
+            ForecastDay(
+                date(2026, 11, 1) + timedelta(days=i), 0.0, 26.0, 3.0,
+                min_temp_c=10.0 + i, humidity_mean_pct=70.0 + i * 3,
+            )
             for i in range(7)
         )
         req = AnalysisRequest(SAMPLE_AREA, "Wheat", "Vegetative")
@@ -445,9 +448,12 @@ class AppUITests(unittest.TestCase):
         at.run()
         self.assertFalse(at.exception)
         self.assertTrue(any("Relative humidity across the week" in e.label for e in at.expander))
+        self.assertTrue(any("Daily temperature swing (day − night)" in e.label for e in at.expander))
         metric_labels = {m.label for m in at.metric}
         self.assertIn("Highest mean humidity", metric_labels)
         self.assertIn("Dates at or above 80%", metric_labels)
+        self.assertIn("Largest swing", metric_labels)
+        self.assertIn("Mean daily swing", metric_labels)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ from agronomy import (
     largest_daily_crop_gap,
     rain_chance_outlook,
     humidity_outlook,
+    diurnal_temp_range_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -1238,6 +1239,24 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 "Humid-watch threshold (%)": [80.0] * len(result.days),
             }), x="Date", y=["Daily mean (%)", "Humid-watch threshold (%)"], y_label="%", height=220)
             st.caption(f"The 80% line matches CropScope's humid microclimate screening cue, not a leaf-wetness measurement or disease diagnosis. {hum_outlook[3]} date(s) lack humidity data. Inspect the canopy on site.")
+
+    swing_outlook = diurnal_temp_range_outlook(result)
+    if swing_outlook is not None:
+        to_swing = lambda value: round(value * 9 / 5, 1) if is_imperial else round(value, 1)
+        swing_threshold = "27 °F" if is_imperial else "15 °C"
+        with st.expander("🌡️ Daily temperature swing (day − night)", expanded=False):
+            s1, s2, s3 = st.columns(3)
+            s1.metric("Largest swing", f"{to_swing(swing_outlook[1])} {temp_unit}", delta=swing_outlook[0].strftime("%a %d %b"), delta_color="off")
+            s2.metric("Mean daily swing", f"{to_swing(swing_outlook[2])} {temp_unit}")
+            s3.metric(f"Dates ≥ {swing_threshold}", f"{swing_outlook[3]} / {len(result.days)}")
+            st.bar_chart(pd.DataFrame({
+                "Date": [day.day.isoformat() for day in result.days],
+                f"Day − night ({temp_unit})": [
+                    to_swing(day.max_temp_c - day.min_temp_c) if day.min_temp_c is not None else None
+                    for day in result.days
+                ],
+            }), x="Date", y=f"Day − night ({temp_unit})", y_label=temp_unit, height=220)
+            st.caption(f"Large day-to-night swings (≥15 °C / 27 °F) can coincide with cooler nights, dew, or added crop stress. {swing_outlook[4]} date(s) lack minimum temperature data. This is a forecast thermal cue, not a frost or disease guarantee.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)

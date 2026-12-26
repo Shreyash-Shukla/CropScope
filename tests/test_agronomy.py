@@ -23,6 +23,7 @@ from agronomy import (
     largest_daily_crop_gap,
     rain_chance_outlook,
     humidity_outlook,
+    diurnal_temp_range_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -54,6 +55,18 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(humidity_outlook(weather), (start + timedelta(days=3), 88.0, 2, 1))
         self.assertIsNone(humidity_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
+    def test_diurnal_temp_range_outlook_handles_threshold_and_missing_dates(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 25, 2, min_temp_c=12.0),
+            ForecastDay(start + timedelta(days=1), 0, 30, 2, min_temp_c=15.0),
+            ForecastDay(start + timedelta(days=2), 0, 25, 2, min_temp_c=None),
+            ForecastDay(start + timedelta(days=3), 0, 34, 2, min_temp_c=17.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(diurnal_temp_range_outlook(weather), (start + timedelta(days=3), 17.0, 15.0, 2, 1))
+        self.assertIsNone(diurnal_temp_range_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
 
     def test_compare_forecast_days_handles_differences_and_missing_fields(self):
         first = ForecastDay(date(2026, 11, 1), 1.0, 25.0, 3.0, min_temp_c=10.0, wind_speed_max_kmh=8.0)
