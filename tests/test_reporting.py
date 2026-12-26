@@ -334,6 +334,9 @@ class ReportingTests(unittest.TestCase):
             base.satellite, base.suggestions, base.suggestion_source,
         )
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
+        self.assertEqual(data["schema_version"], "1.0")
+        self.assertEqual(data["data_sources_present"], {"weather": True, "satellite": True})
+        self.assertEqual(data["area"]["center_dms"], '29°45\'00.0"N, 77°03\'00.0"E')
         self.assertIn("approx_perimeter_km", data["area"])
         self.assertEqual(data["weather"]["humidity_outlook"]["dates_at_or_above_80_pct"], 1)
         self.assertEqual(data["weather"]["diurnal_temp_range_outlook"]["widest_swing_c"], 16.0)

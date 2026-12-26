@@ -975,7 +975,12 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
     sat_res = outcome.satellite.result
 
     data = {
+        "schema_version": "1.0",
         "report_generated_utc": now_utc.isoformat(),
+        "data_sources_present": {
+            "weather": isinstance(weather_res, WeatherResult),
+            "satellite": isinstance(sat_res, SatelliteResult),
+        },
         "crop": outcome.request.crop,
         "growth_stage": outcome.request.growth_stage,
         "growth_stage_guidance": get_growth_stage_guidance(outcome.request.growth_stage),
@@ -985,6 +990,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "north": area.north,
             "east": area.east,
             "center": list(area.center),
+            "center_dms": format_dms(*area.center),
             "area_km2": area.area_km2,
             "area_ha": round(area.area_ha, 3),
             "area_acres": round(area.area_acres, 3),
