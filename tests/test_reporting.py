@@ -64,6 +64,19 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_field_cards_list_excluded_low_coverage_quadrants(self):
+        stats = {
+            "North-West": {"mean_ndvi": 0.45, "low_vigor_pct": 20.0, "valid_pct": 85.0},
+            "South-East": {"mean_ndvi": 0.22, "low_vigor_pct": 70.0, "valid_pct": 5.0},
+        }
+        result = replace(sample_outcome().satellite.result, quadrant_stats=stats)
+        md = generate_scouting_field_card(result)
+        self.assertIn("Excluded from ranking (<10% usable pixels):", md)
+        self.assertIn("South-East (5.0% usable)", md)
+        card_html = generate_scouting_field_card_html(result)
+        self.assertIn("Excluded from ranking (&lt;10% usable pixels):", card_html)
+        self.assertIn("South-East (5.0% usable)", card_html)
+
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()
         md = generate_advisory_markdown(outcome, generated_at=NOW)

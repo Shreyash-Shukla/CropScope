@@ -30,7 +30,7 @@ from agronomy import (
 from analysis import AnalysisOutcome
 from location import area_to_geojson, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
-from satellite import compare_quadrant_ndvi, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
 from weather import daylight_label, wind_compass
 
 
@@ -169,6 +169,13 @@ def generate_scouting_field_card(
         "", "## On-site observations", "",
         "Visit date and time: ____________________", "",
     ))
+    excluded = excluded_scouting_quadrants(result.quadrant_stats)
+    if excluded:
+        labels = ", ".join(
+            f"{item['quadrant']} ({item['valid_pct']:.1f}% usable)" if item["valid_pct"] is not None else f"{item['quadrant']} (coverage unavailable)"
+            for item in excluded
+        )
+        lines.extend((f"- **Excluded from ranking (<10% usable pixels):** {labels}", ""))
     completed = set(visited or ()) & {row["quadrant"] for row in ranked}
     lines.extend((f"**Visit progress (user-marked):** {len(completed)} of {len(ranked)} quadrants", ""))
     for order, row in enumerate(ranked, 1):
@@ -204,6 +211,14 @@ def generate_scouting_field_card_html(
     if not ranked:
         return None
     completed = set(visited or ()) & {row["quadrant"] for row in ranked}
+    excluded = excluded_scouting_quadrants(result.quadrant_stats)
+    excluded_html = ""
+    if excluded:
+        labels = ", ".join(
+            f"{html.escape(str(item['quadrant']))} ({item['valid_pct']:.1f}% usable)" if item["valid_pct"] is not None else f"{html.escape(str(item['quadrant']))} (coverage unavailable)"
+            for item in excluded
+        )
+        excluded_html = f"<p><strong>Excluded from ranking (&lt;10% usable pixels):</strong> {labels}</p>\n"
     table_rows = []
     observation_cards = []
     for priority, row in enumerate(ranked, 1):
@@ -246,7 +261,7 @@ Analysis rectangle: south {area.south:.6f}°, west {area.west:.6f}°, north {are
 <button onclick="window.print()">Print / Save PDF</button>
 <p><strong>Suggested order:</strong> lower mean NDVI first among quadrants with at least 10% usable pixels.
 <strong>Visit progress:</strong> {len(completed)} of {len(ranked)} user-marked visited.</p>
-<table><thead><tr><th>Order</th><th>Quadrant</th><th>Center (lat, lon)</th><th>Mean NDVI</th><th>Vs whole area</th><th>Usable</th></tr></thead>
+{excluded_html}<table><thead><tr><th>Order</th><th>Quadrant</th><th>Center (lat, lon)</th><th>Mean NDVI</th><th>Vs whole area</th><th>Usable</th></tr></thead>
 <tbody>{''.join(table_rows)}</tbody></table>
 <p>Visit date and time: ____________________</p>{''.join(observation_cards)}
 <p class="caution">Quadrant centers are navigation cues, not verified stressed-plant locations. NDVI shows greenness and cannot diagnose a cause. Confirm conditions on site.</p>

@@ -117,7 +117,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import compare_quadrant_ndvi, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, forecast_freshness, wind_compass
 from auth import (
@@ -1848,6 +1848,13 @@ def show_satellite(result: SatelliteResult) -> None:
                             for row in ranked_quadrants
                         ]), hide_index=True, width="stretch")
                         st.caption("Lower mean NDVI appears first among quadrants with at least 10% usable pixels. The whole-area mean uses all clear pixels, so coverage may differ. This ranks where to look, not where a stressed plant has been confirmed.")
+                    excluded_quads = excluded_scouting_quadrants(quadrant_stats)
+                    if excluded_quads:
+                        excluded_text = ", ".join(
+                            f"{item['quadrant']} ({item['valid_pct']:.1f}% usable)" if item["valid_pct"] is not None else f"{item['quadrant']} (coverage unavailable)"
+                            for item in excluded_quads
+                        )
+                        st.info(f"Excluded from scouting ranking (<10% usable pixels): {excluded_text}.")
                     waypoints = scouting_waypoints(result)
                     if waypoints:
                         st.markdown("**Quadrant center waypoints**")

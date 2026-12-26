@@ -10,6 +10,7 @@ from PIL import Image
 from location import validate_rectangle
 from satellite import (
     compare_quadrant_ndvi,
+    excluded_scouting_quadrants,
     rank_scouting_quadrants,
     BandWindow,
     NoSceneError,
@@ -57,6 +58,7 @@ class SatelliteTests(unittest.TestCase):
         ranked = rank_scouting_quadrants(stats)
         self.assertEqual([row["quadrant"] for row in ranked], ["North-East", "North-West"])
         self.assertEqual([row["rank"] for row in ranked], [1, 2])
+        self.assertEqual(excluded_scouting_quadrants(stats), [{"quadrant": "South-East", "valid_pct": 5.0}])
         self.assertIn("North-East", summarize_scouting_hotspot(stats, 60.0))
         comparison = compare_quadrant_ndvi(stats, 0.52)
         self.assertEqual([row["delta_vs_field_ndvi"] for row in comparison], [-0.19, -0.06])

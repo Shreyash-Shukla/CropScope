@@ -350,6 +350,28 @@ def rank_scouting_quadrants(quadrant_stats: dict[str, dict[str, float]] | None) 
     return [{"rank": index, **row} for index, row in enumerate(eligible, 1)]
 
 
+def excluded_scouting_quadrants(
+    quadrant_stats: dict[str, dict[str, float]] | None,
+) -> list[dict[str, float | str | None]]:
+    """List quadrants omitted from scouting ranking due to insufficient usable pixels."""
+    if not isinstance(quadrant_stats, dict):
+        return []
+    excluded = []
+    for label, values in quadrant_stats.items():
+        if not isinstance(values, dict):
+            continue
+        raw_valid = values.get("valid_pct")
+        try:
+            valid = float(raw_valid)
+        except (TypeError, ValueError):
+            excluded.append({"quadrant": label, "valid_pct": None})
+            continue
+        if not math.isfinite(valid) or valid < MIN_QUADRANT_VALID_PERCENT:
+            excluded.append({"quadrant": label, "valid_pct": round(valid, 1) if math.isfinite(valid) else None})
+    excluded.sort(key=lambda row: str(row["quadrant"]))
+    return excluded
+
+
 def compare_quadrant_ndvi(
     quadrant_stats: dict[str, dict[str, float]] | None,
     field_mean_ndvi: float | None,
