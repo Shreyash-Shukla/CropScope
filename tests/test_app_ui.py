@@ -294,6 +294,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("↘ South-East", metric_labels)
         self.assertTrue(any("Quadrant center waypoints" in m.value for m in at.markdown))
         self.assertTrue(any("Quadrant NDVI compared with whole area" in m.value for m in at.markdown))
+        self.assertTrue(any("Mean − median NDVI:" in c.value for c in at.caption))
         visit_note = next(field for field in at.text_area if field.label == "South-East visit note")
         visit_note.input("Check southeast corner").run()
         self.assertEqual(at.text_area(key=visit_note.key).value, "Check southeast corner")

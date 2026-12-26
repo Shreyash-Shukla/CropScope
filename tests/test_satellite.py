@@ -23,6 +23,7 @@ from satellite import (
     compute_canopy_zones,
     compute_spatial_scouting_metrics,
     fetch_satellite,
+    ndvi_skew_note,
     observation_coverage,
     search_scenes,
     summarize_scouting_hotspot,
@@ -30,6 +31,23 @@ from satellite import (
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_ndvi_skew_note_detects_negative_positive_and_balanced_gaps(self):
+        neg = ndvi_skew_note(0.42, 0.50)
+        self.assertIsNotNone(neg)
+        self.assertEqual(neg[0], -0.08)
+        self.assertIn("lower than median", neg[1])
+        pos = ndvi_skew_note(0.58, 0.50)
+        self.assertIsNotNone(pos)
+        self.assertEqual(pos[0], 0.08)
+        self.assertIn("higher than median", pos[1])
+        bal = ndvi_skew_note(0.50, 0.48)
+        self.assertIsNotNone(bal)
+        self.assertEqual(bal[0], 0.02)
+        self.assertIn("closely aligned", bal[1])
+        self.assertIsNone(ndvi_skew_note(None, 0.5))
+        self.assertIsNone(ndvi_skew_note(0.5, float("nan")))
+        self.assertIsNone(ndvi_skew_note(True, 0.5))
+
     def test_scouting_rank_skips_low_coverage_quadrants(self):
         stats = {
             "North-West": {"mean_ndvi": 0.46, "low_vigor_pct": 20.0, "valid_pct": 90.0},

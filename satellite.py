@@ -390,6 +390,36 @@ def summarize_scouting_hotspot(
     return "Canopy greenness is broadly comparable across quadrants; verify borders on site."
 
 
+def ndvi_skew_note(
+    mean_ndvi: float | None,
+    median_ndvi: float | None,
+) -> tuple[float, str] | None:
+    """Flag when extreme patches pull the area mean away from the median NDVI."""
+    for value in (mean_ndvi, median_ndvi):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or not (-1.0 <= value <= 1.0)
+        ):
+            return None
+    delta = round(float(mean_ndvi) - float(median_ndvi), 3)
+    if delta <= -0.05:
+        return (
+            delta,
+            "Mean is lower than median: a smaller patch of bare soil, water, roads, or low greenness is pulling the average down. Inspect low-NDVI spots alongside the optical image.",
+        )
+    if delta >= 0.05:
+        return (
+            delta,
+            "Mean is higher than median: a smaller dense-green patch (such as trees or border cover) is pulling the average up. Compare with the median and true-color photo.",
+        )
+    return (
+        delta,
+        "Mean and median NDVI are closely aligned across clear pixels.",
+    )
+
+
 def _ndvi_png(ndvi: np.ma.MaskedArray, colormap: str = "agronomic") -> bytes:
     """RGBA map: support standard agronomic, viridis, and rdylgn palettes."""
     if colormap == "viridis":

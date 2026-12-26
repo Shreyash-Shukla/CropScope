@@ -116,7 +116,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import compare_quadrant_ndvi, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, forecast_freshness, wind_compass
 from auth import (
@@ -1758,6 +1758,9 @@ def show_satellite(result: SatelliteResult) -> None:
                     st.metric("Median NDVI", f"{result.median_ndvi:.3f}")
                     if mean_savi is not None:
                         st.metric("Mean SAVI (Soil-Adj)", f"{mean_savi:.3f}", help="Soil-Adjusted Vegetation Index reduces bare-soil background distortion in sparse or emerging canopies.")
+                skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
+                if skew is not None:
+                    st.caption(f"Mean − median NDVI: {skew[0]:+.3f}. {skew[1]}")
                 st.caption("Cross-reference: Low NDVI spots can be checked against the optical photo to see if they are physical roads/ditches or genuine crop stress.")
 
         else:
@@ -1779,6 +1782,9 @@ def show_satellite(result: SatelliteResult) -> None:
                 st.metric("Median NDVI", f"{result.median_ndvi:.3f}")
                 if mean_savi is not None:
                     st.metric("Mean SAVI (Soil-Adj)", f"{mean_savi:.3f}", help="Soil-Adjusted Vegetation Index reduces bare-soil background distortion in sparse or emerging canopies.")
+                skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
+                if skew is not None:
+                    st.caption(f"Mean − median NDVI: {skew[0]:+.3f}. {skew[1]}")
                 st.caption("NDVI & SAVI describe greenness in this analysis rectangle. They cannot identify a disease, prove crop type, or measure yield.")
 
         if uniformity_score_pct is not None or quadrant_stats:
