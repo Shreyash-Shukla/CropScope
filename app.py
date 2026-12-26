@@ -118,7 +118,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass, wind_direction_summary
 from auth import (
@@ -1852,6 +1852,9 @@ def show_satellite(result: SatelliteResult) -> None:
                     ranked_quadrants = compare_quadrant_ndvi(quadrant_stats, result.mean_ndvi)
                     if ranked_quadrants:
                         st.markdown("**Suggested scouting order**")
+                        spread = quadrant_spread_summary(quadrant_stats)
+                        if spread is not None:
+                            st.caption(f"Eligible quadrant spread: {spread[2]:.3f} NDVI (lowest {spread[0]} vs highest {spread[1]}).")
                         st.markdown("**Quadrant NDVI compared with whole area**")
                         comparison = pd.DataFrame({
                             "Quadrant": [row["quadrant"] for row in ranked_quadrants],

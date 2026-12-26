@@ -397,6 +397,18 @@ def excluded_scouting_quadrants(
     return excluded
 
 
+def quadrant_spread_summary(
+    quadrant_stats: dict[str, dict[str, float]] | None,
+) -> tuple[str, str, float] | None:
+    """Return lowest/highest eligible quadrants and their mean NDVI spread."""
+    ranked = rank_scouting_quadrants(quadrant_stats)
+    if len(ranked) < 2:
+        return None
+    weakest, strongest = ranked[0], ranked[-1]
+    spread = round(float(strongest["mean_ndvi"]) - float(weakest["mean_ndvi"]), 3)
+    return str(weakest["quadrant"]), str(strongest["quadrant"]), spread
+
+
 def compare_quadrant_ndvi(
     quadrant_stats: dict[str, dict[str, float]] | None,
     field_mean_ndvi: float | None,

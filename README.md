@@ -71,7 +71,7 @@ The satellite result also shows the scene's age, approximate usable versus maske
 
 When at least 10% of a quadrant's pixels are usable, the panel ranks those quadrants from lower to higher mean NDVI for a suggested scouting order. Any quadrants excluded for having less than 10% usable pixels are listed explicitly with their coverage percentage in the panel and scouting field cards. The rank and scene date also appear in the advisory reports. Low greenness may reflect bare soil or non-crop land; this is a cue to inspect, not a diagnosis.
 
-A comparison chart places each eligible quadrant's mean NDVI beside the whole-area mean, and the scouting table shows the numeric difference. The reports carry the comparison too. The whole-area mean covers all clear pixels, so unequal quadrant coverage can affect this comparison.
+A comparison chart places each eligible quadrant's mean NDVI beside the whole-area mean, summarizes the spread between the lowest and highest eligible quadrants, and shows the numeric difference in the scouting table. The reports carry the comparison too. The whole-area mean covers all clear pixels, so unequal quadrant coverage can affect this comparison.
 
 The georeferenced NDVI overlay now places numbered markers at eligible quadrant centers in scouting priority order. Quadrants with too little usable data keep a gray, unranked marker. The markers guide inspection of an area, not a particular plant.
 
