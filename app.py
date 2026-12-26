@@ -31,6 +31,7 @@ from agronomy import (
     crop_stage_water_comparison,
     compare_forecast_days,
     cumulative_gdd_base10,
+    all_clear_operation_days,
     evaluate_operational_windows,
     evaluate_operation_day,
     generate_weather_alerts,
@@ -1423,6 +1424,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         op3.metric("🔍 Ground Scouting", f"{len(windows.scouting_recommended_days)} / 7 days", help="Favorable conditions for crop walks and visual inspection.")
         st.divider()
         format_days = lambda days: ", ".join(d.strftime("%a %d %b") for d in days) if days else "No favorable window forecast this week"
+        all_clear = all_clear_operation_days(result)
+        all_clear_missing_wind = sum(
+            1 for day in result.days if day.day in all_clear and day.wind_speed_max_kmh is None
+        )
+        if all_clear:
+            note = f" · {all_clear_missing_wind} missing wind data (verify on site)" if all_clear_missing_wind else ""
+            st.success(f"**All-clear candidate days ({len(all_clear)} / {len(result.days)}):** {format_days(all_clear)}{note}")
+        else:
+            st.info("**All-clear candidate days (0):** No single forecast date passes all three screening rules.")
         st.markdown(f"**🚜 Machinery accessible days:** {format_days(windows.machinery_accessible_days)}")
         st.markdown(f"**🚿 Spraying favorable days:** {format_days(windows.spraying_favorable_days)}")
         st.markdown(f"**🔍 Recommended scouting days:** {format_days(windows.scouting_recommended_days)}")

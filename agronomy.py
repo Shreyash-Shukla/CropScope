@@ -348,6 +348,16 @@ def evaluate_operational_windows(weather: WeatherResult) -> OperationalWindows:
     )
 
 
+def all_clear_operation_days(weather: WeatherResult) -> tuple[date, ...]:
+    """Return local forecast dates passing machinery, spraying, and scouting rules."""
+    return tuple(
+        detail.day
+        for day in weather.days
+        for detail in (evaluate_operation_day(day),)
+        if detail.machinery_candidate and detail.spraying_candidate and detail.scouting_candidate
+    )
+
+
 def summarize_canopy_health(canopy_zones: dict[str, float] | None) -> str:
     """Provide a user-friendly high-level takeaway of the canopy distribution."""
     if not canopy_zones:

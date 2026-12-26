@@ -49,6 +49,8 @@ The field checks panel accepts optional scouting notes (up to 1,000 characters).
 
 The operations planner lists a dated candidate matrix for machinery, spraying, and scouting, with forecast reasons. Its CSV and ZIP copy retain the source time zone, fetch time, saved-result status, and a planning-only label. Candidate days are all-day cues; verify actual conditions and field access before work.
 
+It also highlights **all-clear candidate days** where all three screening rules pass on the same date, calling out if any such date lacks wind data so it is not treated as verified calm conditions.
+
 An **Inspect one forecast day** selector shows that date's rain, high temperature, peak wind, rain chance, and the specific threshold reasons for each operation. The operations CSV includes the same reasons. Missing wind data is called out explicitly rather than presented as verified spray safety.
 
 When daily rain probabilities are available, an expandable seven-day chart highlights their pattern and the highest day. These are Open-Meteo's daily maximum precipitation probabilities, distinct from forecast rain amounts and from the chance during a specific work hour. Older saved forecasts without this optional series omit the chart.

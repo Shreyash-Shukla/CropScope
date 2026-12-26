@@ -455,6 +455,7 @@ class AppUITests(unittest.TestCase):
         self.assertIn("Largest swing", metric_labels)
         self.assertIn("Mean daily swing", metric_labels)
         self.assertTrue(any("Compare demand across growth stages" in m.value for m in at.markdown))
+        self.assertTrue(any("All-clear candidate days" in s.value for s in at.success))
 
 
 if __name__ == "__main__":

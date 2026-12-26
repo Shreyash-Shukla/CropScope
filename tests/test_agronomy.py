@@ -13,6 +13,7 @@ from agronomy import (
     crop_stage_water_comparison,
     compare_forecast_days,
     cumulative_gdd_base10,
+    all_clear_operation_days,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -115,6 +116,18 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(longest_low_rain_run(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
         gap = WeatherResult(SAMPLE_AREA, (days[0], days[3]), "UTC", start, "http://test")
         self.assertEqual(longest_low_rain_run(gap), (start, start, 1))
+
+    def test_all_clear_operation_days_requires_all_three_checks(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.5, 25.0, 2.5, wind_speed_max_kmh=10.0),
+            ForecastDay(start + timedelta(days=1), 0.5, 25.0, 2.5, wind_speed_max_kmh=18.0),
+            ForecastDay(start + timedelta(days=2), 3.0, 25.0, 2.5, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=3), 0.0, 33.0, 2.5, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=4), 0.0, 24.0, 2.5, wind_speed_max_kmh=None),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(all_clear_operation_days(weather), (start, start + timedelta(days=4)))
 
     def test_operation_day_details_match_thresholds_and_missing_wind(self):
         calm = ForecastDay(date(2026, 11, 1), 0.0, 27.0, 3.0)
