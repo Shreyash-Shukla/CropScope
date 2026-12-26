@@ -31,7 +31,7 @@ from agronomy import (
     wind_drift_outlook,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome
+from analysis import AnalysisOutcome, source_alignment_warnings
 from location import area_to_geojson, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
@@ -720,11 +720,16 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         f"- **Crop:** {req.crop}",
         f"- **Growth Stage:** {req.growth_stage} ({get_growth_stage_guidance(req.growth_stage)})",
         f"- **Analysis Area:** {area.formatted_area()}",
-        f"- **Approximate Rectangle Span:** {area.width_km:.3f} km east–west × {area.height_km:.3f} km north–south (not surveyed)",
+        f"- **Approximate Rectangle Span:** {area.width_km:.3f} km east–west × {area.height_km:.3f} km north–south · Perimeter: {area.perimeter_km:.3f} km (not surveyed)",
         f"- **Bounding Box:** South {area.south:.6f}°, West {area.west:.6f}°, North {area.north:.6f}°, East {area.east:.6f}°",
         f"- **Center Coordinates:** {lat_center:.5f}°, {lon_center:.5f}°",
         "",
     ]
+    alignment_warnings = source_alignment_warnings(outcome)
+    if alignment_warnings:
+        lines.extend(("### Source Alignment Warnings", ""))
+        lines.extend(f"- {warning}" for warning in alignment_warnings)
+        lines.append("")
 
     # Weather & Water Balance section
     lines.append("## 2. Seven-Day Agro-Climatic & Water Balance Forecast")
@@ -986,6 +991,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         },
         "weather": None,
         "satellite": None,
+        "alignment_warnings": list(source_alignment_warnings(outcome)),
         "suggestions": [
             {
                 "id": s.candidate.id,
@@ -1289,6 +1295,14 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
     weather_res = outcome.weather.result if isinstance(outcome.weather.result, WeatherResult) else None
     sat_res = outcome.satellite.result if isinstance(outcome.satellite.result, SatelliteResult) else None
 
+    alignment_warnings = source_alignment_warnings(outcome)
+    alignment_html = (
+        "<div class='disclaimer' style='margin-top:0;margin-bottom:14px;background:#fff7ed;border-color:#fdba74;'>"
+        "<strong>Source Alignment Warnings:</strong><ul>"
+        + "".join(f"<li>{esc(w)}</li>" for w in alignment_warnings)
+        + "</ul></div>"
+        if alignment_warnings else ""
+    )
     weather_html = "<p class='muted'>Weather forecast unavailable for this run.</p>"
     if weather_res:
         summary = compute_agro_climatic_summary(weather_res)
@@ -1484,6 +1498,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
     <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
   </div>
   <p class="muted"><strong>Stage Guidance:</strong> {esc(get_growth_stage_guidance(req.growth_stage))}</p>
+  {alignment_html}
   <h2>1. 7-Day Agro-Climatic &amp; Crop Water Forecast</h2>
   {weather_html}
   <h2>2. Sentinel-2 Satellite Canopy Observation</h2>

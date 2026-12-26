@@ -78,6 +78,26 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Excluded from ranking (&lt;10% usable pixels):", card_html)
         self.assertIn("South-East (5.0% usable)", card_html)
 
+    def test_reports_include_source_alignment_warnings(self):
+        base = sample_outcome()
+        older_sat = replace(base.satellite.result, acquired_at_utc=NOW - timedelta(days=20))
+        mixed = AnalysisOutcome(
+            base.request,
+            SourceState(base.weather.result, False, None),
+            SourceState(older_sat, True, "Offline"),
+            base.suggestions,
+            base.suggestion_source,
+        )
+        md = generate_advisory_markdown(mixed, generated_at=NOW)
+        self.assertIn("Source Alignment Warnings", md)
+        self.assertIn("Mixed source provenance", md)
+        self.assertIn("20 days before", md)
+        data = json.loads(generate_advisory_json(mixed, generated_at=NOW))
+        self.assertEqual(len(data["alignment_warnings"]), 2)
+        report_html = generate_advisory_html(mixed, generated_at=NOW)
+        self.assertIn("Source Alignment Warnings", report_html)
+        self.assertIn("Mixed source provenance", report_html)
+
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()
         md = generate_advisory_markdown(outcome, generated_at=NOW)
