@@ -46,6 +46,7 @@ from agronomy import (
     frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
+    weekly_temp_summary,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows, suggestion_evidence_summary
@@ -1220,6 +1221,15 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             temp_cols.append(f"Min temp ({temp_unit})")
         st.markdown(f"**Daily temperature range ({temp_unit})**")
         st.line_chart(frame, x="Date", y=temp_cols, y_label=temp_unit, height=260)
+        temp_sum = weekly_temp_summary(result)
+        if temp_sum is not None:
+            parts = [f"Mean high: {to_temp(temp_sum['mean_max_c'])} {temp_unit}"]
+            if temp_sum["mean_min_c"] is not None:
+                parts.append(f"Mean low: {to_temp(temp_sum['mean_min_c'])} {temp_unit}")
+            if temp_sum["overall_spread_c"] is not None:
+                spread_val = round(temp_sum["overall_spread_c"] * 9 / 5, 1) if is_imperial else temp_sum["overall_spread_c"]
+                parts.append(f"Weekly span: {spread_val} {temp_unit}")
+            st.caption(" · ".join(parts) + ".")
 
     rain_chance = rain_chance_outlook(result)
     if rain_chance is not None:

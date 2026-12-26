@@ -30,6 +30,7 @@ from agronomy import (
     frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
+    weekly_temp_summary,
     summarize_canopy_health,
 )
 from location import SAMPLE_AREA
@@ -131,6 +132,24 @@ class AgronomyTests(unittest.TestCase):
         wet = compute_crop_water_plan(WeatherResult(SAMPLE_AREA, days[5:6], "UTC", start, "http://test"), "Wheat", "Flowering")
         self.assertIsNone(longest_crop_deficit_run(wet))
         self.assertIsNone(largest_daily_crop_gap(wet))
+
+    def test_weekly_temp_summary_handles_complete_and_partial_minima(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 30.0, 3.0, min_temp_c=10.0),
+            ForecastDay(start + timedelta(days=1), 0, 26.0, 3.0, min_temp_c=14.0),
+            ForecastDay(start + timedelta(days=2), 0, 28.0, 3.0, min_temp_c=None),
+        )
+        summary = weekly_temp_summary(WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test"))
+        self.assertEqual(summary["mean_max_c"], 28.0)
+        self.assertEqual(summary["mean_min_c"], 12.0)
+        self.assertEqual(summary["overall_spread_c"], 20.0)
+        self.assertEqual(summary["peak_max_day"], start)
+        self.assertEqual(summary["coldest_min_day"], start)
+        no_min = weekly_temp_summary(WeatherResult(SAMPLE_AREA, days[2:], "UTC", start, "http://test"))
+        self.assertIsNone(no_min["mean_min_c"])
+        self.assertIsNone(no_min["overall_spread_c"])
+        self.assertIsNone(weekly_temp_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_daily_water_rates_averages_and_counts_wet_days(self):
         start = date(2026, 11, 1)

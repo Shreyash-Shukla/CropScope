@@ -258,6 +258,29 @@ def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, 
     return avg_rain, avg_et0, wet_days, peak.day, peak.rain_mm
 
 
+def weekly_temp_summary(weather: WeatherResult) -> dict[str, float | date | None] | None:
+    """Summarize mean highs/lows and overall weekly temperature envelope."""
+    if not weather.days:
+        return None
+    peak = max(weather.days, key=lambda day: day.max_temp_c)
+    mean_max = round(sum(day.max_temp_c for day in weather.days) / len(weather.days), 1)
+    min_days = [day for day in weather.days if day.min_temp_c is not None]
+    if min_days:
+        coldest = min(min_days, key=lambda day: day.min_temp_c)
+        mean_min: float | None = round(sum(day.min_temp_c for day in min_days) / len(min_days), 1)
+        spread: float | None = round(peak.max_temp_c - coldest.min_temp_c, 1)
+        coldest_day: date | None = coldest.day
+    else:
+        mean_min, spread, coldest_day = None, None, None
+    return {
+        "mean_max_c": mean_max,
+        "mean_min_c": mean_min,
+        "overall_spread_c": spread,
+        "peak_max_day": peak.day,
+        "coldest_min_day": coldest_day,
+    }
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None
