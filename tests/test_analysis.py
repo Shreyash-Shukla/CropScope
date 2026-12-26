@@ -136,6 +136,20 @@ class AnalysisTests(unittest.TestCase):
         self.assertIsNone(outcome.satellite.result)
         fetch.assert_not_called()
 
+    def test_humid_warm_forecast_proposes_scouting_check(self):
+        from recommendations import build_candidates
+        days = tuple(
+            ForecastDay(
+                date(2026, 10, 30) + timedelta(days=i), 0.0, 24.0, 2.5,
+                humidity_mean_pct=84.0 if i < 3 else 60.0,
+            )
+            for i in range(7)
+        )
+        rich_weather = WeatherResult(SAMPLE_AREA, days, "Asia/Kolkata", NOW, "https://example.test/weather")
+        evidence, candidates = build_candidates(self.request, rich_weather, None)
+        self.assertIn("humid_watch", {item.id for item in evidence})
+        self.assertIn("scout_humid_canopy", {item.id for item in candidates})
+
     def test_weather_cache_roundtrip_preserves_microclimate_and_triggers_wind_frost_checks(self):
         days = tuple(
             ForecastDay(

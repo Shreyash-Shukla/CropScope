@@ -102,6 +102,20 @@ def build_candidates(
                     "Inspect sensitive seedlings or flowering plots before cold nights and confirm field temperature on site.",
                     ("cold_low",), 15,
                 ))
+        humid_warm_days = sum(
+            1 for day in weather.days
+            if day.humidity_mean_pct is not None and day.humidity_mean_pct >= 80.0 and day.max_temp_c >= 18.0
+        )
+        if humid_warm_days >= 3:
+            evidence.append(Evidence(
+                "humid_watch",
+                f"{humid_warm_days} forecast day(s) reach ≥80% mean humidity with highs ≥18 °C.",
+            ))
+            candidates.append(Candidate(
+                "scout_humid_canopy", "Inspect lower canopy after humid days",
+                "Check shaded lower leaves for prolonged wetness or early spots on site; this is a scouting cue, not a disease diagnosis.",
+                ("humid_watch",), 35,
+            ))
         candidates.append(Candidate(
             "review_forecast", "Review the forecast before field work",
             "Use the dated forecast to plan a field visit and recheck it as conditions change.",
