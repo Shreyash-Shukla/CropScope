@@ -203,6 +203,37 @@ def generate_scouting_field_card(
     return "\n".join(lines)
 
 
+def generate_remaining_stops_text(
+    result: SatelliteResult,
+    visited: set[str] | None = None,
+) -> str | None:
+    """Format a compact copyable list of eligible quadrants not yet marked visited."""
+    points = {point["quadrant"]: point for point in scouting_waypoints(result)}
+    ranked = [row for row in compare_quadrant_ndvi(result.quadrant_stats, result.mean_ndvi)
+              if row["quadrant"] in points]
+    if not ranked:
+        return None
+    completed = set(visited or ()) & {row["quadrant"] for row in ranked}
+    remaining = [(order, row) for order, row in enumerate(ranked, 1) if row["quadrant"] not in completed]
+    if not remaining:
+        return (
+            f"All {len(ranked)} eligible quadrants are marked visited (user-marked). "
+            f"Scene {result.scene_id} ({result.acquired_at_utc.date().isoformat()})."
+        )
+    lines = [
+        f"CropScope remaining scouting stops ({len(remaining)} of {len(ranked)})",
+        f"Scene: {result.scene_id} · Acquired {result.acquired_at_utc.date().isoformat()}",
+    ]
+    for order, row in remaining:
+        point = points[row["quadrant"]]
+        lines.append(
+            f"{order}. {row['quadrant']}: {point['latitude']:.6f}, {point['longitude']:.6f} "
+            f"(mean NDVI {row['mean_ndvi']:.3f}, {row['valid_pct']:.0f}% clear)"
+        )
+    lines.append("Navigation cues only; verify crop conditions on site.")
+    return "\n".join(lines)
+
+
 def generate_scouting_field_card_html(
     result: SatelliteResult,
     notes: dict[str, str] | None = None,

@@ -113,6 +113,7 @@ from reporting import (
     generate_forecast_csv,
     generate_operations_csv,
     generate_quadrant_csv,
+    generate_remaining_stops_text,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
@@ -1969,6 +1970,10 @@ def show_satellite(result: SatelliteResult) -> None:
                             st.caption("Notes stay in this app session and are labeled as your observations in the field card. They are not satellite evidence.")
                         notes = _quadrant_visit_notes(result)
                         visited = _visited_quadrants(result)
+                        remaining_stops = generate_remaining_stops_text(result, visited)
+                        if remaining_stops is not None:
+                            with st.expander("📋 Remaining unvisited stops (copyable)", expanded=False):
+                                st.code(remaining_stops, language="text")
                         field_card = generate_scouting_field_card(result, notes, visited)
                         field_card_html = generate_scouting_field_card_html(result, notes, visited)
                         if field_card is not None:

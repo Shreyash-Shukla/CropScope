@@ -89,7 +89,7 @@ The same field card is available as a self-contained printable HTML file. Open i
 
 The Spatial Scouting panel now accepts a separate visit note for each eligible quadrant. Notes remain in the current app session and appear as user-entered, unverified observations in the downloaded field card and ZIP copy. They are tied to the scene and area, so switching to another observation does not mix notes.
 
-Each eligible quadrant also has a **Visited on site** checkbox and a session progress indicator. The field card and its ZIP copy show the user-marked visit status. The checkboxes record a person's claim of inspection; they do not verify a field visit automatically.
+Each eligible quadrant also has a **Visited on site** checkbox, a session progress indicator, and a copyable list of only the remaining unvisited quadrant stops. The field card and its ZIP copy show the user-marked visit status. The checkboxes record a person's claim of inspection; they do not verify a field visit automatically.
 
 Weather and satellite requests have separate loading and failure states: a failure in one still allows the other result to appear. Open-Meteo and catalog requests have 20-second network timeouts; image reads have 15-second network timeouts and a four-scene, 90-second candidate budget. If no recent suitable scene fully covers the rectangle, the app explains that and leaves the weather result available. Sentinel-2 systematic land coverage is approximately 56°S–84°N, and CropScope warns before analysis when a selected rectangle extends beyond that latitude band. The public catalog and image assets are best-effort services, so retrying may help after an outage.
 

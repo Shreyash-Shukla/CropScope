@@ -25,6 +25,7 @@ from reporting import (
     generate_forecast_csv,
     generate_operations_csv,
     generate_quadrant_csv,
+    generate_remaining_stops_text,
     generate_fieldwork_calendar,
     generate_scouting_checklist,
     generate_scouting_field_card,
@@ -65,6 +66,23 @@ def sample_outcome(weather_ok=True, satellite_ok=True):
 
 
 class ReportingTests(unittest.TestCase):
+    def test_remaining_stops_text_filters_visited_quadrants(self):
+        stats = {
+            "North-West": {"mean_ndvi": 0.45, "low_vigor_pct": 20.0, "valid_pct": 85.0},
+            "North-East": {"mean_ndvi": 0.30, "low_vigor_pct": 50.0, "valid_pct": 70.0},
+            "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 80.0, "valid_pct": 5.0},
+        }
+        result = replace(sample_outcome().satellite.result, quadrant_stats=stats)
+        partial = generate_remaining_stops_text(result, {"North-East"})
+        self.assertIn("1 of 2", partial)
+        self.assertIn("North-West", partial)
+        self.assertNotIn("North-East", partial)
+        self.assertNotIn("South-East", partial)
+        done = generate_remaining_stops_text(result, {"North-East", "North-West"})
+        self.assertIn("All 2 eligible quadrants are marked visited", done)
+        empty = replace(sample_outcome().satellite.result, quadrant_stats={"South-East": stats["South-East"]})
+        self.assertIsNone(generate_remaining_stops_text(empty))
+
     def test_field_cards_list_excluded_low_coverage_quadrants(self):
         stats = {
             "North-West": {"mean_ndvi": 0.45, "low_vigor_pct": 20.0, "valid_pct": 85.0},
