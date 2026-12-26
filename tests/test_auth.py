@@ -16,6 +16,7 @@ from auth import (
     build_parcel_comparison_rows,
     compute_scan_trend_metrics,
     export_scans_csv,
+    summarize_parcel_coverage,
     get_active_field,
     get_current_farmer,
     is_authenticated,
@@ -312,6 +313,24 @@ class TestAuthSession(unittest.TestCase):
         self.assertIn("'=MaliciousPlot", csv_out)
         self.assertIn("Wheat,Vegetative", csv_out)
 
+
+    def test_summarize_parcel_coverage_counts_scanned_and_trend_ready(self):
+        fields = [
+            {"id": "f1", "bbox_south": 29.748, "bbox_west": 77.048, "bbox_north": 29.752, "bbox_east": 77.052},
+            {"id": "f2", "bbox_south": 29.700, "bbox_west": 77.000, "bbox_north": 29.710, "bbox_east": 77.010},
+            {"id": "f3", "bbox_south": 29.600, "bbox_west": 77.000, "bbox_north": 29.610, "bbox_east": 77.010},
+        ]
+        scans = [
+            {"field_id": "f1", "mean_ndvi": 0.42},
+            {"field_id": "f1", "mean_ndvi": 0.55},
+            {"field_id": "f2", "mean_ndvi": None},
+        ]
+        self.assertEqual(summarize_parcel_coverage(fields, scans), {
+            "total_parcels": 3,
+            "scanned_parcels": 2,
+            "unscanned_parcels": 1,
+            "trend_ready_parcels": 1,
+        })
 
 if __name__ == "__main__":
     unittest.main()

@@ -265,6 +265,36 @@ def build_parcel_comparison_rows(
     return rows
 
 
+def summarize_parcel_coverage(
+    fields: List[Dict[str, Any]],
+    scans: List[Dict[str, Any]],
+) -> Dict[str, int]:
+    """Count total, scanned, unscanned, and trend-ready (≥2 NDVI scans) saved parcels."""
+    scanned = 0
+    trend_ready = 0
+    for f in fields:
+        fid = f.get("id")
+        bbox = (
+            float(f.get("bbox_south", 0.0)),
+            float(f.get("bbox_west", 0.0)),
+            float(f.get("bbox_north", 0.0)),
+            float(f.get("bbox_east", 0.0)),
+        )
+        matched = [s for s in scans if s.get("field_id") == fid or _bbox_matches(s, bbox)]
+        if matched:
+            scanned += 1
+        ndvi_count = sum(1 for s in matched if s.get("mean_ndvi") is not None)
+        if ndvi_count >= 2:
+            trend_ready += 1
+    total = len(fields)
+    return {
+        "total_parcels": total,
+        "scanned_parcels": scanned,
+        "unscanned_parcels": total - scanned,
+        "trend_ready_parcels": trend_ready,
+    }
+
+
 def export_scans_csv(
     scans: List[Dict[str, Any]],
     fields_by_id: Optional[Dict[str, Dict[str, Any]]] = None,
