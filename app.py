@@ -1940,6 +1940,7 @@ def show_satellite(result: SatelliteResult) -> None:
                                 "Quadrant": point["quadrant"],
                                 "Latitude": point["latitude"],
                                 "Longitude": point["longitude"],
+                                "From center (m)": point["distance_from_center_m"],
                                 "Mean NDVI": point["mean_ndvi"],
                                 "Sparse / bare (%)": point["low_vigor_pct"],
                                 "Usable pixels (%)": point["valid_pct"],

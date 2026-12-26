@@ -32,7 +32,7 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, source_alignment_warnings
-from location import area_to_geojson, format_dms, generate_area_geojson_str
+from location import area_to_geojson, distance_from_center_km, format_dms, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
 from weather import daylight_label, wind_compass, wind_direction_summary
@@ -74,6 +74,7 @@ def scouting_waypoints(result: SatelliteResult) -> list[dict]:
             "mean_ndvi": round(mean_ndvi, 3),
             "low_vigor_pct": round(low_vigor_pct, 1),
             "valid_pct": round(valid_pct, 1),
+            "distance_from_center_m": round(distance_from_center_km(area, lat, lon) * 1000.0),
         })
     return waypoints
 
@@ -228,7 +229,7 @@ def generate_remaining_stops_text(
         point = points[row["quadrant"]]
         lines.append(
             f"{order}. {row['quadrant']}: {point['latitude']:.6f}, {point['longitude']:.6f} "
-            f"(mean NDVI {row['mean_ndvi']:.3f}, {row['valid_pct']:.0f}% clear)"
+            f"(≈{point['distance_from_center_m']} m from center · mean NDVI {row['mean_ndvi']:.3f}, {row['valid_pct']:.0f}% clear)"
         )
     lines.append("Navigation cues only; verify crop conditions on site.")
     return "\n".join(lines)
