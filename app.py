@@ -83,6 +83,7 @@ from location import (
     SAMPLE_AREA,
     SAMPLE_PRESETS,
     area_from_coordinates,
+    format_dms,
     generate_area_geojson_str,
     get_ip_location,
     import_geojson_rectangle,
@@ -3793,6 +3794,7 @@ else:
             st.code(
                 f"Bounding Box: [West: {area.west:.6f}, South: {area.south:.6f}, East: {area.east:.6f}, North: {area.north:.6f}]\n"
                 f"Center: [{latitude:.6f}, {longitude:.6f}] | Size: {area.formatted_area()}\n"
+                f"Center (DMS): {format_dms(latitude, longitude)}\n"
                 f"Approximate span: {area.width_km:.3f} km E-W x {area.height_km:.3f} km N-S | Perimeter: {area.perimeter_km:.3f} km",
                 language="yaml",
             )

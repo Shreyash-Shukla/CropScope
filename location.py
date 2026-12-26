@@ -229,6 +229,27 @@ def area_to_geojson(area: AnalysisArea, name: str | None = None) -> dict:
     }
 
 
+def _to_dms(value: float, pos_hemi: str, neg_hemi: str) -> str:
+    hemi = pos_hemi if value >= 0 else neg_hemi
+    total_seconds = round(abs(value) * 3600.0, 1)
+    degrees = int(total_seconds // 3600)
+    remaining = total_seconds - degrees * 3600
+    minutes = int(remaining // 60)
+    seconds = round(remaining - minutes * 60, 1)
+    if seconds >= 60.0:
+        seconds = 0.0
+        minutes += 1
+    if minutes >= 60:
+        minutes = 0
+        degrees += 1
+    return f'{degrees}°{minutes:02d}\'{seconds:04.1f}"{hemi}'
+
+
+def format_dms(latitude: float, longitude: float) -> str:
+    """Format a WGS84 decimal coordinate pair in degrees, minutes, and seconds."""
+    return f"{_to_dms(latitude, 'N', 'S')}, {_to_dms(longitude, 'E', 'W')}"
+
+
 def generate_area_geojson_str(area: AnalysisArea, name: str | None = None) -> str:
     """Serialize the GeoJSON feature representation as formatted JSON string."""
     return json.dumps(area_to_geojson(area, name), indent=2)

@@ -12,6 +12,7 @@ from location import (
     SAMPLE_PRESETS,
     area_from_coordinates,
     area_to_geojson,
+    format_dms,
     generate_area_geojson_str,
     get_ip_location,
     import_geojson_rectangle,
@@ -27,6 +28,12 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_format_dms_handles_hemispheres_and_rollover(self):
+        self.assertEqual(format_dms(29.75, 77.05), '29°45\'00.0"N, 77°03\'00.0"E')
+        self.assertEqual(format_dms(-34.45, -1.5), '34°27\'00.0"S, 1°30\'00.0"W')
+        # 1 + 59/60 + 59.9999/3600 rounds cleanly to 2°00'00.0"N
+        self.assertEqual(format_dms(1 + 59 / 60 + 59.9999 / 3600, 0.0), '2°00\'00.0"N, 0°00\'00.0"E')
+
     def test_sentinel2_coverage_note_flags_high_latitudes(self):
         self.assertIsNone(sentinel2_coverage_note(SAMPLE_AREA))
         self.assertIsNone(sentinel2_coverage_note(validate_rectangle(-56.0, 10.0, -55.99, 10.02)))
