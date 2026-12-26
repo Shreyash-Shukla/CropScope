@@ -92,11 +92,18 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Source Alignment Warnings", md)
         self.assertIn("Mixed source provenance", md)
         self.assertIn("20 days before", md)
+        self.assertIn("29°45'00.0\"N", md)
+        self.assertIn("Perimeter:", md)
         data = json.loads(generate_advisory_json(mixed, generated_at=NOW))
         self.assertEqual(len(data["alignment_warnings"]), 2)
         report_html = generate_advisory_html(mixed, generated_at=NOW)
         self.assertIn("Source Alignment Warnings", report_html)
         self.assertIn("Mixed source provenance", report_html)
+        self.assertIn("29°45&#x27;00.0&quot;N", report_html)
+        self.assertIn("Perimeter:", report_html)
+        kml = generate_field_kml(mixed)
+        self.assertIn("perimeter ", kml)
+        self.assertIn("29°45'00.0\"N", kml)
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()

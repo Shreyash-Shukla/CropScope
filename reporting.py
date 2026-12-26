@@ -32,7 +32,7 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, source_alignment_warnings
-from location import area_to_geojson, generate_area_geojson_str
+from location import area_to_geojson, format_dms, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
 from weather import daylight_label, wind_compass, wind_direction_summary
@@ -311,7 +311,10 @@ def generate_field_kml(outcome: AnalysisOutcome) -> str:
     boundary = ET.SubElement(document, tag("Placemark"))
     ET.SubElement(boundary, tag("name")).text = f"{outcome.request.crop} analysis rectangle"
     ET.SubElement(boundary, tag("description")).text = (
-        "Approximate user-selected analysis area; not a surveyed field boundary."
+        f"Approximate user-selected analysis area ({area.formatted_area()}, "
+        f"approx. span {area.width_km:.3f} km E-W x {area.height_km:.3f} km N-S, "
+        f"perimeter {area.perimeter_km:.3f} km, center {format_dms(*area.center)}); "
+        "not a surveyed field boundary."
     )
     polygon = ET.SubElement(boundary, tag("Polygon"))
     ring = ET.SubElement(ET.SubElement(polygon, tag("outerBoundaryIs")), tag("LinearRing"))
@@ -722,7 +725,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         f"- **Analysis Area:** {area.formatted_area()}",
         f"- **Approximate Rectangle Span:** {area.width_km:.3f} km east–west × {area.height_km:.3f} km north–south · Perimeter: {area.perimeter_km:.3f} km (not surveyed)",
         f"- **Bounding Box:** South {area.south:.6f}°, West {area.west:.6f}°, North {area.north:.6f}°, East {area.east:.6f}°",
-        f"- **Center Coordinates:** {lat_center:.5f}°, {lon_center:.5f}°",
+        f"- **Center Coordinates:** {lat_center:.5f}°, {lon_center:.5f}° ({format_dms(lat_center, lon_center)})",
         "",
     ]
     alignment_warnings = source_alignment_warnings(outcome)
@@ -1493,7 +1496,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
     <div>
       <h1 class="title">CropScope — Field Advisory Report</h1>
       <div class="muted">Generated: {esc(timestamp_str)} · Crop: <strong>{esc(req.crop)}</strong> ({esc(req.growth_stage)})</div>
-      <div class="muted">Area: {esc(area.formatted_area())} · Approx. span: {area.width_km:.3f} km E–W × {area.height_km:.3f} km N–S · Center: {lat_c:.5f}°, {lon_c:.5f}°</div>
+      <div class="muted">Area: {esc(area.formatted_area())} · Approx. span: {area.width_km:.3f} km E–W × {area.height_km:.3f} km N–S · Perimeter: {area.perimeter_km:.3f} km · Center: {lat_c:.5f}°, {lon_c:.5f}° ({esc(format_dms(lat_c, lon_c))})</div>
     </div>
     <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
   </div>
