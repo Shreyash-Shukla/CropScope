@@ -47,7 +47,7 @@ from agronomy import (
     wind_drift_outlook,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows
+from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows, suggestion_evidence_summary
 from cache import CacheStore
 import chatbot
 if not hasattr(chatbot, "chat_with_kisan_mitra"):
@@ -2146,6 +2146,8 @@ def show_suggestions(outcome: AnalysisOutcome) -> None:
         st.info("No supported suggestion is available from the current results. Retry the live sources or choose another area.")
         return
     st.caption(outcome.suggestion_source + " · Decision support only; verify conditions on site.")
+    ev_summary = suggestion_evidence_summary(outcome)
+    st.caption(f"{ev_summary['label']} ({ev_summary['suggestion_count']} check(s), {ev_summary['evidence_count']} evidence item(s)).")
     marked_count = sum(
         1 for item in outcome.suggestions
         if st.session_state.get(_checklist_widget_key(outcome, item.candidate.id), False)

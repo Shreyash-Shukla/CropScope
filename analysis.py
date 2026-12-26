@@ -80,6 +80,39 @@ def source_alignment_warnings(outcome: AnalysisOutcome) -> tuple[str, ...]:
     return tuple(warnings)
 
 
+_SATELLITE_EVIDENCE_IDS = frozenset({"ndvi_mean", "valid_pixels", "canopy_uniformity", "scene_age"})
+
+
+def suggestion_evidence_summary(outcome: AnalysisOutcome) -> dict[str, str | int]:
+    """Summarize which source families actually back the displayed suggestions."""
+    evidence_ids = {
+        piece.id
+        for suggestion in outcome.suggestions
+        for piece in suggestion.evidence
+    }
+    if not outcome.suggestions or not evidence_ids:
+        return {
+            "basis": "none",
+            "suggestion_count": len(outcome.suggestions),
+            "evidence_count": 0,
+            "label": "No active evidence",
+        }
+    has_sat = any(item_id in _SATELLITE_EVIDENCE_IDS for item_id in evidence_ids)
+    has_weather = any(item_id not in _SATELLITE_EVIDENCE_IDS for item_id in evidence_ids)
+    if has_sat and has_weather:
+        basis, label = "combined", "Grounded in weather + satellite evidence"
+    elif has_sat:
+        basis, label = "satellite_only", "Grounded in satellite evidence only"
+    else:
+        basis, label = "weather_only", "Grounded in weather evidence only"
+    return {
+        "basis": basis,
+        "suggestion_count": len(outcome.suggestions),
+        "evidence_count": len(evidence_ids),
+        "label": label,
+    }
+
+
 def _fetch_source(area, fetcher, loader, saver, error_type, *, cached_only: bool) -> SourceState:
     if cached_only:
         cached = loader(area)

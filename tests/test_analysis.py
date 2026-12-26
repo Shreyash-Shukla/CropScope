@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from ai import AIError
-from analysis import AnalysisOutcome, SourceState, analyze, source_alignment_warnings, source_status_rows
+from analysis import AnalysisOutcome, SourceState, analyze, source_alignment_warnings, source_status_rows, suggestion_evidence_summary
 from cache import CacheStore
 from location import SAMPLE_AREA, validate_rectangle
 from models import AnalysisRequest, ForecastDay, SatelliteResult, WeatherResult
@@ -135,6 +135,33 @@ class AnalysisTests(unittest.TestCase):
         self.assertTrue(outcome.weather.cached)
         self.assertIsNone(outcome.satellite.result)
         fetch.assert_not_called()
+
+    def test_suggestion_evidence_summary_reports_basis(self):
+        weather_only = analyze(
+            self.request, self.cache, weather_fetcher=lambda area: weather(area),
+            satellite_fetcher=Mock(side_effect=SatelliteError("offline")), ai_ranker=self.no_ai,
+        )
+        self.assertEqual(suggestion_evidence_summary(weather_only)["basis"], "weather_only")
+        self.cache.delete_area(SAMPLE_AREA)
+        sat_only = analyze(
+            self.request, self.cache, weather_fetcher=Mock(side_effect=WeatherError("offline")),
+            satellite_fetcher=lambda area: satellite(area), ai_ranker=self.no_ai,
+        )
+        self.assertEqual(suggestion_evidence_summary(sat_only)["basis"], "satellite_only")
+        self.cache.delete_area(SAMPLE_AREA)
+        empty = AnalysisOutcome(
+            self.request, SourceState(None, False, "err"), SourceState(None, False, "err"), (), None,
+        )
+        self.assertEqual(suggestion_evidence_summary(empty)["basis"], "none")
+        both = analyze(
+            self.request, self.cache, weather_fetcher=lambda area: weather(area),
+            satellite_fetcher=lambda area: SatelliteResult(
+                SAMPLE_AREA, "scene-low", NOW, 5.0, "https://example.test/scene",
+                NOW, b"red", b"nir", b"ndvi", 0.25, 0.25, 80.0, None, 4, 4,
+            ),
+            ai_ranker=self.no_ai,
+        )
+        self.assertEqual(suggestion_evidence_summary(both)["basis"], "combined")
 
     def test_cache_describe_and_delete_preserve_sample_root(self):
         with tempfile.TemporaryDirectory() as sample_dir:
