@@ -606,6 +606,40 @@ def generate_analysis_bundle(
             files["quadrant_scouting.csv"] = quadrant_csv
 
     weather = outcome.weather.result
+    area = outcome.request.area
+    readme_lines = [
+        "CropScope Offline Analysis Bundle",
+        "=================================",
+        f"Generated (UTC): {now.astimezone(timezone.utc).isoformat()}",
+        f"Crop: {outcome.request.crop} | Growth stage: {outcome.request.growth_stage}",
+        f"Bounds: south {area.south:.6f}, west {area.west:.6f}, north {area.north:.6f}, east {area.east:.6f}",
+        "",
+        "Source status:",
+        (
+            f"- Weather: {'saved historical' if outcome.weather.cached else 'live'}; "
+            f"{weather.days[0].day.isoformat()} to {weather.days[-1].day.isoformat()} ({weather.timezone}); "
+            f"fetched {weather.fetched_at_utc.isoformat()}"
+            if isinstance(weather, WeatherResult) else "- Weather: unavailable"
+        ),
+        (
+            f"- Satellite: {'saved' if outcome.satellite.cached else 'live'}; "
+            f"scene {satellite.scene_id}; acquired {satellite.acquired_at_utc.isoformat()}; "
+            f"fetched {satellite.fetched_at_utc.isoformat()}"
+            if isinstance(satellite, SatelliteResult) else "- Satellite: unavailable"
+        ),
+        "",
+        "Included files (verified by SHA-256 in manifest.json):",
+        *[f"- {name}" for name in sorted((*files.keys(), "README.txt"))],
+        "- manifest.json",
+        "",
+        "Important boundaries:",
+        "- Selected rectangles are analysis extents, not surveyed field boundaries.",
+        "- ET0 and FAO-56 ETc are atmospheric estimates, not soil moisture measurements or irrigation prescriptions.",
+        "- NDVI measures greenness only; one image cannot diagnose disease, prove crop type, or estimate yield.",
+        "- Re-verify weather, wind, and field conditions on site before acting.",
+        "",
+    ]
+    files["README.txt"] = "\n".join(readme_lines)
     manifest = {
         "generated_at_utc": now.astimezone(timezone.utc).isoformat(),
         "files": sorted(files),

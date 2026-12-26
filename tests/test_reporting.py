@@ -110,9 +110,13 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(import_bundle_rectangle(full), SAMPLE_AREA)
         with zipfile.ZipFile(io.BytesIO(full)) as archive:
             names = set(archive.namelist())
-            self.assertTrue({"manifest.json", "advisory.md", "advisory.json", "advisory.html",
+            self.assertTrue({"manifest.json", "README.txt", "advisory.md", "advisory.json", "advisory.html",
                              "boundary.geojson", "forecast.csv", "fieldwork.ics",
                              "scouting_checklist.md", "satellite_ndvi.png"} <= names)
+            readme = archive.read("README.txt").decode("utf-8")
+            self.assertIn("CropScope Offline Analysis Bundle", readme)
+            self.assertIn("scene-karnal-123", readme)
+            self.assertIn("manifest.json", readme)
             self.assertEqual(archive.read("satellite_ndvi.png"), b"ndvi")
             manifest = json.loads(archive.read("manifest.json"))
             self.assertEqual(set(manifest["files"]), names - {"manifest.json"})
