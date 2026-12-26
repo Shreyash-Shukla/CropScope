@@ -146,10 +146,21 @@ def build_candidates(
                 "Inspect the lower-greenness quadrant on site to check whether soil, drainage, or borders explain the unevenness.",
                 ("canopy_uniformity",), 45,
             ))
+        verify_evidence = ("ndvi_mean", "valid_pixels")
+        verify_priority = 90
+        if weather is not None and weather.area == request.area and weather.days:
+            scene_gap_days = (weather.days[0].day - satellite.acquired_at_utc.date()).days
+            if scene_gap_days > 14:
+                evidence.append(Evidence(
+                    "scene_age",
+                    f"Scene {satellite.scene_id} was acquired {scene_gap_days} days before the forecast window ({satellite.acquired_at_utc.date()}).",
+                ))
+                verify_evidence = ("ndvi_mean", "valid_pixels", "scene_age")
+                verify_priority = 50
         candidates.append(Candidate(
             "verify_imagery", "Compare imagery with the field",
             "Check whether the dated image reflects current field conditions before acting on it.",
-            ("ndvi_mean", "valid_pixels"), 90,
+            verify_evidence, verify_priority,
         ))
     return tuple(evidence), tuple(sorted(candidates, key=lambda item: item.priority))
 

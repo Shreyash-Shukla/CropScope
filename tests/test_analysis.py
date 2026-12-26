@@ -136,6 +136,19 @@ class AnalysisTests(unittest.TestCase):
         self.assertIsNone(outcome.satellite.result)
         fetch.assert_not_called()
 
+    def test_aged_satellite_scene_adds_scene_age_evidence(self):
+        from recommendations import build_candidates
+        older_sat = SatelliteResult(
+            SAMPLE_AREA, "scene-aged", NOW - timedelta(days=20), 5.0,
+            "https://example.test/scene", NOW, b"red", b"nir", b"ndvi",
+            0.42, 0.40, 80.0, None, 4, 4,
+        )
+        evidence, candidates = build_candidates(self.request, weather(), older_sat)
+        self.assertIn("scene_age", {item.id for item in evidence})
+        verify = next(c for c in candidates if c.id == "verify_imagery")
+        self.assertIn("scene_age", verify.evidence_ids)
+        self.assertEqual(verify.priority, 50)
+
     def test_humid_warm_forecast_proposes_scouting_check(self):
         from recommendations import build_candidates
         days = tuple(
