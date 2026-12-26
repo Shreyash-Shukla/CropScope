@@ -120,7 +120,7 @@ from reporting import (
 )
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
-from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass
+from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass, wind_direction_summary
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1230,6 +1230,16 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 f"Spray-rule threshold ({wind_unit})": [to_wind(15.0)] * len(result.days),
             }), x="Date", y=[f"Daily peak ({wind_unit})", f"Spray-rule threshold ({wind_unit})"], y_label=wind_unit, height=220)
             st.caption(f"The 15 km/h line is CropScope's screening threshold, not a verified safe spray hour. Daily peak wind may occur at any time; {wind_outlook[3]} date(s) lack wind data. Check local conditions and product labels.")
+
+    wind_dirs = wind_direction_summary(result)
+    if wind_dirs is not None:
+        with st.expander("🧭 Dominant wind directions", expanded=False):
+            st.metric("Most frequent direction", f"{wind_dirs[0]}", delta=f"{wind_dirs[1]} / {len(result.days)} days", delta_color="off")
+            st.bar_chart(pd.DataFrame({
+                "Direction": list(wind_dirs[2].keys()),
+                "Days": list(wind_dirs[2].values()),
+            }), x="Direction", y="Days", y_label="Days", height=200)
+            st.caption(f"Counts daily dominant wind directions across available forecast dates ({wind_dirs[3]} date(s) missing). Wind direction can shift within a day; confirm drift direction on site before spraying.")
 
     hum_outlook = humidity_outlook(result)
     if hum_outlook is not None:

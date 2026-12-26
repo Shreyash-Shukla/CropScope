@@ -42,6 +42,23 @@ def wind_compass(degrees: float) -> str:
     return labels[int(((degrees % 360.0) + 22.5) // 45.0) % 8]
 
 
+def wind_direction_summary(weather: WeatherResult) -> tuple[str, int, dict[str, int], int] | None:
+    """Count daily dominant compass directions across available forecast dates."""
+    counts: dict[str, int] = {}
+    missing = 0
+    for day in weather.days:
+        if day.wind_direction_deg is None:
+            missing += 1
+            continue
+        label = wind_compass(day.wind_direction_deg)
+        counts[label] = counts.get(label, 0) + 1
+    if not counts:
+        return None
+    ordered = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+    top_label, top_count = next(iter(ordered.items()))
+    return top_label, top_count, ordered, missing
+
+
 def daylight_label(seconds: float) -> str:
     """Format an astronomical daylight duration to the nearest minute."""
     minutes = round(seconds / 60.0)

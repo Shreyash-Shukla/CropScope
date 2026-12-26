@@ -59,7 +59,7 @@ The weather panel also identifies the longest consecutive stretch with less than
 
 A two-day comparison lets the user select distinct local forecast dates and view rain, high and low temperature, reference ET₀, peak wind, and maximum rain chance side by side, with second-minus-first changes. Missing optional values are omitted, and the unit toggle applies to the comparison.
 
-When daily peak wind is available, an expandable chart compares each date with CropScope's 15 km/h spraying screening rule and counts dates at or above it. The reports include the same dated summary. A daily peak is not a verified unsafe or safe hour; check on-site wind and product labels.
+When daily peak wind is available, an expandable chart compares each date with CropScope's 15 km/h spraying screening rule and counts dates at or above it. The reports include the same dated summary. When dominant wind direction is available, an expandable breakdown counts how many dates share each compass point. Daily peaks and dominant directions are not verified hourly spray conditions; check on-site wind and product labels.
 
 When daily mean relative humidity is available, an expandable chart plots each date against CropScope's 80% humid microclimate screening line and counts dates reaching it. A daily mean does not measure leaf wetness or diagnose disease; inspect the canopy on site.
 

@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, parse_weather, wind_compass
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, parse_weather, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -37,6 +37,20 @@ def forecast_payload():
 
 
 class WeatherTests(unittest.TestCase):
+    def test_wind_direction_summary_counts_compass_points_and_missing(self):
+        from models import ForecastDay, WeatherResult
+        from datetime import date, timedelta
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 20, 2, wind_direction_deg=355.0),
+            ForecastDay(start + timedelta(days=1), 0, 20, 2, wind_direction_deg=5.0),
+            ForecastDay(start + timedelta(days=2), 0, 20, 2, wind_direction_deg=180.0),
+            ForecastDay(start + timedelta(days=3), 0, 20, 2, wind_direction_deg=None),
+        )
+        weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
+        self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
+        self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
     def test_daylight_outlook_handles_change_and_polar_days(self):
         from models import ForecastDay, WeatherResult
         from datetime import date, timedelta
