@@ -120,7 +120,7 @@ from reporting import (
 )
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, rank_scouting_quadrants, summarize_scouting_hotspot
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
-from weather import daylight_label, forecast_freshness, wind_compass
+from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1473,6 +1473,14 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         if any(day.daylight_seconds is not None for day in result.days):
             st.divider()
             st.markdown("**Daylight planning**")
+            dl_outlook = daylight_outlook(result)
+            if dl_outlook is not None:
+                dl1, dl2, dl3 = st.columns(3)
+                dl1.metric("Shortest day", daylight_label(dl_outlook[1]), delta=dl_outlook[0].strftime("%a %d %b"), delta_color="off")
+                dl2.metric("Longest day", daylight_label(dl_outlook[3]), delta=dl_outlook[2].strftime("%a %d %b"), delta_color="off")
+                dl3.metric("First → last change", f"{dl_outlook[4]:+.1f} min")
+                if dl_outlook[5]:
+                    st.caption(f"{dl_outlook[5]} date(s) show polar night or continuous daylight.")
             solar_rows = []
             for day in result.days:
                 polar = day.daylight_seconds is not None and (day.daylight_seconds <= 0 or day.daylight_seconds >= 86400)

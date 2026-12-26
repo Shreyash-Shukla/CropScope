@@ -49,6 +49,18 @@ def daylight_label(seconds: float) -> str:
     return f"{hours} h {remaining:02d} min"
 
 
+def daylight_outlook(weather: WeatherResult) -> tuple[date, float, date, float, float, int] | None:
+    """Summarize shortest/longest daylight and first-to-last change in minutes."""
+    available = [(day.day, day.daylight_seconds) for day in weather.days if day.daylight_seconds is not None]
+    if not available:
+        return None
+    shortest_day, shortest_sec = min(available, key=lambda item: item[1])
+    longest_day, longest_sec = max(available, key=lambda item: item[1])
+    change_minutes = round((available[-1][1] - available[0][1]) / 60.0, 1) if len(available) >= 2 else 0.0
+    polar_days = sum(1 for _, sec in available if sec <= 0 or sec >= 86400)
+    return shortest_day, shortest_sec, longest_day, longest_sec, change_minutes, polar_days
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

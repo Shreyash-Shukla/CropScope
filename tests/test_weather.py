@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, fetch_weather, forecast_freshness, parse_weather, wind_compass
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, parse_weather, wind_compass
 
 
 def forecast_payload():
@@ -37,6 +37,22 @@ def forecast_payload():
 
 
 class WeatherTests(unittest.TestCase):
+    def test_daylight_outlook_handles_change_and_polar_days(self):
+        from models import ForecastDay, WeatherResult
+        from datetime import date, timedelta
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 10, 1, daylight_seconds=36000.0),
+            ForecastDay(start + timedelta(days=1), 0, 10, 1, daylight_seconds=None),
+            ForecastDay(start + timedelta(days=2), 0, 10, 1, daylight_seconds=35400.0),
+            ForecastDay(start + timedelta(days=3), 0, 10, 1, daylight_seconds=0.0),
+        )
+        weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
+        outlook = daylight_outlook(weather)
+        self.assertEqual(outlook, (start + timedelta(days=3), 0.0, start, 36000.0, -600.0, 1))
+        missing = WeatherResult(self.area, days[1:2], "UTC", self.now, "https://example.test")
+        self.assertIsNone(daylight_outlook(missing))
+
     def test_forecast_freshness_checks_date_window_and_fetch_age(self):
         result = parse_weather(forecast_payload(), validate_rectangle(48.100, 2.100, 48.104, 2.105), "https://example.test", datetime(2026, 10, 29, 8, tzinfo=timezone.utc))
         current = forecast_freshness(result, datetime(2026, 11, 1, 12, tzinfo=timezone.utc))

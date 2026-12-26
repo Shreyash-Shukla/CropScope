@@ -47,7 +47,7 @@ The export section also provides a KML field map with the selected rectangle and
 
 The field checks panel accepts optional scouting notes (up to 1,000 characters) and shows session progress across follow-up checkboxes. They stay in the current app session and appear under clearly labeled user-entered sections in the downloadable checklist and ZIP bundle.
 
-The operations planner lists a dated candidate matrix for machinery, spraying, and scouting, with forecast reasons. Its CSV and ZIP copy retain the source time zone, fetch time, saved-result status, and a planning-only label. Candidate days are all-day cues; verify actual conditions and field access before work.
+The operations planner lists a dated candidate matrix for machinery, spraying, and scouting, with forecast reasons, plus a weekly daylight summary (shortest day, longest day, and first-to-last minute change). Its CSV and ZIP copy retain the source time zone, fetch time, saved-result status, and a planning-only label. Candidate days are all-day cues; verify actual conditions and field access before work.
 
 It also highlights **all-clear candidate days** where all three screening rules pass on the same date, calling out if any such date lacks wind data so it is not treated as verified calm conditions.
 
