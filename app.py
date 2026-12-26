@@ -92,6 +92,7 @@ from location import (
     parse_coordinate_string,
     rectangle_from_geojson,
     search_locations,
+    sentinel2_coverage_note,
     validate_rectangle,
 )
 from models import AnalysisArea, AnalysisRequest, SatelliteResult, WeatherResult
@@ -3729,6 +3730,9 @@ else:
         f"(centre {latitude:.5f}°, {longitude:.5f}°)."
     )
     st.caption(f"Approximate rectangle span: {area.width_km:.2f} km east–west × {area.height_km:.2f} km north–south. This is an analysis extent, not a surveyed boundary.")
+    coverage_note = sentinel2_coverage_note(area)
+    if coverage_note:
+        st.warning(coverage_note)
     with st.expander("COORDINATES / Bounding Box & GIS Geometry", expanded=False):
         c1, c2 = st.columns([2, 1])
         with c1:

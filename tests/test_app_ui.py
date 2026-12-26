@@ -458,6 +458,15 @@ class AppUITests(unittest.TestCase):
         self.assertTrue(any("Compare demand across growth stages" in m.value for m in at.markdown))
         self.assertTrue(any("All-clear candidate days" in s.value for s in at.success))
 
+    def test_outside_sentinel2_latitude_warns_before_analysis(self):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        at.radio[0].set_value("Enter coordinates").run()
+        at.radio(key="coord_entry_type").set_value("Four-Corner Boundary (N/S/W/E)").run()
+        at.text_input(key="coord_boundary_paste_input").input("84.02, 84.01, 10.0, 10.05").run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any("56°S–84°N" in w.value for w in at.warning))
+
 
 if __name__ == "__main__":
     unittest.main()

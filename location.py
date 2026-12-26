@@ -18,6 +18,19 @@ from models import AnalysisArea
 MIN_AREA_KM2 = 0.01
 MAX_AREA_KM2 = 9.0
 MAX_SIDE_KM = 5.0
+SENTINEL2_MIN_LAT = -56.0
+SENTINEL2_MAX_LAT = 84.0
+
+
+def sentinel2_coverage_note(area: AnalysisArea) -> str | None:
+    """Warn when a rectangle extends outside Sentinel-2 systematic land coverage."""
+    if area.south < SENTINEL2_MIN_LAT or area.north > SENTINEL2_MAX_LAT:
+        return (
+            "This rectangle lies outside or crosses Sentinel-2's approximate "
+            "systematic land coverage (56°S–84°N). Weather forecasts may still load, "
+            "but recent satellite imagery may be unavailable."
+        )
+    return None
 
 SAMPLE_PRESETS = {
     "Karnal, Haryana, India": AnalysisArea(south=29.748, west=77.048, north=29.752, east=77.052),

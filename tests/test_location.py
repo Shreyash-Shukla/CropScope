@@ -21,11 +21,18 @@ from location import (
     parse_coordinate_string,
     rectangle_from_geojson,
     search_locations,
+    sentinel2_coverage_note,
     validate_rectangle,
 )
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_sentinel2_coverage_note_flags_high_latitudes(self):
+        self.assertIsNone(sentinel2_coverage_note(SAMPLE_AREA))
+        self.assertIsNone(sentinel2_coverage_note(validate_rectangle(-56.0, 10.0, -55.99, 10.02)))
+        self.assertIsNotNone(sentinel2_coverage_note(validate_rectangle(-56.02, 10.0, -55.99, 10.02)))
+        self.assertIsNotNone(sentinel2_coverage_note(validate_rectangle(83.99, 10.0, 84.01, 10.05)))
+
     def test_drawn_rectangle_keeps_its_own_geometry(self):
         drawing = {
             "type": "Feature",
