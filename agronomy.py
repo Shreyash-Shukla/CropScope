@@ -194,6 +194,19 @@ def wind_drift_outlook(weather: WeatherResult) -> tuple[date, float, int, int] |
     )
 
 
+def humidity_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | None:
+    """Summarize daily mean relative humidity against the 80% humid-watch rule."""
+    available = [day for day in weather.days if day.humidity_mean_pct is not None]
+    if not available:
+        return None
+    highest = max(available, key=lambda day: day.humidity_mean_pct)
+    return (
+        highest.day, highest.humidity_mean_pct,
+        sum(day.humidity_mean_pct >= 80.0 for day in available),
+        len(weather.days) - len(available),
+    )
+
+
 def longest_low_rain_run(weather: WeatherResult) -> tuple[date, date, int] | None:
     """Find the longest forecast run with less than 1 mm rain per day."""
     best = None

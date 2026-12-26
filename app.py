@@ -38,6 +38,7 @@ from agronomy import (
     longest_crop_deficit_run,
     largest_daily_crop_gap,
     rain_chance_outlook,
+    humidity_outlook,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -1224,6 +1225,19 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 f"Spray-rule threshold ({wind_unit})": [to_wind(15.0)] * len(result.days),
             }), x="Date", y=[f"Daily peak ({wind_unit})", f"Spray-rule threshold ({wind_unit})"], y_label=wind_unit, height=220)
             st.caption(f"The 15 km/h line is CropScope's screening threshold, not a verified safe spray hour. Daily peak wind may occur at any time; {wind_outlook[3]} date(s) lack wind data. Check local conditions and product labels.")
+
+    hum_outlook = humidity_outlook(result)
+    if hum_outlook is not None:
+        with st.expander("💧 Relative humidity across the week", expanded=False):
+            hum_peak, hum_days = st.columns(2)
+            hum_peak.metric("Highest mean humidity", f"{hum_outlook[1]:.0f}%", delta=hum_outlook[0].strftime("%a %d %b"), delta_color="off")
+            hum_days.metric("Dates at or above 80%", f"{hum_outlook[2]} / {len(result.days)}")
+            st.line_chart(pd.DataFrame({
+                "Date": [day.day.isoformat() for day in result.days],
+                "Daily mean (%)": [day.humidity_mean_pct for day in result.days],
+                "Humid-watch threshold (%)": [80.0] * len(result.days),
+            }), x="Date", y=["Daily mean (%)", "Humid-watch threshold (%)"], y_label="%", height=220)
+            st.caption(f"The 80% line matches CropScope's humid microclimate screening cue, not a leaf-wetness measurement or disease diagnosis. {hum_outlook[3]} date(s) lack humidity data. Inspect the canopy on site.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)
