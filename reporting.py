@@ -18,6 +18,7 @@ from agronomy import (
     compute_crop_water_plan,
     crop_stage_water_comparison,
     cumulative_gdd_base10,
+    daily_water_rates,
     diurnal_temp_range_outlook,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -28,6 +29,8 @@ from agronomy import (
     longest_crop_deficit_run,
     largest_daily_crop_gap,
     rain_chance_outlook,
+    rain_coverage_pct,
+    weekly_temp_summary,
     wind_drift_outlook,
     summarize_canopy_health,
 )
@@ -1058,6 +1061,8 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         swing_outlook = diurnal_temp_range_outlook(weather_res)
         wind_dirs = wind_direction_summary(weather_res)
         all_clear = all_clear_operation_days(weather_res)
+        water_rates = daily_water_rates(weather_res)
+        temp_envelope = weekly_temp_summary(weather_res)
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
@@ -1074,6 +1079,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "total_etc_mm": crop_plan.total_etc_mm,
                 "crop_net_balance_mm": crop_plan.crop_net_balance_mm,
                 "estimated_deficit_mm": crop_plan.estimated_deficit_mm,
+                "rain_coverage_pct": rain_coverage_pct(crop_plan),
                 "deficit_m3": crop_plan.deficit_m3,
                 "deficit_liters_per_acre": crop_plan.deficit_liters_per_acre,
                 "status_label": crop_plan.status_label,
@@ -1103,6 +1109,20 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "max_wind_kmh": summary.max_wind_kmh,
             "avg_humidity_pct": summary.avg_humidity_pct,
             "total_gdd_base10": summary.total_gdd_base10,
+            "daily_rates": {
+                "avg_rain_mm_day": water_rates[0],
+                "avg_et0_mm_day": water_rates[1],
+                "wet_days_at_least_1mm": water_rates[2],
+                "peak_rain_date": water_rates[3].isoformat(),
+                "peak_rain_mm": water_rates[4],
+            } if water_rates is not None else None,
+            "temperature_summary": {
+                "mean_max_c": temp_envelope["mean_max_c"],
+                "mean_min_c": temp_envelope["mean_min_c"],
+                "overall_spread_c": temp_envelope["overall_spread_c"],
+                "peak_max_date": temp_envelope["peak_max_day"].isoformat(),
+                "coldest_min_date": temp_envelope["coldest_min_day"].isoformat() if temp_envelope["coldest_min_day"] else None,
+            } if temp_envelope is not None else None,
             "rain_chance_outlook": {
                 "highest_date": chance[0].isoformat(),
                 "highest_daily_max_pct": chance[1],

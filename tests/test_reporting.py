@@ -363,6 +363,9 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(data["weather"]["diurnal_temp_range_outlook"]["widest_swing_c"], 16.0)
         self.assertEqual(data["weather"]["wind_direction_summary"]["most_frequent"], "E")
         self.assertEqual(len(data["weather"]["operational_windows"]["all_clear_days"]), 7)
+        self.assertEqual(data["weather"]["crop_water_plan"]["rain_coverage_pct"], 0.0)
+        self.assertEqual(data["weather"]["daily_rates"]["avg_et0_mm_day"], 3.0)
+        self.assertEqual(data["weather"]["temperature_summary"]["overall_spread_c"], 16.0)
 
     def test_json_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
