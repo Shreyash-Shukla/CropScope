@@ -45,7 +45,7 @@ When forecast minimum temperatures are available for all seven days, the weather
 
 The export section also provides a KML field map with the selected rectangle and any available quadrant-center scouting markers. The offline ZIP includes the same map. Its boundary is approximate, and the markers are navigation cues rather than verified stress locations.
 
-The field checks panel accepts optional scouting notes (up to 1,000 characters). They stay in the current app session and appear under a clearly labeled user-entered section in the downloadable checklist and ZIP bundle.
+The field checks panel accepts optional scouting notes (up to 1,000 characters) and shows session progress across follow-up checkboxes. They stay in the current app session and appear under clearly labeled user-entered sections in the downloadable checklist and ZIP bundle.
 
 The operations planner lists a dated candidate matrix for machinery, spraying, and scouting, with forecast reasons. Its CSV and ZIP copy retain the source time zone, fetch time, saved-result status, and a planning-only label. Candidate days are all-day cues; verify actual conditions and field access before work.
 

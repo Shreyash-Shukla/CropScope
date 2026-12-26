@@ -131,6 +131,7 @@ class ReportingTests(unittest.TestCase):
     def test_scouting_checklist_marks_only_supported_suggestions(self):
         outcome = sample_outcome()
         checklist = generate_scouting_checklist(outcome, {"check_drainage", "invented"}, generated_at=NOW)
+        self.assertIn("Follow-up progress (user-marked): 1 of 1", checklist)
         self.assertIn("- [x] Check drainage", checklist)
         self.assertIn("Evidence: Seven-day forecast rain", checklist)
         self.assertIn("scene-karnal-123", checklist)

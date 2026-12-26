@@ -30,6 +30,7 @@ class AppUITests(unittest.TestCase):
         self.assertGreater(len(checks), 0)
         checks[0].check().run()
         self.assertTrue(at.checkbox(key=checks[0].key).value)
+        self.assertTrue(any("follow-ups marked in this session" in str(getattr(p, "text", "")) for p in at.progress))
         notes = [field for field in at.text_area if field.label == "Field scouting notes (optional)"]
         self.assertEqual(len(notes), 1)
         notes[0].input("Check north gate").run()

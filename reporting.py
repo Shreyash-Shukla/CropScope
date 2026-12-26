@@ -516,6 +516,7 @@ def generate_scouting_checklist(
     if not outcome.suggestions:
         return None
     marked = marked_ids or set()
+    completed_count = sum(1 for item in outcome.suggestions if item.candidate.id in marked)
     now = generated_at or datetime.now(timezone.utc)
     area = outcome.request.area
     lines = [
@@ -533,7 +534,12 @@ def generate_scouting_checklist(
     if isinstance(satellite, SatelliteResult):
         label = "saved observation" if outcome.satellite.cached else "live observation"
         lines.append(f"Satellite: {label}; scene {satellite.scene_id}; acquired {satellite.acquired_at_utc.isoformat()}")
-    lines.extend(("", "Use these as prompts for field checks. A marked box records your selection, not a verified diagnosis.", ""))
+    lines.extend((
+        "",
+        f"Follow-up progress (user-marked): {completed_count} of {len(outcome.suggestions)}",
+        "Use these as prompts for field checks. A marked box records your selection, not a verified diagnosis.",
+        "",
+    ))
     for item in outcome.suggestions:
         state = "x" if item.candidate.id in marked else " "
         lines.extend((
