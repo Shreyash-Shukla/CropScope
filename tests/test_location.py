@@ -13,6 +13,8 @@ from location import (
     area_from_coordinates,
     area_shape_note,
     area_to_geojson,
+    distance_from_center_km,
+    distance_km,
     format_dms,
     generate_area_geojson_str,
     get_ip_location,
@@ -29,6 +31,15 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_distance_km_and_validation(self):
+        self.assertEqual(distance_km(29.75, 77.05, 29.75, 77.05), 0.0)
+        self.assertAlmostEqual(distance_km(0.0, 0.0, 1.0, 0.0), 111.195, delta=0.05)
+        self.assertGreater(distance_from_center_km(SAMPLE_AREA, SAMPLE_AREA.north, SAMPLE_AREA.east), 0.25)
+        with self.assertRaises(LocationError):
+            distance_km(float("nan"), 0.0, 0.0, 0.0)
+        with self.assertRaises(LocationError):
+            distance_km(95.0, 0.0, 0.0, 0.0)
+
     def test_area_shape_note_flags_elongated_rectangles(self):
         self.assertIsNone(area_shape_note(SAMPLE_AREA))
         strip = validate_rectangle(29.748, 77.048, 29.749, 77.058)

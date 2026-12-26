@@ -262,6 +262,26 @@ def format_dms(latitude: float, longitude: float) -> str:
     return f"{_to_dms(latitude, 'N', 'S')}, {_to_dms(longitude, 'E', 'W')}"
 
 
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle Haversine distance in kilometers between two WGS84 points."""
+    coords = (lat1, lon1, lat2, lon2)
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in coords):
+        raise LocationError("Distance calculation requires four finite numeric coordinates.")
+    if not (-90 <= lat1 <= 90 and -90 <= lat2 <= 90 and -180 <= lon1 <= 180 and -180 <= lon2 <= 180):
+        raise LocationError("Coordinates must be within valid latitude/longitude bounds.")
+    earth_radius_km = 6371.0088
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lon2 - lon1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    return 2.0 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
+
+
+def distance_from_center_km(area: AnalysisArea, latitude: float, longitude: float) -> float:
+    """Return great-circle distance in kilometers from the rectangle center to a point."""
+    return distance_km(area.center[0], area.center[1], latitude, longitude)
+
+
 def generate_area_geojson_str(area: AnalysisArea, name: str | None = None) -> str:
     """Serialize the GeoJSON feature representation as formatted JSON string."""
     return json.dumps(area_to_geojson(area, name), indent=2)
