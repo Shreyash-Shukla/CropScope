@@ -290,6 +290,29 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Weather data unavailable: Weather API timeout", md_s)
         self.assertIn("Mean NDVI", md_s)
 
+    def test_json_report_includes_extended_weather_outlooks(self):
+        base = sample_outcome()
+        days = tuple(
+            ForecastDay(
+                date(2026, 11, 1) + timedelta(days=i), 0.0, 30.0, 3.0,
+                min_temp_c=14.0, wind_speed_max_kmh=10.0,
+                humidity_mean_pct=82.0 if i == 0 else 65.0,
+                wind_direction_deg=90.0 if i < 4 else 180.0,
+            )
+            for i in range(7)
+        )
+        rich_weather = replace(base.weather.result, days=days)
+        outcome = AnalysisOutcome(
+            base.request, SourceState(rich_weather, False, None),
+            base.satellite, base.suggestions, base.suggestion_source,
+        )
+        data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
+        self.assertIn("approx_perimeter_km", data["area"])
+        self.assertEqual(data["weather"]["humidity_outlook"]["dates_at_or_above_80_pct"], 1)
+        self.assertEqual(data["weather"]["diurnal_temp_range_outlook"]["widest_swing_c"], 16.0)
+        self.assertEqual(data["weather"]["wind_direction_summary"]["most_frequent"], "E")
+        self.assertEqual(len(data["weather"]["operational_windows"]["all_clear_days"]), 7)
+
     def test_json_report(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
         raw_json = generate_advisory_json(outcome, generated_at=NOW)

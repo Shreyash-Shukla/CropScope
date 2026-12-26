@@ -13,14 +13,17 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from agronomy import (
+    all_clear_operation_days,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
     crop_stage_water_comparison,
     cumulative_gdd_base10,
+    diurnal_temp_range_outlook,
     evaluate_operational_windows,
     evaluate_operation_day,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    humidity_outlook,
     longest_low_rain_run,
     longest_crop_deficit_run,
     largest_daily_crop_gap,
@@ -32,7 +35,7 @@ from analysis import AnalysisOutcome
 from location import area_to_geojson, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
-from weather import daylight_label, wind_compass
+from weather import daylight_label, wind_compass, wind_direction_summary
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -979,6 +982,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "area_acres": round(area.area_acres, 3),
             "approx_width_km": round(area.width_km, 3),
             "approx_height_km": round(area.height_km, 3),
+            "approx_perimeter_km": round(area.perimeter_km, 3),
         },
         "weather": None,
         "satellite": None,
@@ -1003,6 +1007,10 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         daily_gap = largest_daily_crop_gap(crop_plan)
         chance = rain_chance_outlook(weather_res)
         wind_outlook = wind_drift_outlook(weather_res)
+        hum_outlook = humidity_outlook(weather_res)
+        swing_outlook = diurnal_temp_range_outlook(weather_res)
+        wind_dirs = wind_direction_summary(weather_res)
+        all_clear = all_clear_operation_days(weather_res)
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
@@ -1059,6 +1067,25 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_at_or_above_15_kmh": wind_outlook[2],
                 "dates_missing_wind": wind_outlook[3],
             } if wind_outlook is not None else None,
+            "humidity_outlook": {
+                "highest_date": hum_outlook[0].isoformat(),
+                "highest_daily_mean_pct": hum_outlook[1],
+                "dates_at_or_above_80_pct": hum_outlook[2],
+                "dates_missing_humidity": hum_outlook[3],
+            } if hum_outlook is not None else None,
+            "diurnal_temp_range_outlook": {
+                "widest_date": swing_outlook[0].isoformat(),
+                "widest_swing_c": swing_outlook[1],
+                "mean_swing_c": swing_outlook[2],
+                "dates_at_or_above_15_c": swing_outlook[3],
+                "dates_missing_min_temp": swing_outlook[4],
+            } if swing_outlook is not None else None,
+            "wind_direction_summary": {
+                "most_frequent": wind_dirs[0],
+                "most_frequent_days": wind_dirs[1],
+                "counts_by_compass": wind_dirs[2],
+                "dates_missing_direction": wind_dirs[3],
+            } if wind_dirs is not None else None,
             "low_rain_stretch": {
                 "start_date": low_rain[0].isoformat(),
                 "end_date": low_rain[1].isoformat(),
@@ -1069,6 +1096,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "spraying_days": [d.isoformat() for d in windows.spraying_favorable_days],
                 "machinery_days": [d.isoformat() for d in windows.machinery_accessible_days],
                 "scouting_days": [d.isoformat() for d in windows.scouting_recommended_days],
+                "all_clear_days": [d.isoformat() for d in all_clear],
             },
             "alerts": [
                 {
