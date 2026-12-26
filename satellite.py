@@ -288,6 +288,17 @@ def _savi(red: np.ma.MaskedArray, nir: np.ma.MaskedArray,
     return np.ma.array(values, mask=~valid)
 
 
+def active_vegetation_pct(canopy_zones: dict[str, float] | None) -> float | None:
+    """Return combined percentage of Dense + Moderate canopy cover (NDVI > 0.35)."""
+    if not isinstance(canopy_zones, dict) or len(canopy_zones) < 2:
+        return None
+    values = list(canopy_zones.values())
+    dense, moderate = values[0], values[1]
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (dense, moderate)):
+        return None
+    return round(min(100.0, max(0.0, float(dense) + float(moderate))), 1)
+
+
 def compute_canopy_zones(ndvi: np.ma.MaskedArray) -> dict[str, float]:
     """Calculate the percentage of valid pixels within agronomic vegetation tiers."""
     valid_pixels = ndvi.compressed()

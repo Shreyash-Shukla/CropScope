@@ -22,6 +22,7 @@ from satellite import (
     _read_true_color,
     _savi,
     _true_color_png,
+    active_vegetation_pct,
     compute_canopy_zones,
     compute_spatial_scouting_metrics,
     fetch_satellite,
@@ -35,6 +36,13 @@ from satellite import (
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_active_vegetation_pct_sums_dense_and_moderate(self):
+        self.assertEqual(active_vegetation_pct({"Dense": 30.2, "Moderate": 40.3, "Sparse": 29.5}), 70.5)
+        self.assertEqual(active_vegetation_pct({"Dense": 60.0, "Moderate": 50.0}), 100.0)
+        self.assertIsNone(active_vegetation_pct(None))
+        self.assertIsNone(active_vegetation_pct({"Dense": 20.0}))
+        self.assertIsNone(active_vegetation_pct({"Dense": True, "Moderate": 20.0}))
+
     def test_sun_elevation_note_classifies_illumination_bands(self):
         self.assertIn("Low sun angle", sun_elevation_note(18.5))
         self.assertIn("Moderate sun angle", sun_elevation_note(30.0))
