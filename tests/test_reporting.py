@@ -478,6 +478,24 @@ class ReportingTests(unittest.TestCase):
         unsafe_scene = replace(sat, scene_id="=HYPERLINK('bad')")
         self.assertTrue(list(csv.DictReader(io.StringIO(generate_quadrant_csv(unsafe_scene))))[0]["scene_id"].startswith("'="))
 
+    def test_whatsapp_brief_labels_saved_historical_sources(self):
+        base = sample_outcome()
+        saved = AnalysisOutcome(
+            base.request,
+            SourceState(base.weather.result, True, "Offline"),
+            SourceState(base.satellite.result, True, "Offline"),
+            base.suggestions,
+            base.suggestion_source,
+        )
+        en = generate_whatsapp_brief(saved, lang="en", generated_at=NOW)
+        self.assertIn("Historical (saved weather, saved satellite)", en)
+        hi = generate_whatsapp_brief(saved, lang="hi", generated_at=NOW)
+        self.assertIn("ऐतिहासिक", hi)
+        pa = generate_whatsapp_brief(saved, lang="pa", generated_at=NOW)
+        self.assertIn("ਪੁਰਾਣਾ", pa)
+        live = generate_whatsapp_brief(base, lang="en", generated_at=NOW)
+        self.assertNotIn("Historical (", live)
+
     def test_whatsapp_brief_and_share_url(self):
         outcome = sample_outcome(weather_ok=True, satellite_ok=True)
         brief_en = generate_whatsapp_brief(outcome, lang="en", generated_at=NOW)

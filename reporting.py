@@ -1089,11 +1089,18 @@ def generate_whatsapp_brief(
     sat_res = outcome.satellite.result if isinstance(outcome.satellite.result, SatelliteResult) else None
 
     if lang == "hi":
+        saved_tags = []
+        if weather_res and outcome.weather.cached:
+            saved_tags.append("मौसम सहेजा गया")
+        if sat_res and outcome.satellite.cached:
+            saved_tags.append("सैटेलाइट सहेजा गया")
         lines = [
             f"🌾 *CropScope खेत सारांश* ({now_utc.strftime('%d %b %Y')})",
             f"🌱 *फसल:* {req.crop} ({req.growth_stage})",
             f"📍 *क्षेत्रफल:* {area.area_ha:.2f} हेक्टेयर ({area.area_acres:.2f} एकड़) · {lat:.4f}°, {lon:.4f}°",
         ]
+        if saved_tags:
+            lines.append(f"🕒 *डेटा स्थिति:* ऐतिहासिक ({', '.join(saved_tags)}) — ताज़ा पूर्वानुमान नहीं")
         if weather_res:
             summary = compute_agro_climatic_summary(weather_res)
             windows = evaluate_operational_windows(weather_res)
@@ -1114,11 +1121,18 @@ def generate_whatsapp_brief(
         return "\n".join(lines)
 
     if lang == "pa":
+        saved_tags = []
+        if weather_res and outcome.weather.cached:
+            saved_tags.append("ਮੌਸਮ ਸੁਰੱਖਿਅਤ")
+        if sat_res and outcome.satellite.cached:
+            saved_tags.append("ਸੈਟੇਲਾਈਟ ਸੁਰੱਖਿਅਤ")
         lines = [
             f"🌾 *CropScope ਖੇਤ ਰਿਪੋਰਟ* ({now_utc.strftime('%d %b %Y')})",
             f"🌱 *ਫ਼ਸਲ:* {req.crop} ({req.growth_stage})",
             f"📍 *ਰਕਬਾ:* {area.area_ha:.2f} ha ({area.area_acres:.2f} ac) · {lat:.4f}°, {lon:.4f}°",
         ]
+        if saved_tags:
+            lines.append(f"🕒 *ਡੇਟਾ ਸਥਿਤੀ:* ਪੁਰਾਣਾ ({', '.join(saved_tags)}) — ਤਾਜ਼ਾ ਪੂਰਵ-ਅਨੁਮਾਨ ਨਹੀਂ")
         if weather_res:
             summary = compute_agro_climatic_summary(weather_res)
             windows = evaluate_operational_windows(weather_res)
@@ -1132,11 +1146,18 @@ def generate_whatsapp_brief(
         lines.append("⚠️ _ਸਪਰੇਅ ਜਾਂ ਸਿੰਚਾਈ ਤੋਂ ਪਹਿਲਾਂ ਖੇਤ ਦੀ ਖ਼ੁਦ ਜਾਂਚ ਜ਼ਰੂਰ ਕਰੋ।_")
         return "\n".join(lines)
 
+    saved_tags = []
+    if weather_res and outcome.weather.cached:
+        saved_tags.append("saved weather")
+    if sat_res and outcome.satellite.cached:
+        saved_tags.append("saved satellite")
     lines = [
         f"🌾 *CropScope Field Brief* ({now_utc.strftime('%d %b %Y')})",
         f"🌱 *Crop:* {req.crop} ({req.growth_stage})",
         f"📍 *Area:* {area.area_ha:.2f} ha ({area.area_acres:.2f} ac) · {lat:.4f}°, {lon:.4f}°",
     ]
+    if saved_tags:
+        lines.append(f"🕒 *Source status:* Historical ({', '.join(saved_tags)}) — not a current live observation")
     if weather_res:
         summary = compute_agro_climatic_summary(weather_res)
         windows = evaluate_operational_windows(weather_res)
