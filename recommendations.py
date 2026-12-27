@@ -28,6 +28,17 @@ class Suggestion:
     evidence: tuple[Evidence, ...]
 
 
+def priority_label(priority: int) -> str:
+    """Map numeric candidate priority (lower = more urgent) to a plain-language label."""
+    if priority <= 15:
+        return "Urgent"
+    if priority <= 30:
+        return "High"
+    if priority <= 50:
+        return "Medium"
+    return "Routine"
+
+
 def build_candidates(
     request: AnalysisRequest,
     weather: WeatherResult | None,

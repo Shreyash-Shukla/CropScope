@@ -218,6 +218,14 @@ class AnalysisTests(unittest.TestCase):
         self.assertIn("humid_watch", {item.id for item in evidence})
         self.assertIn("scout_humid_canopy", {item.id for item in candidates})
 
+    def test_priority_label_bands(self):
+        from recommendations import priority_label
+        self.assertEqual(priority_label(10), "Urgent")
+        self.assertEqual(priority_label(15), "Urgent")
+        self.assertEqual(priority_label(25), "High")
+        self.assertEqual(priority_label(45), "Medium")
+        self.assertEqual(priority_label(80), "Routine")
+
     def test_weather_cache_roundtrip_preserves_microclimate_and_triggers_wind_frost_checks(self):
         days = tuple(
             ForecastDay(
