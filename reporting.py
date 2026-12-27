@@ -902,6 +902,14 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             if temp_env["overall_spread_c"] is not None:
                 t_parts.append(f"weekly span {temp_env['overall_spread_c']:.1f} °C")
             lines.append(f"- **Weekly temperature envelope:** {' · '.join(t_parts)}.")
+        thermal_risks = thermal_risk_summary(weather_res)
+        lines.append(
+            f"- **Thermal risk day counts:** {thermal_risks['heat_warning_days']} heat (≥35 °C) · "
+            f"{thermal_risks['extreme_heat_days']} extreme heat (≥38 °C) · "
+            f"{thermal_risks['cold_advisory_days']} cold (≤5 °C) · "
+            f"{thermal_risks['frost_hazard_days']} frost (≤2 °C) · "
+            f"{thermal_risks['missing_min_temp_days']} missing min temp."
+        )
         wind_dirs = wind_direction_summary(weather_res)
         if wind_dirs is not None:
             lines.append(f"- **Most frequent dominant wind direction:** {wind_dirs[0]} ({wind_dirs[1]} of {len(weather_res.days)} days; {wind_dirs[3]} missing).")
@@ -977,6 +985,15 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 sunset = day.sunset_local[11:16] if day.sunset_local else "—"
                 daylight = daylight_label(day.daylight_seconds) if day.daylight_seconds is not None else "—"
                 lines.append(f"| {day.day} | {sunrise} | {sunset} | {daylight} |")
+            mean_dl = mean_daylight_seconds(weather_res)
+            sr_range = sunrise_sunset_range(weather_res)
+            dl_notes = []
+            if mean_dl is not None:
+                dl_notes.append(f"Mean daylight: {daylight_label(mean_dl)}")
+            if sr_range is not None:
+                dl_notes.append(f"Sunrise: {sr_range[0]}–{sr_range[1]} · Sunset: {sr_range[2]}–{sr_range[3]} (local)")
+            if dl_notes:
+                lines.extend(("", " · ".join(dl_notes) + "."))
             lines.extend(("", "Daylight is astronomical availability, not a verified safe fieldwork window.", ""))
     elif outcome.weather.error:
         lines.extend([

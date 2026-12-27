@@ -215,15 +215,18 @@ class ReportingTests(unittest.TestCase):
             )
             for i, d in enumerate(outcome.weather.result.days)
         )
-        rich_data = json.loads(generate_advisory_json(
-            replace(outcome, weather=SourceState(replace(outcome.weather.result, days=rich_days), False, None)),
-            generated_at=NOW,
-        ))
+        rich_outcome = replace(outcome, weather=SourceState(replace(outcome.weather.result, days=rich_days), False, None))
+        rich_data = json.loads(generate_advisory_json(rich_outcome, generated_at=NOW))
         self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["heat_warning_days"], 1)
         self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["cold_advisory_days"], 1)
         self.assertEqual(rich_data["weather"]["daylight_summary"]["mean_label"], "10 h 40 min")
         self.assertEqual(rich_data["weather"]["daylight_summary"]["sunrise_earliest"], "06:40")
         self.assertEqual(rich_data["weather"]["daylight_summary"]["sunset_latest"], "17:26")
+        rich_md = generate_advisory_markdown(rich_outcome, generated_at=NOW)
+        self.assertIn("Thermal risk day counts:", rich_md)
+        self.assertIn("1 heat (≥35 °C)", rich_md)
+        self.assertIn("Mean daylight: 10 h 40 min", rich_md)
+        self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_md)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):
