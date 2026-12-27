@@ -34,6 +34,7 @@ from agronomy import (
     largest_daily_crop_gap,
     rain_chance_outlook,
     rain_coverage_pct,
+    rain_days_summary,
     thermal_risk_summary,
     water_balance_extremes,
     weekly_temp_summary,
@@ -992,6 +993,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             lines.append(f"- **Longest forecast low-rain stretch:** {low_rain[2]} day(s), {low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({weather_res.timezone}; each day <1 mm forecast rain, not guaranteed dry hours).")
         else:
             lines.append("- **Longest forecast low-rain stretch:** No dates below 1 mm of forecast rain.")
+        rain_days = rain_days_summary(weather_res)
+        if rain_days is not None:
+            lines.append(f"- **Wet vs dry forecast dates (≥1 mm):** {rain_days['wet_days']} wet · {rain_days['dry_days']} dry ({rain_days['wet_share_pct']:.1f}% wet).")
         alerts = generate_weather_alerts(weather_res)
         lines.append(
             f"- **Field Operations Windows:** {len(windows.spraying_favorable_days)} spraying days, "
@@ -1417,6 +1421,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "days": low_rain[2],
                 "daily_rain_below_mm": 1.0,
             } if low_rain is not None else None,
+            "rain_days_summary": rain_days_summary(weather_res),
             "operational_windows": {
                 "spraying_days": [d.isoformat() for d in windows.spraying_favorable_days],
                 "machinery_days": [d.isoformat() for d in windows.machinery_accessible_days],

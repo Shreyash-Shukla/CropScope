@@ -214,6 +214,7 @@ class ReportingTests(unittest.TestCase):
         outcome = sample_outcome()
         md = generate_advisory_markdown(outcome, generated_at=NOW)
         self.assertIn("Longest forecast low-rain stretch", md)
+        self.assertIn("Wet vs dry forecast dates (≥1 mm):", md)
         self.assertIn("2026-11-01 to 2026-11-01", md)
         self.assertIn("Forecast rain share of estimated ETc:", md)
         self.assertIn("Daily crop ETc range:", md)
@@ -226,6 +227,8 @@ class ReportingTests(unittest.TestCase):
             "start_date": "2026-11-01", "end_date": "2026-11-01",
             "days": 1, "daily_rain_below_mm": 1.0,
         })
+        self.assertEqual(data["weather"]["rain_days_summary"]["wet_days"], 6)
+        self.assertEqual(data["weather"]["rain_days_summary"]["dry_days"], 1)
         self.assertEqual(data["weather"]["thermal_risk_summary"], {
             "heat_warning_days": 0,
             "extreme_heat_days": 0,
