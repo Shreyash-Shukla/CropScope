@@ -103,6 +103,32 @@ class CacheStore:
                 continue
         return removed
 
+    def summary(self) -> dict[str, int]:
+        """Count local cached weather/satellite entries and bytes without touching sample data."""
+        weather_files = 0
+        satellite_files = 0
+        total_bytes = 0
+        if self.root.is_dir():
+            for path in self.root.iterdir():
+                if not path.is_file() or path.suffix != ".json":
+                    continue
+                if path.name.startswith("weather_"):
+                    weather_files += 1
+                elif path.name.startswith("satellite_"):
+                    satellite_files += 1
+                else:
+                    continue
+                try:
+                    total_bytes += path.stat().st_size
+                except OSError:
+                    continue
+        return {
+            "weather_files": weather_files,
+            "satellite_files": satellite_files,
+            "total_files": weather_files + satellite_files,
+            "total_bytes": total_bytes,
+        }
+
     def save_weather(self, result: WeatherResult) -> None:
         self._write("weather", result.area, {
             "version": VERSION, "area": _area_dict(result.area),

@@ -175,7 +175,11 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(meta["satellite"]["origin"], "local")
             self.assertEqual(meta["satellite"]["scene_id"], "scene-1")
             # Deletes only local satellite file, leaves sample weather intact
+            self.assertEqual(layered.summary()["satellite_files"], 1)
+            self.assertEqual(layered.summary()["weather_files"], 0)
+            self.assertGreater(layered.summary()["total_bytes"], 0)
             self.assertEqual(layered.delete_area(SAMPLE_AREA), 1)
+            self.assertEqual(layered.summary()["total_files"], 0)
             meta_after = layered.describe_area(SAMPLE_AREA)
             self.assertIsNotNone(meta_after["weather"])
             self.assertIsNone(meta_after["satellite"])
