@@ -775,6 +775,7 @@ def generate_analysis_bundle(
     weather = outcome.weather.result
     area = outcome.request.area
     alignment_warnings = list(source_alignment_warnings(outcome))
+    ev_summary = suggestion_evidence_summary(outcome)
     readme_lines = [
         "CropScope Offline Analysis Bundle",
         "=================================",
@@ -795,6 +796,7 @@ def generate_analysis_bundle(
             f"fetched {satellite.fetched_at_utc.isoformat()}"
             if isinstance(satellite, SatelliteResult) else "- Satellite: unavailable"
         ),
+        f"- Suggestions: {ev_summary['suggestion_count']} ({ev_summary['label']})",
     ]
     if alignment_warnings:
         readme_lines.extend(["", "Alignment warnings:"])
@@ -828,6 +830,8 @@ def generate_analysis_bundle(
             "center_dms": format_dms(*area.center),
         },
         "alignment_warnings": alignment_warnings,
+        "suggestion_evidence": ev_summary,
+        "thermal_risk_summary": thermal_risk_summary(weather) if isinstance(weather, WeatherResult) else None,
         "files": sorted(files),
         "sha256": {
             name: hashlib.sha256(data if isinstance(data, bytes) else data.encode("utf-8")).hexdigest()
