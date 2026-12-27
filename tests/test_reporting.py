@@ -133,6 +133,8 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Mixed source provenance", report_html)
         self.assertIn("Rain Share of ETc", report_html)
         self.assertIn("All-Clear Days", report_html)
+        self.assertIn("Daily average rain / ET₀:", report_html)
+        self.assertIn("Net P − ET₀ extremes:", report_html)
         self.assertIn("29°45&#x27;00.0&quot;N", report_html)
         self.assertIn("Perimeter:", report_html)
         kml = generate_field_kml(mixed)

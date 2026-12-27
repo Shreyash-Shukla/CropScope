@@ -1518,8 +1518,22 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         if wind_outlook is not None:
             weather_html += (
                 f"<p><strong>Daily peak wind vs 15 km/h spray rule:</strong> {wind_outlook[2]} dates "
-                f"at or above threshold; highest {wind_outlook[1]:.1f} km/h on {wind_outlook[0].isoformat()}; "
+                f"at or above threshold; highest {wind_outlook[1]:.1f} km/h ({esc(wind_beaufort_label(wind_outlook[1]))}) "
+                f"on {wind_outlook[0].isoformat()}; "
                 f"{wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.</p>"
+            )
+        water_rates = daily_water_rates(weather_res)
+        if water_rates is not None:
+            weather_html += (
+                f"<p><strong>Daily average rain / ET₀:</strong> {water_rates[0]:.2f} mm/day rain · "
+                f"{water_rates[1]:.2f} mm/day ET₀ ({esc(evaporative_demand_tier(water_rates[1]))} demand) · "
+                f"{water_rates[2]} date(s) with ≥1 mm rain.</p>"
+            )
+        extremes = water_balance_extremes(weather_res)
+        if extremes is not None:
+            weather_html += (
+                f"<p><strong>Net P − ET₀ extremes:</strong> driest {extremes[0].isoformat()} "
+                f"({extremes[1]:+.1f} mm) · wettest {extremes[2].isoformat()} ({extremes[3]:+.1f} mm).</p>"
             )
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:
