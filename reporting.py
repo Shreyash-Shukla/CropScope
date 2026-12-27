@@ -37,7 +37,18 @@ from agronomy import (
 from analysis import AnalysisOutcome, source_alignment_warnings
 from location import area_to_geojson, distance_from_center_km, format_dms, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
-from satellite import compare_quadrant_ndvi, excluded_scouting_quadrants, rank_scouting_quadrants, summarize_scouting_hotspot
+from satellite import (
+    active_vegetation_pct,
+    compare_quadrant_ndvi,
+    dominant_canopy_zone,
+    excluded_scouting_quadrants,
+    ndvi_skew_note,
+    pixel_grid_summary,
+    quadrant_spread_summary,
+    rank_scouting_quadrants,
+    summarize_scouting_hotspot,
+    sun_elevation_note,
+)
 from weather import daylight_label, wind_compass, wind_direction_summary
 
 
@@ -1197,6 +1208,10 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         }
 
     if isinstance(sat_res, SatelliteResult):
+        skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
+        dom_zone = dominant_canopy_zone(getattr(sat_res, "canopy_zones", None))
+        spread = quadrant_spread_summary(getattr(sat_res, "quadrant_stats", None))
+        grid = pixel_grid_summary(sat_res)
         data["satellite"] = {
             "cached": outcome.satellite.cached,
             "scene_id": sat_res.scene_id,
@@ -1205,13 +1220,30 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "usable_pixel_percent": sat_res.valid_pixel_percent,
             "mean_ndvi": sat_res.mean_ndvi,
             "median_ndvi": sat_res.median_ndvi,
+            "ndvi_skew": {"delta": skew[0], "summary": skew[1]} if skew is not None else None,
             "mean_savi": getattr(sat_res, "mean_savi", None),
             "ndvi_std": getattr(sat_res, "ndvi_std", None),
             "uniformity_score_pct": getattr(sat_res, "uniformity_score_pct", None),
             "quadrant_stats": getattr(sat_res, "quadrant_stats", None),
             "scouting_order": rank_scouting_quadrants(getattr(sat_res, "quadrant_stats", None)),
             "quadrant_comparison": compare_quadrant_ndvi(getattr(sat_res, "quadrant_stats", None), sat_res.mean_ndvi),
+            "quadrant_spread": {
+                "lowest": spread[0], "highest": spread[1], "spread_ndvi": spread[2],
+            } if spread is not None else None,
+            "excluded_quadrants": excluded_scouting_quadrants(getattr(sat_res, "quadrant_stats", None)),
             "canopy_zones": getattr(sat_res, "canopy_zones", None),
+            "active_vegetation_pct": active_vegetation_pct(getattr(sat_res, "canopy_zones", None)),
+            "dominant_canopy_zone": {"tier": dom_zone[0], "pct": dom_zone[1]} if dom_zone is not None else None,
+            "pixel_grid": {
+                "width": sat_res.width,
+                "height": sat_res.height,
+                "total_pixels": grid.total_pixels,
+                "usable_pixels_approx": grid.usable_pixels_approx,
+                "masked_pixels_approx": grid.masked_pixels_approx,
+                "pixel_width_m": grid.pixel_width_m,
+                "pixel_height_m": grid.pixel_height_m,
+            } if grid is not None else None,
+            "sun_elevation_note": sun_elevation_note(getattr(sat_res, "sun_elevation", None)),
             "quality_message": sat_res.quality_message,
             "has_true_color_image": getattr(sat_res, "true_color_png", None) is not None,
             "platform": getattr(sat_res, "platform", None),

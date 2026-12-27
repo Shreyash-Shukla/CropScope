@@ -338,6 +338,32 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Weather data unavailable: Weather API timeout", md_s)
         self.assertIn("Mean NDVI", md_s)
 
+    def test_json_report_includes_extended_satellite_diagnostics(self):
+        base = sample_outcome()
+        rich_sat = replace(
+            base.satellite.result,
+            mean_ndvi=0.40, median_ndvi=0.48,
+            sun_elevation=22.0,
+            canopy_zones={"Dense": 20.0, "Moderate": 45.0, "Sparse": 25.0, "Bare": 10.0, "Water": 0.0},
+            quadrant_stats={
+                "North-West": {"mean_ndvi": 0.50, "low_vigor_pct": 10.0, "valid_pct": 90.0},
+                "North-East": {"mean_ndvi": 0.32, "low_vigor_pct": 40.0, "valid_pct": 80.0},
+                "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 80.0, "valid_pct": 5.0},
+            },
+        )
+        outcome = AnalysisOutcome(
+            base.request, base.weather, SourceState(rich_sat, False, None),
+            base.suggestions, base.suggestion_source,
+        )
+        sat = json.loads(generate_advisory_json(outcome, generated_at=NOW))["satellite"]
+        self.assertEqual(sat["ndvi_skew"]["delta"], -0.08)
+        self.assertEqual(sat["active_vegetation_pct"], 65.0)
+        self.assertEqual(sat["dominant_canopy_zone"], {"tier": "Moderate", "pct": 45.0})
+        self.assertEqual(sat["quadrant_spread"], {"lowest": "North-East", "highest": "North-West", "spread_ndvi": 0.18})
+        self.assertEqual(sat["excluded_quadrants"], [{"quadrant": "South-East", "valid_pct": 5.0}])
+        self.assertEqual(sat["pixel_grid"]["total_pixels"], 10000)
+        self.assertIn("Low sun angle", sat["sun_elevation_note"])
+
     def test_json_report_includes_extended_weather_outlooks(self):
         base = sample_outcome()
         days = tuple(
