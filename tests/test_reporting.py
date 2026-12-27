@@ -81,6 +81,8 @@ class ReportingTests(unittest.TestCase):
         self.assertNotIn("South-East", partial)
         pts = scouting_waypoints(result)
         self.assertTrue(all(point["distance_from_center_m"] > 0 for point in pts))
+        qrows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(result))))
+        self.assertTrue(all(int(r["distance_from_center_m"]) > 0 for r in qrows))
         done = generate_remaining_stops_text(result, {"North-East", "North-West"})
         self.assertIn("All 2 eligible quadrants are marked visited", done)
         empty = replace(sample_outcome().satellite.result, quadrant_stats={"South-East": stats["South-East"]})
