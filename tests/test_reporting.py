@@ -164,6 +164,8 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Perimeter:", md)
         data = json.loads(generate_advisory_json(mixed, generated_at=NOW))
         self.assertEqual(len(data["alignment_warnings"]), 2)
+        self.assertEqual(data["suggestion_evidence"]["basis"], "weather_only")
+        self.assertEqual(data["suggestion_evidence"]["suggestion_count"], 1)
         report_html = generate_advisory_html(mixed, generated_at=NOW)
         self.assertIn("Source Alignment Warnings", report_html)
         self.assertIn("Mixed source provenance", report_html)

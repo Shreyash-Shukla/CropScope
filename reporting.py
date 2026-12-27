@@ -40,7 +40,7 @@ from agronomy import (
     wind_speed_summary,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome, source_alignment_warnings
+from analysis import AnalysisOutcome, source_alignment_warnings, suggestion_evidence_summary
 from location import area_to_geojson, bearing_deg, compass_bearing, distance_from_center_km, format_dms, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import (
@@ -1219,6 +1219,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             for s in outcome.suggestions
         ],
         "suggestion_source": outcome.suggestion_source,
+        "suggestion_evidence": suggestion_evidence_summary(outcome),
     }
 
     if isinstance(weather_res, WeatherResult):
