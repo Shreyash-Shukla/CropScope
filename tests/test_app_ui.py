@@ -390,6 +390,7 @@ class AppUITests(unittest.TestCase):
             metric_labels = {m.label for m in at.metric}
             self.assertIn("Recorded Scans", metric_labels)
             self.assertIn("Latest NDVI", metric_labels)
+            self.assertTrue(any("1 of 2 saved parcel(s) scanned" in c.value for c in at.caption))
 
     def test_whatsapp_brief_and_html_export_render_in_app(self):
         from datetime import date, datetime, timedelta, timezone

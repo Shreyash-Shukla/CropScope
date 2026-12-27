@@ -396,6 +396,12 @@ def _render_trend_and_csv_widgets(
 
     if len(fields) >= 2:
         st.markdown("**Saved Parcel Health Comparison**")
+        cov = summarize_parcel_coverage(fields, scans)
+        st.caption(
+            f"Coverage: {cov['scanned_parcels']} of {cov['total_parcels']} saved parcel(s) scanned · "
+            f"{cov['unscanned_parcels']} unscanned · "
+            f"{cov['trend_ready_parcels']} with NDVI trend (≥2 scans)."
+        )
         comp_rows = build_parcel_comparison_rows(fields, scans)
         st.dataframe(pd.DataFrame(comp_rows), hide_index=True, width="stretch")
 
