@@ -328,6 +328,8 @@ class ReportingTests(unittest.TestCase):
             self.assertEqual(manifest["schema_version"], "1.0")
             self.assertEqual(manifest["crop"], "wheat")
             self.assertEqual(manifest["growth_stage"], "Vegetative")
+            self.assertEqual(manifest["headline"]["weather_status"], "live")
+            self.assertEqual(manifest["headline"]["satellite_status"], "live")
             self.assertEqual(manifest["suggestion_evidence"]["basis"], "weather_only")
             self.assertEqual(manifest["thermal_risk_summary"]["missing_min_temp_days"], 7)
             self.assertIn("Suggestions: 1 (Grounded in weather evidence only)", readme)

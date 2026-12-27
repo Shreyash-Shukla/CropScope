@@ -43,7 +43,7 @@ from agronomy import (
     wind_speed_summary,
     summarize_canopy_health,
 )
-from analysis import AnalysisOutcome, source_alignment_warnings, suggestion_evidence_summary
+from analysis import AnalysisOutcome, outcome_headline, source_alignment_warnings, suggestion_evidence_summary
 from location import (
     area_shape_note,
     area_to_geojson,
@@ -844,6 +844,7 @@ def generate_analysis_bundle(
             "center_dms": format_dms(*area.center),
         },
         "alignment_warnings": alignment_warnings,
+        "headline": outcome_headline(outcome),
         "suggestion_evidence": ev_summary,
         "thermal_risk_summary": thermal_risk_summary(weather) if isinstance(weather, WeatherResult) else None,
         "files": sorted(files),
