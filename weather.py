@@ -155,6 +155,18 @@ def forecast_date_span(weather: WeatherResult) -> dict[str, str | int] | None:
     }
 
 
+def temperature_extremes(weather: WeatherResult) -> tuple[date, float, date | None, float | None] | None:
+    """Return hottest max date/temp and coldest available min date/temp."""
+    if not weather.days:
+        return None
+    hottest = max(weather.days, key=lambda day: day.max_temp_c)
+    with_min = [day for day in weather.days if day.min_temp_c is not None]
+    if with_min:
+        coldest = min(with_min, key=lambda day: day.min_temp_c)
+        return hottest.day, hottest.max_temp_c, coldest.day, coldest.min_temp_c
+    return hottest.day, hottest.max_temp_c, None, None
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

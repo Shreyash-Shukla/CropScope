@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, temperature_extremes, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -57,6 +57,25 @@ class WeatherTests(unittest.TestCase):
         weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
         self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
         self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
+    def test_temperature_extremes_handles_missing_minima(self):
+        from models import ForecastDay, WeatherResult
+        from datetime import date, timedelta
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 29.0, 3, min_temp_c=14.0),
+            ForecastDay(start + timedelta(days=1), 0, 35.5, 4, min_temp_c=11.0),
+            ForecastDay(start + timedelta(days=2), 0, 30.0, 3, min_temp_c=None),
+        )
+        self.assertEqual(
+            temperature_extremes(WeatherResult(self.area, days, "UTC", self.now, "https://example.test")),
+            (start + timedelta(days=1), 35.5, start + timedelta(days=1), 11.0),
+        )
+        self.assertEqual(
+            temperature_extremes(WeatherResult(self.area, days[2:], "UTC", self.now, "https://example.test")),
+            (start + timedelta(days=2), 30.0, None, None),
+        )
+        self.assertIsNone(temperature_extremes(WeatherResult(self.area, (), "UTC", self.now, "https://example.test")))
 
     def test_forecast_date_span_returns_bounds_and_timezone(self):
         from models import WeatherResult
