@@ -369,6 +369,13 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(sat["excluded_quadrants"], [{"quadrant": "South-East", "valid_pct": 5.0}])
         self.assertEqual(sat["pixel_grid"]["total_pixels"], 10000)
         self.assertIn("Low sun angle", sat["sun_elevation_note"])
+        md = generate_advisory_markdown(outcome, generated_at=NOW)
+        self.assertIn("Mean − Median NDVI Skew:** -0.080", md)
+        self.assertIn("Active Canopy Cover (Dense + Moderate):** 65.0%", md)
+        self.assertIn("Dominant Canopy Tier:** Moderate (45.0%)", md)
+        self.assertIn("Pixel Grid Footprint:** 10,000 pixels", md)
+        self.assertIn("Eligible Quadrant Spread:** 0.180 NDVI", md)
+        self.assertIn("Excluded from ranking (<10% usable pixels):** South-East (5.0% usable)", md)
 
     def test_json_report_includes_extended_weather_outlooks(self):
         base = sample_outcome()

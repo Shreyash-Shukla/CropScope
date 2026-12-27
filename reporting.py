@@ -948,6 +948,12 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         ])
         if sun_elevation is not None and sun_azimuth is not None:
             lines.append(f"- **Solar Angles:** Elevation {sun_elevation:.1f}° · Azimuth {sun_azimuth:.1f}°")
+        sun_note = sun_elevation_note(sun_elevation)
+        if sun_note:
+            lines.append(f"- **Solar Illumination Note:** {sun_note}")
+        grid = pixel_grid_summary(sat_res)
+        if grid is not None:
+            lines.append(f"- **Pixel Grid Footprint:** {grid.total_pixels:,} pixels (≈{grid.usable_pixels_approx:,} usable, ≈{grid.masked_pixels_approx:,} masked · approx. {grid.pixel_width_m:.1f} m × {grid.pixel_height_m:.1f} m/px)")
         if mgrs_tile:
             lines.append(f"- **MGRS Tile:** {mgrs_tile}")
         if true_color_png is not None:
@@ -959,6 +965,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 f"- **Mean NDVI:** {sat_res.mean_ndvi:.3f}",
                 f"- **Median NDVI:** {sat_res.median_ndvi:.3f}",
             ])
+            skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
+            if skew is not None:
+                lines.append(f"- **Mean − Median NDVI Skew:** {skew[0]:+.3f} — {skew[1]}")
             if mean_savi is not None:
                 lines.append(f"- **Mean SAVI (Soil-Adjusted):** {mean_savi:.3f}")
             uniformity = getattr(sat_res, "uniformity_score_pct", None)
@@ -966,6 +975,12 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             if uniformity is not None:
                 lines.append(f"- **Field Canopy Uniformity:** {uniformity:.1f}%")
             if canopy_zones:
+                active_pct = active_vegetation_pct(canopy_zones)
+                if active_pct is not None:
+                    lines.append(f"- **Active Canopy Cover (Dense + Moderate):** {active_pct:.1f}%")
+                dom_zone = dominant_canopy_zone(canopy_zones)
+                if dom_zone is not None:
+                    lines.append(f"- **Dominant Canopy Tier:** {dom_zone[0]} ({dom_zone[1]:.1f}%)")
                 lines.append("- **Canopy Distribution Zones:**")
                 for zone_name, pct in canopy_zones.items():
                     lines.append(f"  - {zone_name}: {pct:.1f}%")
@@ -977,6 +992,16 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
                 if hotspot:
                     lines.append(f"- **Spatial Scouting Cue:** {hotspot}")
                 ranking = compare_quadrant_ndvi(quadrant_stats, sat_res.mean_ndvi)
+                spread = quadrant_spread_summary(quadrant_stats)
+                if spread is not None:
+                    lines.append(f"- **Eligible Quadrant Spread:** {spread[2]:.3f} NDVI (lowest {spread[0]} vs highest {spread[1]})")
+                excluded = excluded_scouting_quadrants(quadrant_stats)
+                if excluded:
+                    labels = ", ".join(
+                        f"{item['quadrant']} ({item['valid_pct']:.1f}% usable)" if item["valid_pct"] is not None else f"{item['quadrant']} (coverage unavailable)"
+                        for item in excluded
+                    )
+                    lines.append(f"- **Excluded from ranking (<10% usable pixels):** {labels}")
                 if ranking:
                     lines.append("- **Suggested scouting order (at least 10% usable pixels per quadrant):**")
                     for row in ranking:
