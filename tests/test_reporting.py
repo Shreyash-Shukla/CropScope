@@ -189,6 +189,9 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("High NDVI variability", generate_advisory_markdown(var_outcome, generated_at=NOW))
         self.assertIn("High NDVI variability", json.loads(generate_advisory_json(var_outcome, generated_at=NOW))["satellite"]["ndvi_variability_note"])
         self.assertIn("High NDVI variability", generate_advisory_html(var_outcome, generated_at=NOW))
+        var_txt = generate_plain_text_summary(var_outcome, generated_at=NOW)
+        self.assertIn("Mean-minus-median skew:", var_txt)
+        self.assertIn("High NDVI variability (std=0.180)", var_txt)
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()

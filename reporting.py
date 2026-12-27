@@ -1619,6 +1619,12 @@ def generate_plain_text_summary(
                 f"Satellite ({s_status}, scene {sat_res.scene_id}, acquired {sat_res.acquired_at_utc.date()}):",
                 f"  Mean NDVI: {sat_res.mean_ndvi:.3f} | Median NDVI: {sat_res.median_ndvi:.3f} | Usable pixels: {sat_res.valid_pixel_percent:.1f}%",
             ])
+            skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
+            if skew is not None:
+                lines.append(f"  Mean-minus-median skew: {skew[0]:+.3f} - {skew[1]}")
+            var_note = ndvi_variability_note(getattr(sat_res, "ndvi_std", None))
+            if var_note:
+                lines.append(f"  Variability: {var_note.replace('σ=', 'std=')}")
         else:
             lines.extend(["", f"Satellite ({s_status}, scene {sat_res.scene_id}): insufficient clear pixels ({sat_res.valid_pixel_percent:.1f}%)."])
     else:
