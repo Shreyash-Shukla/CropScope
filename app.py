@@ -136,7 +136,7 @@ from reporting import (
 )
 from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, ndvi_variability_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
 from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
-from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1340,6 +1340,23 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             f2.metric("Dates ≤ 5 °C (41 °F)", f"{frost_outlook[2]} / {len(result.days)}")
             f3.metric("Dates ≤ 2 °C (35.6 °F)", f"{frost_outlook[3]} / {len(result.days)}")
             st.caption(f"Gridded 2 m lows can differ from ground-level canopy temperature ({frost_outlook[4]} date(s) lack minimum temperature data). Confirm local frost risk on site.")
+
+    opt_cov = optional_data_coverage(result)
+    if opt_cov["total_days"] > 0:
+        missing_labels = [
+            f"{label} ({opt_cov[key]}/{opt_cov['total_days']})"
+            for key, label in (
+                ("min_temp_days", "min temp"),
+                ("wind_speed_days", "wind speed"),
+                ("wind_direction_days", "wind dir"),
+                ("rain_probability_days", "rain prob"),
+                ("humidity_days", "humidity"),
+                ("daylight_days", "daylight"),
+            )
+            if opt_cov[key] < opt_cov["total_days"]
+        ]
+        if missing_labels:
+            st.caption(f"Optional forecast field coverage: {', '.join(missing_labels)} day(s) available.")
 
     with st.expander("☀️ Forecast low-rain stretch", expanded=False):
         low_rain = longest_low_rain_run(result)
