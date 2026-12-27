@@ -35,6 +35,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    operation_windows_summary,
     spray_window_summary,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -1515,6 +1516,14 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         if spray_sum is not None:
             wind_note = f" · {spray_sum[3]} missing wind" if spray_sum[3] else ""
             st.progress(spray_sum[2] / 100.0, text=f"Spray-candidate share: {spray_sum[2]:.0f}% ({spray_sum[0]} / {spray_sum[1]} days){wind_note}")
+        win_sum = operation_windows_summary(result)
+        if win_sum is not None:
+            st.caption(
+                f"Window shares: Machinery {win_sum['machinery']['pct']:.0f}% · "
+                f"Spraying {win_sum['spraying']['pct']:.0f}% · "
+                f"Scouting {win_sum['scouting']['pct']:.0f}% · "
+                f"All-clear {win_sum['all_clear']['pct']:.0f}%."
+            )
         st.divider()
         format_days = lambda days: ", ".join(d.strftime("%a %d %b") for d in days) if days else "No favorable window forecast this week"
         all_clear = all_clear_operation_days(result)

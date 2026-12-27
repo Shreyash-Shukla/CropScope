@@ -475,6 +475,24 @@ def spray_window_summary(weather: WeatherResult) -> tuple[int, int, float, int] 
     return candidates, total, round((candidates / total) * 100.0, 1), missing_wind
 
 
+def operation_windows_summary(weather: WeatherResult) -> dict[str, dict[str, float | int]] | None:
+    """Return candidate day counts and percentages for machinery, spraying, scouting, and all-clear."""
+    if not weather.days:
+        return None
+    details = [evaluate_operation_day(day) for day in weather.days]
+    total = len(details)
+    counts = {
+        "machinery": sum(1 for d in details if d.machinery_candidate),
+        "spraying": sum(1 for d in details if d.spraying_candidate),
+        "scouting": sum(1 for d in details if d.scouting_candidate),
+        "all_clear": sum(1 for d in details if d.machinery_candidate and d.spraying_candidate and d.scouting_candidate),
+    }
+    return {
+        key: {"days": count, "total": total, "pct": round((count / total) * 100.0, 1)}
+        for key, count in counts.items()
+    }
+
+
 def summarize_canopy_health(canopy_zones: dict[str, float] | None) -> str:
     """Provide a user-friendly high-level takeaway of the canopy distribution."""
     if not canopy_zones:

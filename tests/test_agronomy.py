@@ -17,6 +17,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    operation_windows_summary,
     spray_window_summary,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
@@ -252,6 +253,21 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(longest_low_rain_run(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
         gap = WeatherResult(SAMPLE_AREA, (days[0], days[3]), "UTC", start, "http://test")
         self.assertEqual(longest_low_rain_run(gap), (start, start, 1))
+
+    def test_operation_windows_summary_percentages(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.0, 24.0, 2.5, wind_speed_max_kmh=10.0),
+            ForecastDay(start + timedelta(days=1), 3.0, 24.0, 2.5, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=2), 12.0, 24.0, 2.5, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=3), 0.0, 33.0, 2.5, wind_speed_max_kmh=8.0),
+        )
+        summary = operation_windows_summary(WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test"))
+        self.assertEqual(summary["machinery"], {"days": 3, "total": 4, "pct": 75.0})
+        self.assertEqual(summary["spraying"], {"days": 1, "total": 4, "pct": 25.0})
+        self.assertEqual(summary["scouting"], {"days": 3, "total": 4, "pct": 75.0})
+        self.assertEqual(summary["all_clear"], {"days": 1, "total": 4, "pct": 25.0})
+        self.assertIsNone(operation_windows_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_spray_window_summary_counts_candidates_and_missing_wind(self):
         start = date(2026, 11, 1)
