@@ -128,7 +128,7 @@ from reporting import (
 )
 from satellite import active_vegetation_pct, compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
-from weather import daylight_label, daylight_outlook, forecast_freshness, wind_compass, wind_direction_summary
+from weather import daylight_label, daylight_outlook, forecast_freshness, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1248,6 +1248,7 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             wind_peak, wind_days = st.columns(2)
             wind_peak.metric("Highest forecast wind", f"{to_wind(wind_outlook[1])} {wind_unit}", delta=wind_outlook[0].strftime("%a %d %b"), delta_color="off")
             wind_days.metric("Dates at or above 15 km/h", f"{wind_outlook[2]} / {len(result.days)}")
+            st.caption(f"Peak wind descriptor: **{wind_beaufort_label(wind_outlook[1])}** (Beaufort scale, daily peak).")
             st.line_chart(pd.DataFrame({
                 "Date": [day.day.isoformat() for day in result.days],
                 f"Daily peak ({wind_unit})": [to_wind(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None for day in result.days],

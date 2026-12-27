@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, parse_weather, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, parse_weather, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -37,6 +37,13 @@ def forecast_payload():
 
 
 class WeatherTests(unittest.TestCase):
+    def test_wind_beaufort_label_bands(self):
+        self.assertEqual(wind_beaufort_label(0.5), "Calm")
+        self.assertEqual(wind_beaufort_label(8.0), "Light breeze")
+        self.assertEqual(wind_beaufort_label(15.0), "Gentle breeze")
+        self.assertEqual(wind_beaufort_label(25.0), "Moderate breeze")
+        self.assertEqual(wind_beaufort_label(70.0), "Gale or stronger")
+
     def test_wind_direction_summary_counts_compass_points_and_missing(self):
         from models import ForecastDay, WeatherResult
         from datetime import date, timedelta

@@ -42,6 +42,24 @@ def wind_compass(degrees: float) -> str:
     return labels[int(((degrees % 360.0) + 22.5) // 45.0) % 8]
 
 
+def wind_beaufort_label(kmh: float) -> str:
+    """Map a wind speed in km/h to a plain-language Beaufort scale descriptor."""
+    thresholds = (
+        (1.0, "Calm"),
+        (6.0, "Light air"),
+        (12.0, "Light breeze"),
+        (20.0, "Gentle breeze"),
+        (29.0, "Moderate breeze"),
+        (39.0, "Fresh breeze"),
+        (50.0, "Strong breeze"),
+        (62.0, "Near gale"),
+    )
+    for limit, label in thresholds:
+        if kmh < limit:
+            return label
+    return "Gale or stronger"
+
+
 def wind_direction_summary(weather: WeatherResult) -> tuple[str, int, dict[str, int], int] | None:
     """Count daily dominant compass directions across available forecast dates."""
     counts: dict[str, int] = {}
