@@ -79,6 +79,8 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(area.perimeter_km, 1.496, delta=0.02)
         feature = area_to_geojson(area)
         self.assertAlmostEqual(feature["properties"]["approx_perimeter_km"], area.perimeter_km, places=2)
+        self.assertAlmostEqual(feature["properties"]["aspect_ratio"], area.aspect_ratio, places=2)
+        self.assertIn("N", feature["properties"]["center_dms"])
         self.assertIn("ha", area.formatted_area())
         self.assertIn("ac", area.formatted_area())
         self.assertIn("km²", area.formatted_area())
