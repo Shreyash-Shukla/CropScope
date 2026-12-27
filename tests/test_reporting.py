@@ -376,6 +376,12 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Pixel Grid Footprint:** 10,000 pixels", md)
         self.assertIn("Eligible Quadrant Spread:** 0.180 NDVI", md)
         self.assertIn("Excluded from ranking (<10% usable pixels):** South-East (5.0% usable)", md)
+        report_html = generate_advisory_html(outcome, generated_at=NOW)
+        self.assertIn("Mean − median NDVI skew:", report_html)
+        self.assertIn("Pixel grid footprint:", report_html)
+        self.assertIn("Dominant canopy tier:", report_html)
+        self.assertIn("Eligible quadrant spread:", report_html)
+        self.assertIn("South-East (5.0% usable)", report_html)
 
     def test_json_report_includes_extended_weather_outlooks(self):
         base = sample_outcome()

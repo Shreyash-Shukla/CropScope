@@ -1579,6 +1579,34 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 + f"<ul>{quad_items}</ul>"
                 + (f"<p><strong>Quadrant comparison:</strong> eligible means vs whole-area mean.</p><ul>{comparison_items}</ul>" if comparison_items else "")
             )
+            spread = quadrant_spread_summary(quads)
+            if spread is not None:
+                quad_html += f"<p><strong>Eligible quadrant spread:</strong> {spread[2]:.3f} NDVI (lowest {esc(spread[0])} vs highest {esc(spread[1])}).</p>"
+            excluded = excluded_scouting_quadrants(quads)
+            if excluded:
+                ex_labels = ", ".join(
+                    f"{esc(str(item['quadrant']))} ({item['valid_pct']:.1f}% usable)" if item["valid_pct"] is not None else f"{esc(str(item['quadrant']))} (coverage unavailable)"
+                    for item in excluded
+                )
+                quad_html += f"<p><strong>Excluded from ranking (&lt;10% usable pixels):</strong> {ex_labels}</p>"
+        diag_parts = []
+        skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
+        if skew is not None:
+            diag_parts.append(f"<p><strong>Mean − median NDVI skew:</strong> {skew[0]:+.3f} — {esc(skew[1])}</p>")
+        grid = pixel_grid_summary(sat_res)
+        if grid is not None:
+            diag_parts.append(
+                f"<p><strong>Pixel grid footprint:</strong> {grid.total_pixels:,} pixels "
+                f"(≈{grid.usable_pixels_approx:,} usable, ≈{grid.masked_pixels_approx:,} masked · "
+                f"approx. {grid.pixel_width_m:.1f} m × {grid.pixel_height_m:.1f} m/px).</p>"
+            )
+        sun_note = sun_elevation_note(getattr(sat_res, "sun_elevation", None))
+        if sun_note:
+            diag_parts.append(f"<p><strong>Solar illumination:</strong> {esc(sun_note)}</p>")
+        dom_zone = dominant_canopy_zone(getattr(sat_res, "canopy_zones", None))
+        if dom_zone is not None:
+            diag_parts.append(f"<p><strong>Dominant canopy tier:</strong> {esc(dom_zone[0])} ({dom_zone[1]:.1f}% of clear pixels).</p>")
+        diag_html = "".join(diag_parts)
         ndvi_val = f"{sat_res.mean_ndvi:.3f}" if sat_res.mean_ndvi is not None else "N/A"
         savi_val = f"{sat_res.mean_savi:.3f}" if getattr(sat_res, "mean_savi", None) is not None else "N/A"
         unif_val = f"{uniformity:.1f}%" if uniformity is not None else "N/A"
@@ -1591,6 +1619,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<div class='kpi'><span>Uniformity</span><strong>{esc(unif_val)}</strong></div>"
             f"</div>"
             f"<div class='img-row'>{''.join(imgs)}</div>"
+            f"{diag_html}"
             f"{quad_html}"
         )
 
