@@ -29,6 +29,7 @@ from agronomy import (
     rain_coverage_pct,
     rain_chance_outlook,
     humidity_outlook,
+    humidity_range_summary,
     diurnal_temp_range_outlook,
     frost_risk_outlook,
     heat_stress_outlook,
@@ -66,6 +67,18 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(wind_drift_outlook(weather), (start + timedelta(days=3), 18.0, 2, 1))
         self.assertIsNone(wind_drift_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
+    def test_humidity_range_summary_stats_and_dry_days(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 28, 3, humidity_mean_pct=30.0),
+            ForecastDay(start + timedelta(days=1), 0, 28, 3, humidity_mean_pct=50.0),
+            ForecastDay(start + timedelta(days=2), 0, 28, 3, humidity_mean_pct=70.0),
+            ForecastDay(start + timedelta(days=3), 0, 28, 3, humidity_mean_pct=None),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(humidity_range_summary(weather), (30.0, 50.0, 70.0, 1, 1))
+        self.assertIsNone(humidity_range_summary(WeatherResult(SAMPLE_AREA, days[3:], "UTC", start, "http://test")))
 
     def test_humidity_outlook_counts_threshold_and_missing_dates(self):
         start = date(2026, 11, 1)

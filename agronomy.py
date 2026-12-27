@@ -219,6 +219,20 @@ def humidity_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | N
     )
 
 
+def humidity_range_summary(weather: WeatherResult) -> tuple[float, float, float, int, int] | None:
+    """Summarize min, mean, and max daily humidity plus dry (<40%) date count."""
+    values = [day.humidity_mean_pct for day in weather.days if day.humidity_mean_pct is not None]
+    if not values:
+        return None
+    return (
+        round(min(values), 1),
+        round(sum(values) / len(values), 1),
+        round(max(values), 1),
+        sum(1 for v in values if v < 40.0),
+        len(weather.days) - len(values),
+    )
+
+
 def diurnal_temp_range_outlook(weather: WeatherResult) -> tuple[date, float, float, int, int] | None:
     """Summarize day-minus-night temperature spread when minimum temps are present."""
     swings = [

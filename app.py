@@ -45,6 +45,7 @@ from agronomy import (
     rain_coverage_pct,
     rain_chance_outlook,
     humidity_outlook,
+    humidity_range_summary,
     diurnal_temp_range_outlook,
     frost_risk_outlook,
     heat_stress_outlook,
@@ -1289,6 +1290,12 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             hum_peak, hum_days = st.columns(2)
             hum_peak.metric("Highest mean humidity", f"{hum_outlook[1]:.0f}%", delta=hum_outlook[0].strftime("%a %d %b"), delta_color="off")
             hum_days.metric("Dates at or above 80%", f"{hum_outlook[2]} / {len(result.days)}")
+            hum_range = humidity_range_summary(result)
+            if hum_range is not None:
+                st.caption(
+                    f"Daily mean humidity range: {hum_range[0]:.0f}–{hum_range[2]:.0f}% "
+                    f"(mean {hum_range[1]:.0f}%) · {hum_range[3]} dry date(s) below 40%."
+                )
             st.line_chart(pd.DataFrame({
                 "Date": [day.day.isoformat() for day in result.days],
                 "Daily mean (%)": [day.humidity_mean_pct for day in result.days],
