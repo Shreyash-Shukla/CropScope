@@ -269,6 +269,16 @@ def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, 
     return avg_rain, avg_et0, wet_days, peak.day, peak.rain_mm
 
 
+def water_balance_extremes(weather: WeatherResult) -> tuple[date, float, date, float] | None:
+    """Return the most drying (lowest P−ET₀) and wettest (highest P−ET₀) forecast dates."""
+    if not weather.days:
+        return None
+    scored = [(day.day, round(day.rain_mm - day.et0_mm, 2)) for day in weather.days]
+    driest_day, driest_bal = min(scored, key=lambda item: item[1])
+    wettest_day, wettest_bal = max(scored, key=lambda item: item[1])
+    return driest_day, driest_bal, wettest_day, wettest_bal
+
+
 def weekly_temp_summary(weather: WeatherResult) -> dict[str, float | date | None] | None:
     """Summarize mean highs/lows and overall weekly temperature envelope."""
     if not weather.days:

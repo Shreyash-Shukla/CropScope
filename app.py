@@ -49,6 +49,7 @@ from agronomy import (
     heat_stress_outlook,
     wind_drift_outlook,
     weekly_temp_summary,
+    water_balance_extremes,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows, suggestion_evidence_summary
@@ -1216,6 +1217,12 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 f"Daily average: {to_len(rates[0])} {len_unit}/day rain · "
                 f"{to_len(rates[1])} {len_unit}/day ET₀ ({evaporative_demand_tier(rates[1])} demand) · "
                 f"{rates[2]} / {len(result.days)} date(s) with ≥1 mm rain."
+            )
+        extremes = water_balance_extremes(result)
+        if extremes is not None:
+            st.caption(
+                f"Net P − ET₀ extremes: driest {extremes[0].strftime('%a %d %b')} ({to_len(extremes[1]):+} {len_unit}) · "
+                f"wettest {extremes[2].strftime('%a %d %b')} ({to_len(extremes[3]):+} {len_unit})."
             )
     with right:
         temp_cols = [f"Max temp ({temp_unit})"]

@@ -33,6 +33,7 @@ from agronomy import (
     heat_stress_outlook,
     wind_drift_outlook,
     weekly_temp_summary,
+    water_balance_extremes,
     summarize_canopy_health,
 )
 from location import SAMPLE_AREA
@@ -170,6 +171,17 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(no_min["mean_min_c"])
         self.assertIsNone(no_min["overall_spread_c"])
         self.assertIsNone(weekly_temp_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
+
+    def test_water_balance_extremes_finds_driest_and_wettest_days(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.0, 30, 5.0),
+            ForecastDay(start + timedelta(days=1), 12.0, 22, 2.0),
+            ForecastDay(start + timedelta(days=2), 2.0, 25, 3.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(water_balance_extremes(weather), (start, -5.0, start + timedelta(days=1), 10.0))
+        self.assertIsNone(water_balance_extremes(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_evaporative_demand_tier_bands(self):
         self.assertEqual(evaporative_demand_tier(1.2), "Low")
