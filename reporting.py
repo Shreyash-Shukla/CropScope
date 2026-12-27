@@ -114,6 +114,7 @@ def generate_scouting_waypoints_geojson(result: SatelliteResult) -> str | None:
                 "mean_ndvi": point["mean_ndvi"],
                 "low_vigor_pct": point["low_vigor_pct"],
                 "valid_pixel_pct": point["valid_pct"],
+                "distance_from_center_m": point["distance_from_center_m"],
                 "scene_id": result.scene_id,
                 "acquired_at_utc": result.acquired_at_utc.isoformat(),
                 "description": "Navigation cue at quadrant center; not the location of a verified stressed plant.",
@@ -146,6 +147,7 @@ def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
         })
         ET.SubElement(marker, tag("name")).text = f"{rank}. {row['quadrant']} center"
         ET.SubElement(marker, tag("desc")).text = (
+            f"Approx. {point['distance_from_center_m']} m from center; "
             f"Mean NDVI {row['mean_ndvi']:.3f}; {row['low_vigor_pct']:.1f}% sparse/bare; "
             f"{row['valid_pct']:.1f}% usable pixels. Scene {result.scene_id}; "
             f"acquired {result.acquired_at_utc.isoformat()}. "

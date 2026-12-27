@@ -84,6 +84,11 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue(all(point["distance_from_center_m"] > 0 for point in pts))
         qrows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(result))))
         self.assertTrue(all(int(r["distance_from_center_m"]) > 0 for r in qrows))
+        gpx = generate_scouting_waypoints_gpx(result)
+        self.assertIn("m from center", gpx)
+        wp_geojson = json.loads(generate_scouting_waypoints_geojson(result))
+        self.assertTrue(all(f["properties"]["distance_from_center_m"] > 0
+                            for f in wp_geojson["features"] if f["geometry"]["type"] == "Point"))
         done = generate_remaining_stops_text(result, {"North-East", "North-West"})
         self.assertIn("All 2 eligible quadrants are marked visited", done)
         empty = replace(sample_outcome().satellite.result, quadrant_stats={"South-East": stats["South-East"]})
