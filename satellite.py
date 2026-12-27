@@ -81,10 +81,20 @@ def pixel_grid_summary(result: SatelliteResult) -> PixelGridSummary | None:
     )
 
 
+def scene_age_days(result: SatelliteResult, *, as_of: datetime | None = None) -> int:
+    """Return non-negative whole days between acquisition UTC date and reference date."""
+    now = as_of or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    acq = result.acquired_at_utc
+    if acq.tzinfo is None:
+        acq = acq.replace(tzinfo=timezone.utc)
+    return max(0, (now.astimezone(timezone.utc).date() - acq.astimezone(timezone.utc).date()).days)
+
+
 def observation_coverage(result: SatelliteResult, *, as_of: datetime | None = None) -> ObservationCoverage:
     """Estimate represented area and scene age from the selected rectangle."""
-    now = as_of or datetime.now(timezone.utc)
-    age = max(0, (now.date() - result.acquired_at_utc.date()).days)
+    age = scene_age_days(result, as_of=as_of)
     usable_fraction = min(100.0, max(0.0, result.valid_pixel_percent)) / 100.0
     usable_ha = result.area.area_ha * usable_fraction
     return ObservationCoverage(usable_ha, result.area.area_ha - usable_ha, age)
