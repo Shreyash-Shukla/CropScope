@@ -30,6 +30,7 @@ from agronomy import (
     compute_crop_water_plan,
     crop_stage_water_comparison,
     daily_water_rates,
+    evaporative_demand_tier,
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
@@ -1213,7 +1214,7 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         if rates is not None:
             st.caption(
                 f"Daily average: {to_len(rates[0])} {len_unit}/day rain · "
-                f"{to_len(rates[1])} {len_unit}/day ET₀ · "
+                f"{to_len(rates[1])} {len_unit}/day ET₀ ({evaporative_demand_tier(rates[1])} demand) · "
                 f"{rates[2]} / {len(result.days)} date(s) with ≥1 mm rain."
             )
     with right:

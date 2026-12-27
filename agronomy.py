@@ -246,6 +246,17 @@ def frost_risk_outlook(weather: WeatherResult) -> tuple[date, float, int, int, i
     return coldest.day, coldest.min_temp_c, cold_days, frost_days, len(weather.days) - len(available)
 
 
+def evaporative_demand_tier(et0_mm_day: float) -> str:
+    """Classify average daily reference ET₀ demand into plain-language FAO-56 bands."""
+    if et0_mm_day < 2.0:
+        return "Low"
+    if et0_mm_day < 4.0:
+        return "Moderate"
+    if et0_mm_day < 6.0:
+        return "High"
+    return "Very high"
+
+
 def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, float] | None:
     """Compute average daily rain and ET₀ rates plus count of ≥1 mm rain days."""
     if not weather.days:

@@ -12,6 +12,7 @@ from agronomy import (
     compute_crop_water_plan,
     crop_stage_water_comparison,
     daily_water_rates,
+    evaporative_demand_tier,
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
@@ -169,6 +170,12 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(no_min["mean_min_c"])
         self.assertIsNone(no_min["overall_spread_c"])
         self.assertIsNone(weekly_temp_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
+
+    def test_evaporative_demand_tier_bands(self):
+        self.assertEqual(evaporative_demand_tier(1.2), "Low")
+        self.assertEqual(evaporative_demand_tier(2.0), "Moderate")
+        self.assertEqual(evaporative_demand_tier(4.5), "High")
+        self.assertEqual(evaporative_demand_tier(6.8), "Very high")
 
     def test_daily_water_rates_averages_and_counts_wet_days(self):
         start = date(2026, 11, 1)
