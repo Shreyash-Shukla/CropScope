@@ -194,6 +194,18 @@ def wind_drift_outlook(weather: WeatherResult) -> tuple[date, float, int, int] |
     )
 
 
+def wind_speed_summary(weather: WeatherResult) -> tuple[float, float, float, int, int] | None:
+    """Summarize mean, min, and max of daily peak winds plus calm (<15 km/h) count."""
+    values = [day.wind_speed_max_kmh for day in weather.days if day.wind_speed_max_kmh is not None]
+    if not values:
+        return None
+    mean_v = round(sum(values) / len(values), 1)
+    min_v = round(min(values), 1)
+    max_v = round(max(values), 1)
+    calm = sum(1 for v in values if v < 15.0)
+    return mean_v, min_v, max_v, calm, len(weather.days) - len(values)
+
+
 def humidity_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | None:
     """Summarize daily mean relative humidity against the 80% humid-watch rule."""
     available = [day for day in weather.days if day.humidity_mean_pct is not None]

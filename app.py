@@ -49,6 +49,7 @@ from agronomy import (
     frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
+    wind_speed_summary,
     weekly_temp_summary,
     water_balance_extremes,
     summarize_canopy_health,
@@ -1259,6 +1260,12 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             wind_peak.metric("Highest forecast wind", f"{to_wind(wind_outlook[1])} {wind_unit}", delta=wind_outlook[0].strftime("%a %d %b"), delta_color="off")
             wind_days.metric("Dates at or above 15 km/h", f"{wind_outlook[2]} / {len(result.days)}")
             st.caption(f"Peak wind descriptor: **{wind_beaufort_label(wind_outlook[1])}** (Beaufort scale, daily peak).")
+            ws_sum = wind_speed_summary(result)
+            if ws_sum is not None:
+                st.caption(
+                    f"Daily peak wind range: {to_wind(ws_sum[1])}–{to_wind(ws_sum[2])} {wind_unit} "
+                    f"(mean {to_wind(ws_sum[0])} {wind_unit}) · {ws_sum[3]} date(s) below 15 km/h."
+                )
             st.line_chart(pd.DataFrame({
                 "Date": [day.day.isoformat() for day in result.days],
                 f"Daily peak ({wind_unit})": [to_wind(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None for day in result.days],

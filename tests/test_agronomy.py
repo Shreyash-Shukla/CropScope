@@ -33,6 +33,7 @@ from agronomy import (
     frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
+    wind_speed_summary,
     weekly_temp_summary,
     water_balance_extremes,
     summarize_canopy_health,
@@ -42,6 +43,18 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_wind_speed_summary_stats_and_missing(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 24, 2, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=1), 0, 24, 2, wind_speed_max_kmh=14.0),
+            ForecastDay(start + timedelta(days=2), 0, 24, 2, wind_speed_max_kmh=20.0),
+            ForecastDay(start + timedelta(days=3), 0, 24, 2, wind_speed_max_kmh=None),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(wind_speed_summary(weather), (14.0, 8.0, 20.0, 2, 1))
+        self.assertIsNone(wind_speed_summary(WeatherResult(SAMPLE_AREA, days[3:], "UTC", start, "http://test")))
+
     def test_wind_drift_outlook_counts_threshold_and_missing_dates(self):
         start = date(2026, 11, 1)
         days = (
