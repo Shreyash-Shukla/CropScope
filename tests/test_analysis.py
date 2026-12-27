@@ -240,6 +240,25 @@ class AnalysisTests(unittest.TestCase):
         self.assertIn("temp_swing", {item.id for item in evidence})
         self.assertIn("check_temp_swing", {item.id for item in candidates})
 
+    def test_outcome_headline_summarizes_source_statuses(self):
+        from analysis import outcome_headline
+        mixed = AnalysisOutcome(
+            self.request,
+            SourceState(weather(), False, None),
+            SourceState(satellite(), True, "offline"),
+            (),
+            None,
+        )
+        self.assertEqual(outcome_headline(mixed), {
+            "crop": "wheat",
+            "growth_stage": "Vegetative",
+            "area_ha": round(SAMPLE_AREA.area_ha, 3),
+            "weather_status": "live",
+            "satellite_status": "saved",
+            "suggestion_count": 0,
+            "alignment_warning_count": 1,
+        })
+
     def test_weather_cache_roundtrip_preserves_microclimate_and_triggers_wind_frost_checks(self):
         days = tuple(
             ForecastDay(

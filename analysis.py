@@ -113,6 +113,24 @@ def suggestion_evidence_summary(outcome: AnalysisOutcome) -> dict[str, str | int
     }
 
 
+def outcome_headline(outcome: AnalysisOutcome) -> dict[str, str | int | float]:
+    """Return a compact canonical status snapshot for one completed analysis outcome."""
+    def _status(state: SourceState, expected_type) -> str:
+        if not isinstance(state.result, expected_type):
+            return "unavailable"
+        return "saved" if state.cached else "live"
+
+    return {
+        "crop": outcome.request.crop,
+        "growth_stage": outcome.request.growth_stage,
+        "area_ha": round(outcome.request.area.area_ha, 3),
+        "weather_status": _status(outcome.weather, WeatherResult),
+        "satellite_status": _status(outcome.satellite, SatelliteResult),
+        "suggestion_count": len(outcome.suggestions),
+        "alignment_warning_count": len(source_alignment_warnings(outcome)),
+    }
+
+
 def _fetch_source(area, fetcher, loader, saver, error_type, *, cached_only: bool) -> SourceState:
     if cached_only:
         cached = loader(area)
