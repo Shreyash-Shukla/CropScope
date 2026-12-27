@@ -20,6 +20,7 @@ from agronomy import (
     crop_stage_water_comparison,
     cumulative_gdd_base10,
     daily_water_rates,
+    deficit_severity_tier,
     diurnal_temp_range_outlook,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -920,7 +921,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             f"- **Total Forecast Rain:** {summary.total_rain_mm:.1f} mm",
             f"- **Total Reference ET₀:** {summary.total_et0_mm:.1f} mm",
             f"- **Net Atmospheric Water Balance (P − ET₀):** {summary.net_balance_mm:+.1f} mm ({summary.status_label})",
-            f"- **Crop Water Demand (ETc, {crop_plan.kc_source}, Kc={crop_plan.kc:.2f}):** {crop_plan.total_etc_mm:.1f} mm (Net P − ETc: {crop_plan.crop_net_balance_mm:+.1f} mm · {crop_plan.status_label})",
+            f"- **Crop Water Demand (ETc, {crop_plan.kc_source}, Kc={crop_plan.kc:.2f}):** {crop_plan.total_etc_mm:.1f} mm (Net P − ETc: {crop_plan.crop_net_balance_mm:+.1f} mm · {deficit_severity_tier(crop_plan.crop_net_balance_mm)} · {crop_plan.status_label})",
             f"- **Estimated Field Deficit Volume:** {crop_plan.deficit_m3:,.1f} m³ total ({crop_plan.deficit_liters_per_acre:,.0f} L/acre across {crop_plan.field_area_acres:.2f} ac — verify soil moisture before irrigating)",
             f"- **Favorable Fieldwork Days:** {summary.favorable_days_count} of {len(summary.days)} days",
         ])
@@ -1303,6 +1304,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "total_etc_mm": crop_plan.total_etc_mm,
                 "crop_net_balance_mm": crop_plan.crop_net_balance_mm,
                 "estimated_deficit_mm": crop_plan.estimated_deficit_mm,
+                "deficit_severity_tier": deficit_severity_tier(crop_plan.crop_net_balance_mm),
                 "rain_coverage_pct": rain_coverage_pct(crop_plan),
                 "daily_etc_summary": {
                     "min_mm_day": etc_range[0],
