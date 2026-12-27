@@ -714,6 +714,7 @@ def generate_analysis_bundle(
 
     weather = outcome.weather.result
     area = outcome.request.area
+    alignment_warnings = list(source_alignment_warnings(outcome))
     readme_lines = [
         "CropScope Offline Analysis Bundle",
         "=================================",
@@ -734,6 +735,11 @@ def generate_analysis_bundle(
             f"fetched {satellite.fetched_at_utc.isoformat()}"
             if isinstance(satellite, SatelliteResult) else "- Satellite: unavailable"
         ),
+    ]
+    if alignment_warnings:
+        readme_lines.extend(["", "Alignment warnings:"])
+        readme_lines.extend(f"- {warning}" for warning in alignment_warnings)
+    readme_lines.extend([
         "",
         "Included files (verified by SHA-256 in manifest.json):",
         *[f"- {name}" for name in sorted((*files.keys(), "README.txt"))],
@@ -745,10 +751,11 @@ def generate_analysis_bundle(
         "- NDVI measures greenness only; one image cannot diagnose disease, prove crop type, or estimate yield.",
         "- Re-verify weather, wind, and field conditions on site before acting.",
         "",
-    ]
+    ])
     files["README.txt"] = "\n".join(readme_lines)
     manifest = {
         "generated_at_utc": now.astimezone(timezone.utc).isoformat(),
+        "alignment_warnings": alignment_warnings,
         "files": sorted(files),
         "sha256": {
             name: hashlib.sha256(data if isinstance(data, bytes) else data.encode("utf-8")).hexdigest()

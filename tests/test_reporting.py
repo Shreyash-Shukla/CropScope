@@ -104,6 +104,13 @@ class ReportingTests(unittest.TestCase):
             text = archive.read("remaining_scouting_stops.txt").decode("utf-8")
             self.assertIn("1 of 2", text)
             self.assertIn("North-West", text)
+        mixed_zip = generate_analysis_bundle(
+            replace(sample_outcome(), satellite=SourceState(sample_outcome().satellite.result, True, "Offline")),
+            generated_at=NOW,
+        )
+        with zipfile.ZipFile(io.BytesIO(mixed_zip)) as archive:
+            self.assertIn("Alignment warnings:", archive.read("README.txt").decode("utf-8"))
+            self.assertEqual(len(json.loads(archive.read("manifest.json"))["alignment_warnings"]), 1)
 
     def test_field_cards_list_excluded_low_coverage_quadrants(self):
         stats = {
