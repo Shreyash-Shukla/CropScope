@@ -398,6 +398,8 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(len(rows), 5)
         by_stage = {row["growth_stage"]: row for row in rows}
         self.assertEqual(by_stage["Vegetative"]["selected_stage"], "True")
+        self.assertEqual(by_stage["Vegetative"]["rain_coverage_pct"], "100.0")
+        self.assertEqual(by_stage["Vegetative"]["daily_etc_mm_day"], "2.98")
         self.assertEqual(by_stage["Flowering"]["selected_stage"], "False")
         self.assertEqual(by_stage["Vegetative"]["saved_result"], "False")
         self.assertIsNone(generate_crop_stage_csv(sample_outcome(weather_ok=False)))

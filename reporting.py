@@ -536,15 +536,18 @@ def generate_crop_stage_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "crop", "growth_stage", "selected_stage", "kc", "kc_source",
-        "total_rain_mm", "total_et0_mm", "total_etc_mm", "rain_minus_etc_mm",
+        "total_rain_mm", "total_et0_mm", "total_etc_mm", "daily_etc_mm_day",
+        "rain_coverage_pct", "rain_minus_etc_mm",
         "estimated_deficit_mm", "deficit_m3", "deficit_liters_per_acre",
         "forecast_timezone", "fetched_at_utc", "source_url", "saved_result",
     ))
     for plan in plans:
+        daily_etc = round(plan.total_etc_mm / len(plan.days), 2) if plan.days else None
         writer.writerow(tuple(_csv_cell(value) for value in (
             plan.crop, plan.growth_stage, plan.growth_stage == outcome.request.growth_stage,
             plan.kc, plan.kc_source, plan.total_rain_mm, plan.total_et0_mm,
-            plan.total_etc_mm, plan.crop_net_balance_mm, plan.estimated_deficit_mm,
+            plan.total_etc_mm, daily_etc, rain_coverage_pct(plan),
+            plan.crop_net_balance_mm, plan.estimated_deficit_mm,
             plan.deficit_m3, plan.deficit_liters_per_acre,
             weather.timezone, weather.fetched_at_utc.isoformat(),
             weather.source_url, outcome.weather.cached,
