@@ -108,6 +108,28 @@ def mean_daylight_seconds(weather: WeatherResult) -> float | None:
     return round(sum(values) / len(values), 1)
 
 
+def sunrise_sunset_range(weather: WeatherResult) -> tuple[str, str, str, str] | None:
+    """Return earliest/latest local sunrise and sunset HH:MM, skipping polar and missing days."""
+    sunrises: list[str] = []
+    sunsets: list[str] = []
+    for day in weather.days:
+        if day.daylight_seconds is not None and (day.daylight_seconds <= 0 or day.daylight_seconds >= 86400):
+            continue
+        if day.sunrise_local is not None:
+            try:
+                sunrises.append(datetime.fromisoformat(day.sunrise_local).strftime("%H:%M"))
+            except ValueError:
+                pass
+        if day.sunset_local is not None:
+            try:
+                sunsets.append(datetime.fromisoformat(day.sunset_local).strftime("%H:%M"))
+            except ValueError:
+                pass
+    if not sunrises or not sunsets:
+        return None
+    return min(sunrises), max(sunrises), min(sunsets), max(sunsets)
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

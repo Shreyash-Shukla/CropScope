@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, mean_daylight_seconds, parse_weather, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, mean_daylight_seconds, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -57,6 +57,22 @@ class WeatherTests(unittest.TestCase):
         weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
         self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
         self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
+    def test_sunrise_sunset_range_skips_polar_and_missing(self):
+        from models import ForecastDay, WeatherResult
+        from datetime import date, timedelta
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 10, 1, sunrise_local="2026-11-01T06:45", sunset_local="2026-11-01T17:15", daylight_seconds=37800.0),
+            ForecastDay(start + timedelta(days=1), 0, 10, 1, sunrise_local="2026-11-02T00:00", sunset_local="2026-11-02T23:59", daylight_seconds=0.0),
+            ForecastDay(start + timedelta(days=2), 0, 10, 1, sunrise_local="2026-11-03T00:00", sunset_local="2026-11-03T23:59", daylight_seconds=86400.0),
+            ForecastDay(start + timedelta(days=3), 0, 10, 1, sunrise_local=None, sunset_local=None, daylight_seconds=None),
+            ForecastDay(start + timedelta(days=4), 0, 10, 1, sunrise_local="2026-11-05T06:52", sunset_local="2026-11-05T17:08", daylight_seconds=36960.0),
+        )
+        weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
+        self.assertEqual(sunrise_sunset_range(weather), ("06:45", "06:52", "17:08", "17:15"))
+        only_polar = WeatherResult(self.area, days[1:4], "UTC", self.now, "https://example.test")
+        self.assertIsNone(sunrise_sunset_range(only_polar))
 
     def test_mean_daylight_seconds_ignores_missing(self):
         from models import ForecastDay, WeatherResult

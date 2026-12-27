@@ -136,7 +136,7 @@ from reporting import (
 )
 from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
 from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
-from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -1584,6 +1584,9 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             mean_dl = mean_daylight_seconds(result)
             if mean_dl is not None:
                 st.caption(f"Mean daylight: {daylight_label(mean_dl)}")
+            sr_range = sunrise_sunset_range(result)
+            if sr_range is not None:
+                st.caption(f"Sunrise: {sr_range[0]}–{sr_range[1]} · Sunset: {sr_range[2]}–{sr_range[3]} (local)")
             solar_rows = []
             for day in result.days:
                 polar = day.daylight_seconds is not None and (day.daylight_seconds <= 0 or day.daylight_seconds >= 86400)
