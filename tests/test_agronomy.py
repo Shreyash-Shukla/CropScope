@@ -30,6 +30,7 @@ from agronomy import (
     longest_crop_deficit_run,
     largest_daily_crop_gap,
     rain_coverage_pct,
+    rain_days_summary,
     rain_chance_outlook,
     humidity_outlook,
     humidity_range_summary,
@@ -279,6 +280,20 @@ class AgronomyTests(unittest.TestCase):
         self.assertEqual(evaporative_demand_tier(2.0), "Moderate")
         self.assertEqual(evaporative_demand_tier(4.5), "High")
         self.assertEqual(evaporative_demand_tier(6.8), "Very high")
+
+    def test_rain_days_summary_counts_wet_and_dry_dates(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.0, 24, 2.0),
+            ForecastDay(start + timedelta(days=1), 0.5, 24, 2.0),
+            ForecastDay(start + timedelta(days=2), 1.0, 24, 2.0),
+            ForecastDay(start + timedelta(days=3), 5.0, 24, 2.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(rain_days_summary(weather), {
+            "wet_days": 2, "dry_days": 2, "wet_share_pct": 50.0, "threshold_mm": 1.0,
+        })
+        self.assertIsNone(rain_days_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_daily_water_rates_averages_and_counts_wet_days(self):
         start = date(2026, 11, 1)

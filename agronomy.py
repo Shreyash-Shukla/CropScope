@@ -336,6 +336,20 @@ def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, 
     return avg_rain, avg_et0, wet_days, peak.day, peak.rain_mm
 
 
+def rain_days_summary(weather: WeatherResult, threshold_mm: float = 1.0) -> dict[str, float | int] | None:
+    """Count wet (≥threshold) vs dry (<threshold) forecast dates and wet-day share."""
+    if not weather.days:
+        return None
+    wet_days = sum(day.rain_mm >= threshold_mm for day in weather.days)
+    dry_days = len(weather.days) - wet_days
+    return {
+        "wet_days": wet_days,
+        "dry_days": dry_days,
+        "wet_share_pct": round((wet_days / len(weather.days)) * 100.0, 1),
+        "threshold_mm": float(threshold_mm),
+    }
+
+
 def water_balance_extremes(weather: WeatherResult) -> tuple[date, float, date, float] | None:
     """Return the most drying (lowest P−ET₀) and wettest (highest P−ET₀) forecast dates."""
     if not weather.days:
