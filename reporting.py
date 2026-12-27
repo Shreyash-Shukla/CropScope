@@ -1529,10 +1529,19 @@ def generate_whatsapp_brief(
         windows = evaluate_operational_windows(weather_res)
         plan = compute_crop_water_plan(weather_res, req.crop, req.growth_stage)
         spray_dates = ", ".join(d.strftime("%a %d %b") for d in windows.spraying_favorable_days[:3]) or "None forecast"
+        all_clear = all_clear_operation_days(weather_res)
+        tr = thermal_risk_summary(weather_res)
         lines.extend([
             f"🌦️ *7-Day Weather:* Rain {summary.total_rain_mm:.1f} mm | Crop ETc {plan.total_etc_mm:.1f} mm (Kc={plan.kc:.2f}, Net {plan.crop_net_balance_mm:+.1f} mm)",
-            f"🚿 *Safe Spray Days:* {len(windows.spraying_favorable_days)}/7 ({spray_dates})",
+            f"🚿 *Safe Spray Days:* {len(windows.spraying_favorable_days)}/7 ({spray_dates}) · All-clear: {len(all_clear)}/7",
         ])
+        if tr["heat_warning_days"] > 0 or tr["frost_hazard_days"] > 0:
+            tr_parts = []
+            if tr["heat_warning_days"]:
+                tr_parts.append(f"{tr['heat_warning_days']} heat ≥35 °C")
+            if tr["frost_hazard_days"]:
+                tr_parts.append(f"{tr['frost_hazard_days']} frost ≤2 °C")
+            lines.append(f"🌡️ *Thermal Alerts:* {', '.join(tr_parts)}")
         if summary.max_wind_kmh is not None and summary.max_wind_kmh >= 15.0:
             lines.append(f"💨 *Peak Wind:* {summary.max_wind_kmh:.1f} km/h (watch drift)")
         if summary.min_temp_c is not None and summary.min_temp_c <= 5.0:

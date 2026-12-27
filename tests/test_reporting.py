@@ -255,6 +255,10 @@ class ReportingTests(unittest.TestCase):
         rich_txt = generate_plain_text_summary(rich_outcome, generated_at=NOW)
         self.assertIn("Thermal risk days: 1 heat (>=35 C)", rich_txt)
         self.assertIn("Daylight (local): Mean 10 h 40 min | Sunrise 06:40-06:46 | Sunset 17:20-17:26", rich_txt)
+        rich_wa = generate_whatsapp_brief(rich_outcome, lang="en", generated_at=NOW)
+        self.assertIn("All-clear:", rich_wa)
+        self.assertIn("Thermal Alerts:", rich_wa)
+        self.assertIn("1 heat ≥35 °C", rich_wa)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):
