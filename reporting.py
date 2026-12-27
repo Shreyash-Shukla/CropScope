@@ -896,6 +896,12 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         wind_outlook = wind_drift_outlook(weather_res)
         if wind_outlook is not None:
             lines.append(f"- **Daily peak wind vs 15 km/h spray rule:** {wind_outlook[2]} dates at or above threshold; highest {wind_outlook[1]:.1f} km/h on {wind_outlook[0].isoformat()}; {wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.")
+        wind_range = wind_speed_summary(weather_res)
+        if wind_range is not None:
+            lines.append(f"- **Daily peak wind range:** mean {wind_range[0]:.1f} km/h ({wind_range[1]:.1f}–{wind_range[2]:.1f} km/h; {wind_range[3]} calm <15 km/h; {wind_range[4]} missing).")
+        hum_range = humidity_range_summary(weather_res)
+        if hum_range is not None:
+            lines.append(f"- **Daily mean humidity range:** {hum_range[0]:.0f}–{hum_range[2]:.0f}% (mean {hum_range[1]:.0f}%; {hum_range[3]} dry <40%; {hum_range[4]} missing).")
         rain_cov = rain_coverage_pct(crop_plan)
         if rain_cov is not None:
             lines.append(f"- **Forecast rain share of estimated ETc:** {rain_cov:.1f}% (capped at 100%; atmospheric estimate only).")
