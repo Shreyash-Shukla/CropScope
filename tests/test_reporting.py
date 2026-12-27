@@ -199,6 +199,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Longest forecast low-rain stretch", md)
         self.assertIn("2026-11-01 to 2026-11-01", md)
         self.assertIn("Forecast rain share of estimated ETc:", md)
+        self.assertIn("Daily crop ETc range:", md)
         self.assertIn("Daily average rain / ET₀:", md)
         self.assertIn("Net P − ET₀ extremes:", md)
         self.assertIn("Weekly temperature envelope:", md)
@@ -267,6 +268,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Thermal Alerts:", rich_wa)
         self.assertIn("1 heat ≥35 °C", rich_wa)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("Daily crop ETc range:", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):
         outcome = sample_outcome()

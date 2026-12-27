@@ -905,6 +905,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         rain_cov = rain_coverage_pct(crop_plan)
         if rain_cov is not None:
             lines.append(f"- **Forecast rain share of estimated ETc:** {rain_cov:.1f}% (capped at 100%; atmospheric estimate only).")
+        etc_range = crop_etc_summary(crop_plan)
+        if etc_range is not None:
+            lines.append(f"- **Daily crop ETc range:** {etc_range[0]:.2f}–{etc_range[2]:.2f} mm/day (mean {etc_range[1]:.2f} mm/day; peak on {etc_range[3].isoformat()}).")
         water_rates = daily_water_rates(weather_res)
         if water_rates is not None:
             lines.append(f"- **Daily average rain / ET₀:** {water_rates[0]:.2f} mm/day rain · {water_rates[1]:.2f} mm/day ET₀ ({evaporative_demand_tier(water_rates[1])} demand) · {water_rates[2]} date(s) ≥1 mm rain.")
@@ -1726,6 +1729,12 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"<p><strong>Largest single-day rain-below-ETc gap:</strong> {-daily_gap[1]:.2f} mm "
                 f"on {daily_gap[0].isoformat()} ({daily_gap[2]} dates with rain below ETc). "
                 "This is not measured soil water.</p>"
+            )
+        etc_range = crop_etc_summary(plan)
+        if etc_range is not None:
+            weather_html += (
+                f"<p><strong>Daily crop ETc range:</strong> {etc_range[0]:.2f}–{etc_range[2]:.2f} mm/day "
+                f"(mean {etc_range[1]:.2f} mm/day; peak on {etc_range[3].isoformat()}).</p>"
             )
         chance = rain_chance_outlook(weather_res)
         if chance is not None:
