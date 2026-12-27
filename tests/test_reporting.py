@@ -128,17 +128,21 @@ class ReportingTests(unittest.TestCase):
             "North-West": {"mean_ndvi": 0.45, "low_vigor_pct": 20.0, "valid_pct": 85.0},
             "South-East": {"mean_ndvi": 0.22, "low_vigor_pct": 70.0, "valid_pct": 5.0},
         }
-        result = replace(sample_outcome().satellite.result, quadrant_stats=stats)
+        result = replace(sample_outcome().satellite.result, quadrant_stats=stats, ndvi_std=0.12)
         md = generate_scouting_field_card(result)
         self.assertIn("4.5% scene cloud", md)
         self.assertIn("From center", md)
         self.assertIn("NW (", md)
+        self.assertIn("Mean − median NDVI skew:", md)
+        self.assertIn("Moderate NDVI variability", md)
         self.assertIn("Excluded from ranking (<10% usable pixels):", md)
         self.assertIn("South-East (5.0% usable)", md)
         card_html = generate_scouting_field_card_html(result)
         self.assertIn("4.5% scene cloud", card_html)
         self.assertIn("From center", card_html)
         self.assertIn("NW (", card_html)
+        self.assertIn("Mean − median NDVI skew:", card_html)
+        self.assertIn("Moderate NDVI variability", card_html)
         self.assertIn("Excluded from ranking (&lt;10% usable pixels):", card_html)
         self.assertIn("South-East (5.0% usable)", card_html)
 

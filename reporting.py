@@ -191,6 +191,12 @@ def generate_scouting_field_card(
     spread = quadrant_spread_summary(result.quadrant_stats)
     if spread is not None:
         lines.append(f"- **Eligible quadrant spread:** {spread[2]:.3f} NDVI (lowest {spread[0]} vs highest {spread[1]})")
+    skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
+    if skew is not None:
+        lines.append(f"- **Mean − median NDVI skew:** {skew[0]:+.3f} — {skew[1]}")
+    var_note = ndvi_variability_note(getattr(result, "ndvi_std", None))
+    if var_note:
+        lines.append(f"- **NDVI variability:** {var_note}")
     lines.extend([
         "",
         "| Order | Quadrant center | Latitude | Longitude | From center | Mean NDVI | Vs whole area | Usable pixels |",
@@ -319,6 +325,12 @@ def generate_scouting_field_card_html(
         f"<p><strong>Eligible quadrant spread:</strong> {spread[2]:.3f} NDVI (lowest {html.escape(spread[0])} vs highest {html.escape(spread[1])}).</p>\n"
         if spread is not None else ""
     )
+    skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
+    if skew is not None:
+        spread_html += f"<p><strong>Mean − median NDVI skew:</strong> {skew[0]:+.3f} — {html.escape(skew[1])}</p>\n"
+    var_note = ndvi_variability_note(getattr(result, "ndvi_std", None))
+    if var_note:
+        spread_html += f"<p><strong>NDVI variability:</strong> {html.escape(var_note)}</p>\n"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>CropScope scouting field card</title>
 <style>
