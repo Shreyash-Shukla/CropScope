@@ -754,7 +754,19 @@ def generate_analysis_bundle(
     ])
     files["README.txt"] = "\n".join(readme_lines)
     manifest = {
+        "schema_version": "1.0",
         "generated_at_utc": now.astimezone(timezone.utc).isoformat(),
+        "crop": outcome.request.crop,
+        "growth_stage": outcome.request.growth_stage,
+        "area": {
+            "south": area.south,
+            "west": area.west,
+            "north": area.north,
+            "east": area.east,
+            "area_ha": round(area.area_ha, 3),
+            "approx_perimeter_km": round(area.perimeter_km, 3),
+            "center_dms": format_dms(*area.center),
+        },
         "alignment_warnings": alignment_warnings,
         "files": sorted(files),
         "sha256": {
