@@ -460,14 +460,17 @@ def generate_crop_water_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "rain_mm", "et0_mm", "crop_etc_mm", "rain_minus_etc_mm",
+        "day_deficit_m3", "field_area_ha",
         "cumulative_rain_mm", "cumulative_etc_mm", "cumulative_balance_mm",
         "crop", "growth_stage", "kc", "kc_source", "forecast_timezone",
         "fetched_at_utc", "source_url", "saved_result",
     ))
     for day in plan.days:
+        day_deficit_m3 = round(max(0.0, day.etc_mm - day.rain_mm) * plan.field_area_ha * 10.0, 1)
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.et0_mm, day.etc_mm,
-            day.crop_balance_mm, day.cumulative_rain_mm, day.cumulative_etc_mm,
+            day.crop_balance_mm, day_deficit_m3, plan.field_area_ha,
+            day.cumulative_rain_mm, day.cumulative_etc_mm,
             day.cumulative_balance_mm, plan.crop, plan.growth_stage, plan.kc,
             plan.kc_source, weather.timezone, weather.fetched_at_utc.isoformat(),
             weather.source_url, outcome.weather.cached,

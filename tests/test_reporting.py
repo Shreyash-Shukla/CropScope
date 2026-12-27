@@ -301,6 +301,8 @@ class ReportingTests(unittest.TestCase):
         outcome = sample_outcome()
         rows = list(csv.DictReader(io.StringIO(generate_crop_water_csv(outcome))))
         self.assertEqual(len(rows), 7)
+        self.assertGreater(float(rows[0]["field_area_ha"]), 0)
+        self.assertGreater(float(rows[0]["day_deficit_m3"]), 0)
         self.assertEqual(rows[0]["crop_etc_mm"], "2.98")
         self.assertEqual(rows[2]["rain_minus_etc_mm"], "1.02")
         self.assertEqual(rows[2]["cumulative_balance_mm"], "-2.94")
