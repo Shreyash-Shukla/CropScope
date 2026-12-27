@@ -235,6 +235,7 @@ class ReportingTests(unittest.TestCase):
         })
         self.assertIsNone(data["weather"]["daylight_summary"])
         self.assertIsNone(data["weather"]["wind_speed_summary"])
+        self.assertIsNone(data["weather"]["calm_day_wind_directions"])
         self.assertIsNone(data["weather"]["humidity_range_summary"])
         self.assertEqual(data["weather"]["crop_water_plan"]["daily_etc_summary"]["mean_mm_day"], 2.98)
         self.assertEqual(data["weather"]["crop_water_plan"]["deficit_severity_tier"], "Surplus")

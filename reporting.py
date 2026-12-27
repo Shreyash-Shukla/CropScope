@@ -38,6 +38,7 @@ from agronomy import (
     water_balance_extremes,
     weekly_temp_summary,
     wind_drift_outlook,
+    wind_direction_on_calm_days,
     wind_speed_summary,
     summarize_canopy_health,
 )
@@ -1409,6 +1410,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "counts_by_compass": wind_dirs[2],
                 "dates_missing_direction": wind_dirs[3],
             } if wind_dirs is not None else None,
+            "calm_day_wind_directions": wind_direction_on_calm_days(weather_res),
             "low_rain_stretch": {
                 "start_date": low_rain[0].isoformat(),
                 "end_date": low_rain[1].isoformat(),
