@@ -1428,6 +1428,65 @@ def build_whatsapp_share_url(brief_text: str) -> str:
     return f"https://wa.me/?text={quote(brief_text)}"
 
 
+def generate_plain_text_summary(
+    outcome: AnalysisOutcome,
+    generated_at: datetime | None = None,
+) -> str:
+    """Generate a compact, emoji-free plain-text summary for email or low-bandwidth sharing."""
+    now_utc = generated_at or datetime.now(timezone.utc)
+    req = outcome.request
+    area = req.area
+    weather_res = outcome.weather.result if isinstance(outcome.weather.result, WeatherResult) else None
+    sat_res = outcome.satellite.result if isinstance(outcome.satellite.result, SatelliteResult) else None
+    lines = [
+        "CropScope Plain-Text Field Summary",
+        "----------------------------------",
+        f"Generated (UTC): {now_utc.strftime('%Y-%m-%d %H:%M UTC')}",
+        f"Crop: {req.crop} | Growth stage: {req.growth_stage}",
+        f"Area: {area.formatted_area()} | Perimeter: {area.perimeter_km:.3f} km",
+        f"Center: {area.center[0]:.5f}, {area.center[1]:.5f} ({format_dms(*area.center)})",
+    ]
+    for warning in source_alignment_warnings(outcome):
+        lines.append(f"Alignment warning: {warning}")
+    if weather_res:
+        summary = compute_agro_climatic_summary(weather_res)
+        plan = compute_crop_water_plan(weather_res, req.crop, req.growth_stage)
+        all_clear = all_clear_operation_days(weather_res)
+        w_status = "saved historical" if outcome.weather.cached else "live"
+        lines.extend([
+            "",
+            f"Weather ({w_status}, {weather_res.days[0].day} to {weather_res.days[-1].day}, {weather_res.timezone}):",
+            f"  Rain total: {summary.total_rain_mm:.1f} mm | Ref ET0: {summary.total_et0_mm:.1f} mm | Net P-ET0: {summary.net_balance_mm:+.1f} mm",
+            f"  Crop ETc (Kc={plan.kc:.2f}): {plan.total_etc_mm:.1f} mm | Crop net P-ETc: {plan.crop_net_balance_mm:+.1f} mm",
+            f"  All-clear candidate days: {len(all_clear)} of {len(summary.days)}",
+        ])
+    else:
+        lines.extend(["", "Weather: unavailable"])
+    if sat_res:
+        s_status = "saved" if outcome.satellite.cached else "live"
+        if sat_res.mean_ndvi is not None:
+            lines.extend([
+                "",
+                f"Satellite ({s_status}, scene {sat_res.scene_id}, acquired {sat_res.acquired_at_utc.date()}):",
+                f"  Mean NDVI: {sat_res.mean_ndvi:.3f} | Median NDVI: {sat_res.median_ndvi:.3f} | Usable pixels: {sat_res.valid_pixel_percent:.1f}%",
+            ])
+        else:
+            lines.extend(["", f"Satellite ({s_status}, scene {sat_res.scene_id}): insufficient clear pixels ({sat_res.valid_pixel_percent:.1f}%)."])
+    else:
+        lines.extend(["", "Satellite: unavailable"])
+    if outcome.suggestions:
+        lines.extend(["", "Suggested checks:"])
+        for idx, item in enumerate(outcome.suggestions, 1):
+            lines.append(f"  {idx}. {item.candidate.title} - {item.candidate.action}")
+    lines.extend([
+        "",
+        "Note: Decision support only. Forecast rain/ET0 are not soil moisture measurements,",
+        "and NDVI describes greenness rather than disease or yield. Verify conditions on site.",
+        "",
+    ])
+    return "\n".join(lines)
+
+
 def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | None = None) -> str:
     """Generate a self-contained, printable HTML5 visual advisory report."""
     now_utc = generated_at or datetime.now(timezone.utc)

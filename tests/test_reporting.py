@@ -24,6 +24,7 @@ from reporting import (
     generate_field_kml,
     generate_forecast_csv,
     generate_operations_csv,
+    generate_plain_text_summary,
     generate_quadrant_csv,
     generate_remaining_stops_text,
     generate_fieldwork_calendar,
@@ -633,6 +634,24 @@ class ReportingTests(unittest.TestCase):
         self.assertIsNone(generate_quadrant_csv(low_coverage))
         unsafe_scene = replace(sat, scene_id="=HYPERLINK('bad')")
         self.assertTrue(list(csv.DictReader(io.StringIO(generate_quadrant_csv(unsafe_scene))))[0]["scene_id"].startswith("'="))
+
+    def test_plain_text_summary_covers_full_partial_and_alignment_warnings(self):
+        base = sample_outcome()
+        text = generate_plain_text_summary(base, generated_at=NOW)
+        self.assertIn("CropScope Plain-Text Field Summary", text)
+        self.assertIn("Crop: wheat | Growth stage: Vegetative", text)
+        self.assertIn("Mean NDVI: 0.450", text)
+        self.assertIn("1. Check drainage", text)
+        partial = generate_plain_text_summary(sample_outcome(weather_ok=False, satellite_ok=False), generated_at=NOW)
+        self.assertIn("Weather: unavailable", partial)
+        self.assertIn("Satellite: unavailable", partial)
+        mixed = AnalysisOutcome(
+            base.request,
+            SourceState(base.weather.result, True, "Offline"),
+            SourceState(base.satellite.result, False, None),
+            base.suggestions, base.suggestion_source,
+        )
+        self.assertIn("Alignment warning: Mixed source provenance", generate_plain_text_summary(mixed, generated_at=NOW))
 
     def test_whatsapp_brief_labels_saved_historical_sources(self):
         base = sample_outcome()
