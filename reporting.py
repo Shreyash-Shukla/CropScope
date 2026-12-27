@@ -16,6 +16,7 @@ from agronomy import (
     all_clear_operation_days,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_etc_summary,
     crop_stage_water_comparison,
     cumulative_gdd_base10,
     daily_water_rates,
@@ -26,6 +27,7 @@ from agronomy import (
     generate_weather_alerts,
     get_growth_stage_guidance,
     humidity_outlook,
+    humidity_range_summary,
     longest_low_rain_run,
     longest_crop_deficit_run,
     largest_daily_crop_gap,
@@ -35,6 +37,7 @@ from agronomy import (
     water_balance_extremes,
     weekly_temp_summary,
     wind_drift_outlook,
+    wind_speed_summary,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, source_alignment_warnings
@@ -1197,7 +1200,10 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         daily_gap = largest_daily_crop_gap(crop_plan)
         chance = rain_chance_outlook(weather_res)
         wind_outlook = wind_drift_outlook(weather_res)
+        wind_range = wind_speed_summary(weather_res)
         hum_outlook = humidity_outlook(weather_res)
+        hum_range = humidity_range_summary(weather_res)
+        etc_range = crop_etc_summary(crop_plan)
         swing_outlook = diurnal_temp_range_outlook(weather_res)
         wind_dirs = wind_direction_summary(weather_res)
         all_clear = all_clear_operation_days(weather_res)
@@ -1223,6 +1229,12 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "crop_net_balance_mm": crop_plan.crop_net_balance_mm,
                 "estimated_deficit_mm": crop_plan.estimated_deficit_mm,
                 "rain_coverage_pct": rain_coverage_pct(crop_plan),
+                "daily_etc_summary": {
+                    "min_mm_day": etc_range[0],
+                    "mean_mm_day": etc_range[1],
+                    "max_mm_day": etc_range[2],
+                    "peak_date": etc_range[3].isoformat(),
+                } if etc_range is not None else None,
                 "deficit_m3": crop_plan.deficit_m3,
                 "deficit_liters_per_acre": crop_plan.deficit_liters_per_acre,
                 "status_label": crop_plan.status_label,
@@ -1277,12 +1289,26 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_at_or_above_15_kmh": wind_outlook[2],
                 "dates_missing_wind": wind_outlook[3],
             } if wind_outlook is not None else None,
+            "wind_speed_summary": {
+                "mean_kmh": wind_range[0],
+                "min_kmh": wind_range[1],
+                "max_kmh": wind_range[2],
+                "calm_days_below_15_kmh": wind_range[3],
+                "dates_missing_wind": wind_range[4],
+            } if wind_range is not None else None,
             "humidity_outlook": {
                 "highest_date": hum_outlook[0].isoformat(),
                 "highest_daily_mean_pct": hum_outlook[1],
                 "dates_at_or_above_80_pct": hum_outlook[2],
                 "dates_missing_humidity": hum_outlook[3],
             } if hum_outlook is not None else None,
+            "humidity_range_summary": {
+                "min_pct": hum_range[0],
+                "mean_pct": hum_range[1],
+                "max_pct": hum_range[2],
+                "dry_days_below_40_pct": hum_range[3],
+                "dates_missing_humidity": hum_range[4],
+            } if hum_range is not None else None,
             "diurnal_temp_range_outlook": {
                 "widest_date": swing_outlook[0].isoformat(),
                 "widest_swing_c": swing_outlook[1],
