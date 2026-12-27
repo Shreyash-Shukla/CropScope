@@ -357,6 +357,13 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("X-CROPSCOPE-FETCHED-UTC:20261101T120000Z", ical)
         self.assertIn("Daily forecast planning cue only", ical.replace("\r\n ", ""))
         self.assertEqual(ical.count("BEGIN:VEVENT"), 5)
+        dl_days = tuple(
+            replace(d, sunrise_local=f"{d.day.isoformat()}T06:45", sunset_local=f"{d.day.isoformat()}T17:15", daylight_seconds=37800.0)
+            for d in outcome.weather.result.days
+        )
+        dl_ical = generate_fieldwork_calendar(replace(outcome, weather=SourceState(replace(outcome.weather.result, days=dl_days), False, None)))
+        self.assertIn("Local daylight: 10 h 30 min", dl_ical.replace("\r\n ", ""))
+        self.assertIn("sunrise 06:45", dl_ical.replace("\r\n ", ""))
         self.assertIsNone(generate_fieldwork_calendar(sample_outcome(weather_ok=False)))
         self.assertTrue(all(len(line.encode("utf-8")) <= 75 for line in ical.split("\r\n") if line))
 

@@ -645,6 +645,13 @@ def generate_fieldwork_calendar(outcome: AnalysisOutcome) -> str | None:
             f"Potential windows: {', '.join(activities)}. "
             f"Rain {day.rain_mm:.1f} mm; max temperature {day.max_temp_c:.1f} C. "
         )
+        if day.daylight_seconds is not None:
+            sunrise = day.sunrise_local[11:16] if day.sunrise_local else "—"
+            sunset = day.sunset_local[11:16] if day.sunset_local else "—"
+            description += (
+                f"Local daylight: {daylight_label(day.daylight_seconds)} "
+                f"(sunrise {sunrise}, sunset {sunset}; astronomical only). "
+            )
         description += (
             f"Forecast time zone: {weather.timezone}. Fetched: {stamp}. "
             f"Source: {weather.source_url}. "
