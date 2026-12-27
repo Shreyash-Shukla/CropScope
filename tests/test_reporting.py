@@ -131,6 +131,10 @@ class ReportingTests(unittest.TestCase):
         md = generate_advisory_markdown(outcome, generated_at=NOW)
         self.assertIn("Longest forecast low-rain stretch", md)
         self.assertIn("2026-11-01 to 2026-11-01", md)
+        self.assertIn("Forecast rain share of estimated ETc:", md)
+        self.assertIn("Daily average rain / ET₀:", md)
+        self.assertIn("Weekly temperature envelope:", md)
+        self.assertIn("All-clear operation candidate days:", md)
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["weather"]["low_rain_stretch"], {
             "start_date": "2026-11-01", "end_date": "2026-11-01",

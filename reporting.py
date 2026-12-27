@@ -22,6 +22,7 @@ from agronomy import (
     diurnal_temp_range_outlook,
     evaluate_operational_windows,
     evaluate_operation_day,
+    evaporative_demand_tier,
     generate_weather_alerts,
     get_growth_stage_guidance,
     humidity_outlook,
@@ -822,6 +823,25 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         wind_outlook = wind_drift_outlook(weather_res)
         if wind_outlook is not None:
             lines.append(f"- **Daily peak wind vs 15 km/h spray rule:** {wind_outlook[2]} dates at or above threshold; highest {wind_outlook[1]:.1f} km/h on {wind_outlook[0].isoformat()}; {wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.")
+        rain_cov = rain_coverage_pct(crop_plan)
+        if rain_cov is not None:
+            lines.append(f"- **Forecast rain share of estimated ETc:** {rain_cov:.1f}% (capped at 100%; atmospheric estimate only).")
+        water_rates = daily_water_rates(weather_res)
+        if water_rates is not None:
+            lines.append(f"- **Daily average rain / ET₀:** {water_rates[0]:.2f} mm/day rain · {water_rates[1]:.2f} mm/day ET₀ ({evaporative_demand_tier(water_rates[1])} demand) · {water_rates[2]} date(s) ≥1 mm rain.")
+        temp_env = weekly_temp_summary(weather_res)
+        if temp_env is not None:
+            t_parts = [f"mean high {temp_env['mean_max_c']:.1f} °C"]
+            if temp_env["mean_min_c"] is not None:
+                t_parts.append(f"mean low {temp_env['mean_min_c']:.1f} °C")
+            if temp_env["overall_spread_c"] is not None:
+                t_parts.append(f"weekly span {temp_env['overall_spread_c']:.1f} °C")
+            lines.append(f"- **Weekly temperature envelope:** {' · '.join(t_parts)}.")
+        wind_dirs = wind_direction_summary(weather_res)
+        if wind_dirs is not None:
+            lines.append(f"- **Most frequent dominant wind direction:** {wind_dirs[0]} ({wind_dirs[1]} of {len(weather_res.days)} days; {wind_dirs[3]} missing).")
+        all_clear = all_clear_operation_days(weather_res)
+        lines.append(f"- **All-clear operation candidate days:** {len(all_clear)} of {len(weather_res.days)} days pass machinery, spraying, and scouting screening rules.")
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:
             lines.append(f"- **Longest forecast low-rain stretch:** {low_rain[2]} day(s), {low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({weather_res.timezone}; each day <1 mm forecast rain, not guaranteed dry hours).")
