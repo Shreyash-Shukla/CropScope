@@ -52,6 +52,7 @@ from location import (
     sentinel2_coverage_note,
 )
 from models import SatelliteResult, WeatherResult
+from recommendations import priority_label
 from satellite import (
     active_vegetation_pct,
     compare_quadrant_ndvi,
@@ -715,6 +716,7 @@ def generate_scouting_checklist(
         state = "x" if item.candidate.id in marked else " "
         lines.extend((
             f"- [{state}] {item.candidate.title}",
+            f"  - Priority: {priority_label(item.candidate.priority)}",
             f"  - Check: {item.candidate.action}",
             f"  - Evidence: {' '.join(piece.text for piece in item.evidence)}",
         ))
@@ -1253,6 +1255,8 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             {
                 "id": s.candidate.id,
                 "title": s.candidate.title,
+                "priority": s.candidate.priority,
+                "priority_label": priority_label(s.candidate.priority),
                 "action": s.candidate.action,
                 "evidence": [e.text for e in s.evidence],
             }
