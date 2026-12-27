@@ -82,14 +82,23 @@ class ReportingTests(unittest.TestCase):
         self.assertNotIn("South-East", partial)
         pts = scouting_waypoints(result)
         self.assertTrue(all(point["distance_from_center_m"] > 0 for point in pts))
+        by_q = {point["quadrant"]: point for point in pts}
+        self.assertEqual(by_q["North-West"]["compass_from_center"], "NW")
+        self.assertEqual(by_q["North-East"]["compass_from_center"], "NE")
+        self.assertTrue(0 <= by_q["North-West"]["bearing_from_center_deg"] < 360)
         qrows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(result))))
         self.assertTrue(all(int(r["distance_from_center_m"]) > 0 for r in qrows))
         self.assertEqual(qrows[0]["scene_cloud_pct"], "4.5")
         self.assertEqual(qrows[0]["scene_usable_pixel_pct"], "92.5")
         gpx = generate_scouting_waypoints_gpx(result)
-        self.assertIn("m from center", gpx)
+        self.assertIn("from center", gpx)
+        self.assertIn("NW (", gpx)
+        self.assertIn("NE (", gpx)
+        self.assertIn("°)", gpx)
         wp_geojson = json.loads(generate_scouting_waypoints_geojson(result))
         self.assertTrue(all(f["properties"]["distance_from_center_m"] > 0
+                            for f in wp_geojson["features"] if f["geometry"]["type"] == "Point"))
+        self.assertTrue(all("compass_from_center" in f["properties"] and "bearing_from_center_deg" in f["properties"]
                             for f in wp_geojson["features"] if f["geometry"]["type"] == "Point"))
         done = generate_remaining_stops_text(result, {"North-East", "North-West"})
         self.assertIn("All 2 eligible quadrants are marked visited", done)
@@ -169,7 +178,8 @@ class ReportingTests(unittest.TestCase):
         ranked_kml = generate_field_kml(replace(mixed, satellite=SourceState(q_sat, False, None)))
         self.assertIn("Priority 1 · North-West center", ranked_kml)
         self.assertIn("Unranked · South-East center", ranked_kml)
-        self.assertIn("m from center", ranked_kml)
+        self.assertIn("NW (", ranked_kml)
+        self.assertIn("from center", ranked_kml)
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()

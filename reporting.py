@@ -37,7 +37,7 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, source_alignment_warnings
-from location import area_to_geojson, distance_from_center_km, format_dms, generate_area_geojson_str
+from location import area_to_geojson, bearing_deg, compass_bearing, distance_from_center_km, format_dms, generate_area_geojson_str
 from models import SatelliteResult, WeatherResult
 from satellite import (
     active_vegetation_pct,
@@ -91,6 +91,8 @@ def scouting_waypoints(result: SatelliteResult) -> list[dict]:
             "low_vigor_pct": round(low_vigor_pct, 1),
             "valid_pct": round(valid_pct, 1),
             "distance_from_center_m": round(distance_from_center_km(area, lat, lon) * 1000.0),
+            "bearing_from_center_deg": bearing_deg(area.center[0], area.center[1], lat, lon),
+            "compass_from_center": compass_bearing(area.center[0], area.center[1], lat, lon),
         })
     return waypoints
 
@@ -115,6 +117,8 @@ def generate_scouting_waypoints_geojson(result: SatelliteResult) -> str | None:
                 "low_vigor_pct": point["low_vigor_pct"],
                 "valid_pixel_pct": point["valid_pct"],
                 "distance_from_center_m": point["distance_from_center_m"],
+                "bearing_from_center_deg": point["bearing_from_center_deg"],
+                "compass_from_center": point["compass_from_center"],
                 "scene_id": result.scene_id,
                 "acquired_at_utc": result.acquired_at_utc.isoformat(),
                 "description": "Navigation cue at quadrant center; not the location of a verified stressed plant.",
@@ -147,7 +151,8 @@ def generate_scouting_waypoints_gpx(result: SatelliteResult) -> str | None:
         })
         ET.SubElement(marker, tag("name")).text = f"{rank}. {row['quadrant']} center"
         ET.SubElement(marker, tag("desc")).text = (
-            f"Approx. {point['distance_from_center_m']} m from center; "
+            f"Approx. {point['distance_from_center_m']} m {point['compass_from_center']} "
+            f"({point['bearing_from_center_deg']:.1f}°) from center; "
             f"Mean NDVI {row['mean_ndvi']:.3f}; {row['low_vigor_pct']:.1f}% sparse/bare; "
             f"{row['valid_pct']:.1f}% usable pixels. Scene {result.scene_id}; "
             f"acquired {result.acquired_at_utc.isoformat()}. "
@@ -396,7 +401,8 @@ def generate_field_kml(outcome: AnalysisOutcome) -> str:
             rank_label = f"Priority {ranks[q_name]} · " if q_name in ranks else "Unranked · "
             ET.SubElement(marker, tag("name")).text = f"{rank_label}{q_name} center"
             ET.SubElement(marker, tag("description")).text = (
-                f"Approx. {point['distance_from_center_m']} m from center; "
+                f"Approx. {point['distance_from_center_m']} m {point['compass_from_center']} "
+                f"({point['bearing_from_center_deg']:.1f}°) from center; "
                 f"Mean NDVI {point['mean_ndvi']:.3f}; sparse/bare {point['low_vigor_pct']:.1f}%; "
                 f"usable pixels {point['valid_pct']:.1f}%. Scene {satellite.scene_id}; "
                 f"acquired {satellite.acquired_at_utc.isoformat()}. "
