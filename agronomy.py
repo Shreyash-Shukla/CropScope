@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from models import ForecastDay, WeatherResult
+from weather import wind_compass
 
 
 COMMON_CROPS: tuple[str, ...] = (
@@ -204,6 +205,22 @@ def wind_speed_summary(weather: WeatherResult) -> tuple[float, float, float, int
     max_v = round(max(values), 1)
     calm = sum(1 for v in values if v < 15.0)
     return mean_v, min_v, max_v, calm, len(weather.days) - len(values)
+
+
+def wind_direction_on_calm_days(weather: WeatherResult) -> dict[str, int] | None:
+    """Count dominant wind compass directions specifically on calm days (<15 km/h peak wind)."""
+    counts: dict[str, int] = {}
+    for day in weather.days:
+        if (
+            day.wind_speed_max_kmh is not None
+            and day.wind_speed_max_kmh < 15.0
+            and day.wind_direction_deg is not None
+        ):
+            label = wind_compass(day.wind_direction_deg)
+            counts[label] = counts.get(label, 0) + 1
+    if not counts:
+        return None
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
 
 def humidity_outlook(weather: WeatherResult) -> tuple[date, float, int, int] | None:

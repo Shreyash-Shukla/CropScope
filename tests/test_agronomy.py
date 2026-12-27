@@ -37,6 +37,7 @@ from agronomy import (
     heat_stress_outlook,
     thermal_risk_summary,
     wind_drift_outlook,
+    wind_direction_on_calm_days,
     wind_speed_summary,
     weekly_temp_summary,
     water_balance_extremes,
@@ -47,6 +48,18 @@ from models import ForecastDay, WeatherResult
 
 
 class AgronomyTests(unittest.TestCase):
+    def test_wind_direction_on_calm_days_filters_windy_and_missing(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 24, 2, wind_speed_max_kmh=10.0, wind_direction_deg=90.0),
+            ForecastDay(start + timedelta(days=1), 0, 24, 2, wind_speed_max_kmh=12.0, wind_direction_deg=85.0),
+            ForecastDay(start + timedelta(days=2), 0, 24, 2, wind_speed_max_kmh=18.0, wind_direction_deg=270.0),
+            ForecastDay(start + timedelta(days=3), 0, 24, 2, wind_speed_max_kmh=8.0, wind_direction_deg=None),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(wind_direction_on_calm_days(weather), {"E": 2})
+        self.assertIsNone(wind_direction_on_calm_days(WeatherResult(SAMPLE_AREA, days[2:], "UTC", start, "http://test")))
+
     def test_wind_speed_summary_stats_and_missing(self):
         start = date(2026, 11, 1)
         days = (
