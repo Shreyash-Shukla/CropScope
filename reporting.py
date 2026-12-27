@@ -1681,6 +1681,14 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"<p><strong>Net P − ET₀ extremes:</strong> driest {extremes[0].isoformat()} "
                 f"({extremes[1]:+.1f} mm) · wettest {extremes[2].isoformat()} ({extremes[3]:+.1f} mm).</p>"
             )
+        thermal_risks = thermal_risk_summary(weather_res)
+        weather_html += (
+            f"<p><strong>Thermal risk day counts:</strong> {thermal_risks['heat_warning_days']} heat (≥35 °C) · "
+            f"{thermal_risks['extreme_heat_days']} extreme heat (≥38 °C) · "
+            f"{thermal_risks['cold_advisory_days']} cold (≤5 °C) · "
+            f"{thermal_risks['frost_hazard_days']} frost (≤2 °C) · "
+            f"{thermal_risks['missing_min_temp_days']} missing min temp.</p>"
+        )
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:
             weather_html += (
@@ -1700,10 +1708,18 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                     f"<tr><td>{day.day.isoformat()}</td><td>{esc(sunrise)}</td>"
                     f"<td>{esc(sunset)}</td><td>{esc(duration)}</td></tr>"
                 )
+            mean_dl = mean_daylight_seconds(weather_res)
+            sr_range = sunrise_sunset_range(weather_res)
+            dl_notes = []
+            if mean_dl is not None:
+                dl_notes.append(f"Mean daylight: {daylight_label(mean_dl)}")
+            if sr_range is not None:
+                dl_notes.append(f"Sunrise: {sr_range[0]}–{sr_range[1]} · Sunset: {sr_range[2]}–{sr_range[3]} (local)")
             weather_html += (
                 f"<h3>Local daylight ({esc(weather_res.timezone)})</h3>"
                 "<p>Daylight is astronomical availability, not a verified safe fieldwork window.</p>"
-                "<table><thead><tr><th>Date</th><th>Sunrise</th><th>Sunset</th><th>Daylight</th></tr></thead>"
+                + (f"<p>{esc(' · '.join(dl_notes))}.</p>" if dl_notes else "")
+                + "<table><thead><tr><th>Date</th><th>Sunrise</th><th>Sunset</th><th>Daylight</th></tr></thead>"
                 f"<tbody>{''.join(daylight_rows)}</tbody></table>"
             )
 

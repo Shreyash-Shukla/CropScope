@@ -227,6 +227,11 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("1 heat (≥35 °C)", rich_md)
         self.assertIn("Mean daylight: 10 h 40 min", rich_md)
         self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_md)
+        rich_html = generate_advisory_html(rich_outcome, generated_at=NOW)
+        self.assertIn("Thermal risk day counts:", rich_html)
+        self.assertIn("1 heat (≥35 °C)", rich_html)
+        self.assertIn("Mean daylight: 10 h 40 min", rich_html)
+        self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_html)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):
