@@ -372,6 +372,7 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[2]["frost_hazard_le_2c"], "")
         self.assertEqual(rows[2]["wind_beaufort"], "")
         self.assertEqual(rows[2]["wind_direction_compass"], "")
+        self.assertEqual(rows[2]["daylight_hhmm"], "")
         self.assertEqual(rows[2]["net_p_minus_et0_mm"], "0.5")
         self.assertEqual(rows[2]["forecast_timezone"], "Asia/Kolkata")
         self.assertEqual(rows[2]["fetched_at_utc"], NOW.isoformat())
@@ -671,6 +672,7 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(data["weather"]["days"][0]["daylight_seconds"], 37200.0)
         self.assertIn("wind_direction_deg", generate_forecast_csv(outcome))
         self.assertIn("sunrise_local", generate_forecast_csv(outcome))
+        self.assertIn("10 h 20 min", generate_forecast_csv(outcome))
         self.assertIn("Local daylight", generate_advisory_html(outcome, generated_at=NOW))
         self.assertIn("Highest daily maximum precipitation probability", generate_advisory_html(outcome, generated_at=NOW))
 
