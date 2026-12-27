@@ -311,6 +311,19 @@ def evaporative_demand_tier(et0_mm_day: float) -> str:
     return "Very high"
 
 
+def deficit_severity_tier(net_balance_mm: float) -> str:
+    """Classify 7-day atmospheric P − ETc balance without implying measured soil moisture."""
+    if net_balance_mm >= 10.0:
+        return "Surplus"
+    if net_balance_mm >= -5.0:
+        return "Near-balanced"
+    if net_balance_mm >= -15.0:
+        return "Mild deficit"
+    if net_balance_mm >= -30.0:
+        return "Moderate deficit"
+    return "High deficit"
+
+
 def daily_water_rates(weather: WeatherResult) -> tuple[float, float, int, date, float] | None:
     """Compute average daily rain and ET₀ rates plus count of ≥1 mm rain days."""
     if not weather.days:

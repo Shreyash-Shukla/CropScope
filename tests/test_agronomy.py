@@ -13,6 +13,7 @@ from agronomy import (
     crop_etc_summary,
     crop_stage_water_comparison,
     daily_water_rates,
+    deficit_severity_tier,
     evaporative_demand_tier,
     compare_forecast_days,
     cumulative_gdd_base10,
@@ -265,6 +266,13 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(water_balance_extremes(weather), (start, -5.0, start + timedelta(days=1), 10.0))
         self.assertIsNone(water_balance_extremes(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
+
+    def test_deficit_severity_tier_bands(self):
+        self.assertEqual(deficit_severity_tier(12.0), "Surplus")
+        self.assertEqual(deficit_severity_tier(0.0), "Near-balanced")
+        self.assertEqual(deficit_severity_tier(-10.0), "Mild deficit")
+        self.assertEqual(deficit_severity_tier(-25.0), "Moderate deficit")
+        self.assertEqual(deficit_severity_tier(-35.0), "High deficit")
 
     def test_evaporative_demand_tier_bands(self):
         self.assertEqual(evaporative_demand_tier(1.2), "Low")
