@@ -49,6 +49,7 @@ from satellite import (
     dominant_canopy_zone,
     excluded_scouting_quadrants,
     ndvi_skew_note,
+    ndvi_variability_note,
     pixel_grid_summary,
     quadrant_spread_summary,
     rank_scouting_quadrants,
@@ -1055,6 +1056,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
             if skew is not None:
                 lines.append(f"- **Mean − Median NDVI Skew:** {skew[0]:+.3f} — {skew[1]}")
+            var_note = ndvi_variability_note(getattr(sat_res, "ndvi_std", None))
+            if var_note:
+                lines.append(f"- **NDVI Variability:** {var_note}")
             if mean_savi is not None:
                 lines.append(f"- **Mean SAVI (Soil-Adjusted):** {mean_savi:.3f}")
             uniformity = getattr(sat_res, "uniformity_score_pct", None)
@@ -1390,6 +1394,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "ndvi_skew": {"delta": skew[0], "summary": skew[1]} if skew is not None else None,
             "mean_savi": getattr(sat_res, "mean_savi", None),
             "ndvi_std": getattr(sat_res, "ndvi_std", None),
+            "ndvi_variability_note": ndvi_variability_note(getattr(sat_res, "ndvi_std", None)),
             "uniformity_score_pct": getattr(sat_res, "uniformity_score_pct", None),
             "quadrant_stats": getattr(sat_res, "quadrant_stats", None),
             "scouting_order": rank_scouting_quadrants(getattr(sat_res, "quadrant_stats", None)),
@@ -1819,6 +1824,9 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
         if skew is not None:
             diag_parts.append(f"<p><strong>Mean − median NDVI skew:</strong> {skew[0]:+.3f} — {esc(skew[1])}</p>")
+        var_note = ndvi_variability_note(getattr(sat_res, "ndvi_std", None))
+        if var_note:
+            diag_parts.append(f"<p><strong>NDVI variability:</strong> {esc(var_note)}</p>")
         grid = pixel_grid_summary(sat_res)
         if grid is not None:
             diag_parts.append(

@@ -180,6 +180,11 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Unranked · South-East center", ranked_kml)
         self.assertIn("NW (", ranked_kml)
         self.assertIn("from center", ranked_kml)
+        var_sat = replace(mixed.satellite.result, ndvi_std=0.18)
+        var_outcome = replace(mixed, satellite=SourceState(var_sat, False, None))
+        self.assertIn("High NDVI variability", generate_advisory_markdown(var_outcome, generated_at=NOW))
+        self.assertIn("High NDVI variability", json.loads(generate_advisory_json(var_outcome, generated_at=NOW))["satellite"]["ndvi_variability_note"])
+        self.assertIn("High NDVI variability", generate_advisory_html(var_outcome, generated_at=NOW))
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()
