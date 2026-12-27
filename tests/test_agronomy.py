@@ -35,6 +35,7 @@ from agronomy import (
     diurnal_temp_range_outlook,
     frost_risk_outlook,
     heat_stress_outlook,
+    thermal_risk_summary,
     wind_drift_outlook,
     wind_speed_summary,
     weekly_temp_summary,
@@ -93,6 +94,32 @@ class AgronomyTests(unittest.TestCase):
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(humidity_outlook(weather), (start + timedelta(days=3), 88.0, 2, 1))
         self.assertIsNone(humidity_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
+
+    def test_thermal_risk_summary_counts_all_bands(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 22.0, 2, min_temp_c=10.0),
+            ForecastDay(start + timedelta(days=1), 0, 35.0, 5, min_temp_c=5.0),
+            ForecastDay(start + timedelta(days=2), 0, 38.0, 6, min_temp_c=2.0),
+            ForecastDay(start + timedelta(days=3), 0, 40.5, 6, min_temp_c=-1.0),
+            ForecastDay(start + timedelta(days=4), 0, 31.0, 4, min_temp_c=None),
+        )
+        summary = thermal_risk_summary(WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test"))
+        self.assertEqual(summary, {
+            "heat_warning_days": 3,
+            "extreme_heat_days": 2,
+            "cold_advisory_days": 3,
+            "frost_hazard_days": 2,
+            "missing_min_temp_days": 1,
+        })
+        empty = thermal_risk_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test"))
+        self.assertEqual(empty, {
+            "heat_warning_days": 0,
+            "extreme_heat_days": 0,
+            "cold_advisory_days": 0,
+            "frost_hazard_days": 0,
+            "missing_min_temp_days": 0,
+        })
 
     def test_frost_risk_outlook_counts_cold_and_frost_nights(self):
         start = date(2026, 11, 1)

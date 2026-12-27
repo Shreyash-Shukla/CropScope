@@ -272,6 +272,17 @@ def frost_risk_outlook(weather: WeatherResult) -> tuple[date, float, int, int, i
     return coldest.day, coldest.min_temp_c, cold_days, frost_days, len(weather.days) - len(available)
 
 
+def thermal_risk_summary(weather: WeatherResult) -> dict[str, int]:
+    """Count heat, extreme-heat, cold, frost, and missing min-temp forecast days."""
+    return {
+        "heat_warning_days": sum(day.max_temp_c >= 35.0 for day in weather.days),
+        "extreme_heat_days": sum(day.max_temp_c >= 38.0 for day in weather.days),
+        "cold_advisory_days": sum(day.min_temp_c is not None and day.min_temp_c <= 5.0 for day in weather.days),
+        "frost_hazard_days": sum(day.min_temp_c is not None and day.min_temp_c <= 2.0 for day in weather.days),
+        "missing_min_temp_days": sum(day.min_temp_c is None for day in weather.days),
+    }
+
+
 def evaporative_demand_tier(et0_mm_day: float) -> str:
     """Classify average daily reference ET₀ demand into plain-language FAO-56 bands."""
     if et0_mm_day < 2.0:
