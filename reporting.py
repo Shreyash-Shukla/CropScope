@@ -201,7 +201,8 @@ def generate_scouting_field_card(
         delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
         lines.append(
             f"| {order} | {row['quadrant']} | {point['latitude']:.6f} | {point['longitude']:.6f} | "
-            f"~{point['distance_from_center_m']} m | {row['mean_ndvi']:.3f} | {delta} | {row['valid_pct']:.1f}% |"
+            f"~{point['distance_from_center_m']} m {point['compass_from_center']} ({point['bearing_from_center_deg']:.0f}°) | "
+            f"{row['mean_ndvi']:.3f} | {delta} | {row['valid_pct']:.1f}% |"
         )
     lines.extend((
         "", "## On-site observations", "",
@@ -262,7 +263,8 @@ def generate_remaining_stops_text(
         point = points[row["quadrant"]]
         lines.append(
             f"{order}. {row['quadrant']}: {point['latitude']:.6f}, {point['longitude']:.6f} "
-            f"(≈{point['distance_from_center_m']} m from center · mean NDVI {row['mean_ndvi']:.3f}, {row['valid_pct']:.0f}% clear)"
+            f"(≈{point['distance_from_center_m']} m {point['compass_from_center']} from center · "
+            f"mean NDVI {row['mean_ndvi']:.3f}, {row['valid_pct']:.0f}% clear)"
         )
     lines.append("Navigation cues only; verify crop conditions on site.")
     return "\n".join(lines)
@@ -296,7 +298,8 @@ def generate_scouting_field_card_html(
         delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
         table_rows.append(
             f"<tr><td>{priority}</td><td>{quadrant}</td><td>{point['latitude']:.6f}, {point['longitude']:.6f}</td>"
-            f"<td>~{point['distance_from_center_m']} m</td><td>{row['mean_ndvi']:.3f}</td><td>{delta}</td><td>{row['valid_pct']:.1f}%</td></tr>"
+            f"<td>~{point['distance_from_center_m']} m {html.escape(point['compass_from_center'])} ({point['bearing_from_center_deg']:.0f}°)</td>"
+            f"<td>{row['mean_ndvi']:.3f}</td><td>{delta}</td><td>{row['valid_pct']:.1f}%</td></tr>"
         )
         raw_note = notes.get(row["quadrant"]) if isinstance(notes, dict) else None
         note_html = (
