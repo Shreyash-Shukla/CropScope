@@ -130,6 +130,19 @@ def sunrise_sunset_range(weather: WeatherResult) -> tuple[str, str, str, str] | 
     return min(sunrises), max(sunrises), min(sunsets), max(sunsets)
 
 
+def optional_data_coverage(weather: WeatherResult) -> dict[str, int]:
+    """Count how many forecast dates include each optional microclimate or daylight field."""
+    return {
+        "total_days": len(weather.days),
+        "min_temp_days": sum(day.min_temp_c is not None for day in weather.days),
+        "wind_speed_days": sum(day.wind_speed_max_kmh is not None for day in weather.days),
+        "wind_direction_days": sum(day.wind_direction_deg is not None for day in weather.days),
+        "rain_probability_days": sum(day.rain_probability_pct is not None for day in weather.days),
+        "humidity_days": sum(day.humidity_mean_pct is not None for day in weather.days),
+        "daylight_days": sum(day.daylight_seconds is not None for day in weather.days),
+    }
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

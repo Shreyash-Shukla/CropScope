@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, mean_daylight_seconds, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -57,6 +57,25 @@ class WeatherTests(unittest.TestCase):
         weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
         self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
         self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
+    def test_optional_data_coverage_counts_present_fields(self):
+        from models import ForecastDay, WeatherResult
+        from datetime import date, timedelta
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0, 20, 2, min_temp_c=10.0, wind_speed_max_kmh=8.0, humidity_mean_pct=65.0),
+            ForecastDay(start + timedelta(days=1), 0, 21, 2, wind_direction_deg=180.0, rain_probability_pct=30.0, daylight_seconds=36000.0),
+        )
+        cov = optional_data_coverage(WeatherResult(self.area, days, "UTC", self.now, "https://example.test"))
+        self.assertEqual(cov, {
+            "total_days": 2,
+            "min_temp_days": 1,
+            "wind_speed_days": 1,
+            "wind_direction_days": 1,
+            "rain_probability_days": 1,
+            "humidity_days": 1,
+            "daylight_days": 1,
+        })
 
     def test_sunrise_sunset_range_skips_polar_and_missing(self):
         from models import ForecastDay, WeatherResult
