@@ -129,7 +129,7 @@ from reporting import (
     scouting_waypoints,
 )
 from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
-from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
+from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
@@ -2405,6 +2405,7 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
     base_url = getattr(st.context, "url", None)
     if base_url:
         with st.expander("🔗 Share this field setup", expanded=False):
+            st.caption(f"Setup included: {build_setup_summary(outcome.request)}")
             st.code(build_setup_url(base_url, outcome.request), language="text")
             st.caption("Copy this link to reopen the same rectangle, crop, and growth stage on this CropScope deployment. It contains no weather, imagery, or account data. Run a new analysis after opening it. Localhost links work only on this computer.")
 

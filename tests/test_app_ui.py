@@ -422,6 +422,17 @@ class AppUITests(unittest.TestCase):
         self.assertEqual(len(expanders), 1)
         code_blocks = [c.value for c in at.code if "CropScope Field Brief" in c.value]
         self.assertEqual(len(code_blocks), 1)
+        # Verify Share Setup expander + summary render when a deployment URL is present
+        at_share = AppTest.from_file(APP_PATH, default_timeout=20)
+        at_share.run()
+        at_share.radio[0].set_value("Use sample preset")
+        at_share.session_state["analysis_request"] = req
+        at_share.session_state["analysis_outcome"] = outcome
+        fake_ctx = unittest.mock.Mock(url="https://cropscope.example/app")
+        with unittest.mock.patch("streamlit.context", fake_ctx):
+            at_share.run()
+        self.assertFalse(at_share.exception)
+        self.assertTrue(any("Setup included:" in c.value for c in at_share.caption))
 
     def test_relative_humidity_timeline_renders_when_available(self):
         from datetime import date, datetime, timedelta, timezone
