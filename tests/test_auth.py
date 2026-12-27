@@ -15,6 +15,7 @@ from auth import (
     SESSION_FARMER_KEY,
     build_parcel_comparison_rows,
     compute_scan_trend_metrics,
+    export_parcel_comparison_csv,
     export_scans_csv,
     summarize_parcel_coverage,
     get_active_field,
@@ -313,6 +314,23 @@ class TestAuthSession(unittest.TestCase):
         self.assertIn("'=MaliciousPlot", csv_out)
         self.assertIn("Wheat,Vegetative", csv_out)
 
+
+    def test_export_parcel_comparison_csv_sanitizes_formula_cells(self):
+        import csv
+        import io
+        fields = [
+            {"id": "f1", "name": "=North Plot", "area_ha": 10.0, "area_acres": 24.7, "irrigation_source": "Canal",
+             "bbox_south": 29.748, "bbox_west": 77.048, "bbox_north": 29.752, "bbox_east": 77.052},
+        ]
+        scans = [
+            {"field_id": "f1", "crop_name": "Wheat", "growth_stage": "Vegetative",
+             "mean_ndvi": 0.48, "net_water_mm": -10.5, "safe_to_spray_48h": True, "scanned_at": "2026-11-10T10:00:00+00:00"},
+        ]
+        rows = list(csv.DictReader(io.StringIO(export_parcel_comparison_csv(fields, scans))))
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["Parcel"].startswith("'="))
+        self.assertEqual(rows[0]["Latest Crop"], "Wheat")
+        self.assertEqual(rows[0]["48h Spray"], "Safe")
 
     def test_summarize_parcel_coverage_counts_scanned_and_trend_ready(self):
         fields = [

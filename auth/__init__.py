@@ -8,6 +8,7 @@ from auth.fields_ui import (
 from auth.history import (
     build_parcel_comparison_rows,
     compute_scan_trend_metrics,
+    export_parcel_comparison_csv,
     export_scans_csv,
     record_scan_outcome,
     render_farm_analytics_panel,
@@ -49,5 +50,6 @@ __all__ = [
     "compute_scan_trend_metrics",
     "build_parcel_comparison_rows",
     "summarize_parcel_coverage",
+    "export_parcel_comparison_csv",
     "export_scans_csv",
 ]

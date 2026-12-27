@@ -295,6 +295,28 @@ def summarize_parcel_coverage(
     }
 
 
+def export_parcel_comparison_csv(
+    fields: List[Dict[str, Any]],
+    scans: List[Dict[str, Any]],
+) -> str:
+    """Serialize latest multi-parcel health & water comparison rows to CSV."""
+    rows = build_parcel_comparison_rows(fields, scans)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    headers = [
+        "Parcel", "Area (ha)", "Area (ac)", "Irrigation",
+        "Latest Crop", "Stage", "Mean NDVI", "Net Water (mm)",
+        "48h Spray", "Last Scanned",
+    ]
+    writer.writerow(headers)
+    for row in rows:
+        writer.writerow([
+            _csv_safe_text(row[h]) if isinstance(row[h], str) else (row[h] if row[h] is not None else "")
+            for h in headers
+        ])
+    return buf.getvalue()
+
+
 def export_scans_csv(
     scans: List[Dict[str, Any]],
     fields_by_id: Optional[Dict[str, Dict[str, Any]]] = None,
@@ -404,6 +426,14 @@ def _render_trend_and_csv_widgets(
         )
         comp_rows = build_parcel_comparison_rows(fields, scans)
         st.dataframe(pd.DataFrame(comp_rows), hide_index=True, width="stretch")
+        st.download_button(
+            "📥 Export Parcel Comparison (CSV)",
+            data=export_parcel_comparison_csv(fields, scans),
+            file_name="cropscope_parcel_comparison.csv",
+            mime="text/csv",
+            key=f"{key_prefix}_export_parcels_csv",
+            use_container_width=True,
+        )
 
     fields_by_id = {f["id"]: f for f in fields if "id" in f}
     csv_text = export_scans_csv(scans, fields_by_id=fields_by_id)
