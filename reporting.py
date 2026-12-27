@@ -1547,6 +1547,21 @@ def generate_plain_text_summary(
             f"  Crop ETc (Kc={plan.kc:.2f}): {plan.total_etc_mm:.1f} mm | Crop net P-ETc: {plan.crop_net_balance_mm:+.1f} mm",
             f"  All-clear candidate days: {len(all_clear)} of {len(summary.days)}",
         ])
+        tr = thermal_risk_summary(weather_res)
+        lines.append(
+            f"  Thermal risk days: {tr['heat_warning_days']} heat (>=35 C) | "
+            f"{tr['extreme_heat_days']} extreme (>=38 C) | {tr['cold_advisory_days']} cold (<=5 C) | "
+            f"{tr['frost_hazard_days']} frost (<=2 C) | {tr['missing_min_temp_days']} missing min"
+        )
+        mean_dl = mean_daylight_seconds(weather_res)
+        sr_range = sunrise_sunset_range(weather_res)
+        if mean_dl is not None or sr_range is not None:
+            dl_parts = []
+            if mean_dl is not None:
+                dl_parts.append(f"Mean {daylight_label(mean_dl)}")
+            if sr_range is not None:
+                dl_parts.append(f"Sunrise {sr_range[0]}-{sr_range[1]} | Sunset {sr_range[2]}-{sr_range[3]}")
+            lines.append(f"  Daylight (local): {' | '.join(dl_parts)}")
     else:
         lines.extend(["", "Weather: unavailable"])
     if sat_res:
