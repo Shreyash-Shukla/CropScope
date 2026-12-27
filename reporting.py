@@ -172,21 +172,26 @@ def generate_scouting_field_card(
     scene_id = html.escape(result.scene_id).replace("|", "\\|")
     lines = [
         "# CropScope scouting field card", "",
-        f"- **Scene:** {scene_id}",
+        f"- **Scene:** {scene_id} ({result.scene_cloud_percent:.1f}% scene cloud · {result.valid_pixel_percent:.1f}% usable pixels in rectangle)",
         f"- **Acquired (UTC):** {result.acquired_at_utc.isoformat()}",
         f"- **Fetched (UTC):** {result.fetched_at_utc.isoformat()}",
         f"- **Analysis rectangle bounds:** south {area.south:.6f}°, west {area.west:.6f}°, north {area.north:.6f}°, east {area.east:.6f}°",
         "- **Scouting rule:** lower mean NDVI first; only quadrants with at least 10% usable pixels",
-        "",
-        "| Order | Quadrant center | Latitude | Longitude | Mean NDVI | Vs whole area | Usable pixels |",
-        "| ---: | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
+    spread = quadrant_spread_summary(result.quadrant_stats)
+    if spread is not None:
+        lines.append(f"- **Eligible quadrant spread:** {spread[2]:.3f} NDVI (lowest {spread[0]} vs highest {spread[1]})")
+    lines.extend([
+        "",
+        "| Order | Quadrant center | Latitude | Longitude | From center | Mean NDVI | Vs whole area | Usable pixels |",
+        "| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
     for order, row in enumerate(ranked, 1):
         point = points[row["quadrant"]]
         delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
         lines.append(
             f"| {order} | {row['quadrant']} | {point['latitude']:.6f} | {point['longitude']:.6f} | "
-            f"{row['mean_ndvi']:.3f} | {delta} | {row['valid_pct']:.1f}% |"
+            f"~{point['distance_from_center_m']} m | {row['mean_ndvi']:.3f} | {delta} | {row['valid_pct']:.1f}% |"
         )
     lines.extend((
         "", "## On-site observations", "",
@@ -281,7 +286,7 @@ def generate_scouting_field_card_html(
         delta = f"{row['delta_vs_field_ndvi']:+.3f}" if row["delta_vs_field_ndvi"] is not None else "—"
         table_rows.append(
             f"<tr><td>{priority}</td><td>{quadrant}</td><td>{point['latitude']:.6f}, {point['longitude']:.6f}</td>"
-            f"<td>{row['mean_ndvi']:.3f}</td><td>{delta}</td><td>{row['valid_pct']:.1f}%</td></tr>"
+            f"<td>~{point['distance_from_center_m']} m</td><td>{row['mean_ndvi']:.3f}</td><td>{delta}</td><td>{row['valid_pct']:.1f}%</td></tr>"
         )
         raw_note = notes.get(row["quadrant"]) if isinstance(notes, dict) else None
         note_html = (
@@ -296,6 +301,11 @@ def generate_scouting_field_card_html(
             f"{note_html}</section>"
         )
     area = result.area
+    spread = quadrant_spread_summary(result.quadrant_stats)
+    spread_html = (
+        f"<p><strong>Eligible quadrant spread:</strong> {spread[2]:.3f} NDVI (lowest {html.escape(spread[0])} vs highest {html.escape(spread[1])}).</p>\n"
+        if spread is not None else ""
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>CropScope scouting field card</title>
 <style>
@@ -310,12 +320,12 @@ button {{ background: #c65b25; border: 0; color: white; padding: 9px 14px; curso
 @media print {{ body {{ margin: 0; max-width: none; }} button {{ display: none; }} }}
 </style></head><body>
 <div class="eyebrow">CropScope · Field handoff</div><h1>Scouting field card</h1>
-<p class="meta">Scene {html.escape(result.scene_id)} · acquired {result.acquired_at_utc.isoformat()} UTC · fetched {result.fetched_at_utc.isoformat()} UTC<br>
+<p class="meta">Scene {html.escape(result.scene_id)} ({result.scene_cloud_percent:.1f}% scene cloud · {result.valid_pixel_percent:.1f}% usable pixels) · acquired {result.acquired_at_utc.isoformat()} UTC · fetched {result.fetched_at_utc.isoformat()} UTC<br>
 Analysis rectangle: south {area.south:.6f}°, west {area.west:.6f}°, north {area.north:.6f}°, east {area.east:.6f}°</p>
 <button onclick="window.print()">Print / Save PDF</button>
 <p><strong>Suggested order:</strong> lower mean NDVI first among quadrants with at least 10% usable pixels.
 <strong>Visit progress:</strong> {len(completed)} of {len(ranked)} user-marked visited.</p>
-{excluded_html}<table><thead><tr><th>Order</th><th>Quadrant</th><th>Center (lat, lon)</th><th>Mean NDVI</th><th>Vs whole area</th><th>Usable</th></tr></thead>
+{spread_html}{excluded_html}<table><thead><tr><th>Order</th><th>Quadrant</th><th>Center (lat, lon)</th><th>From center</th><th>Mean NDVI</th><th>Vs whole area</th><th>Usable</th></tr></thead>
 <tbody>{''.join(table_rows)}</tbody></table>
 <p>Visit date and time: ____________________</p>{''.join(observation_cards)}
 <p class="caution">Quadrant centers are navigation cues, not verified stressed-plant locations. NDVI shows greenness and cannot diagnose a cause. Confirm conditions on site.</p>
