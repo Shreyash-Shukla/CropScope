@@ -41,7 +41,16 @@ from agronomy import (
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, source_alignment_warnings, suggestion_evidence_summary
-from location import area_to_geojson, bearing_deg, compass_bearing, distance_from_center_km, format_dms, generate_area_geojson_str
+from location import (
+    area_shape_note,
+    area_to_geojson,
+    bearing_deg,
+    compass_bearing,
+    distance_from_center_km,
+    format_dms,
+    generate_area_geojson_str,
+    sentinel2_coverage_note,
+)
 from models import SatelliteResult, WeatherResult
 from satellite import (
     active_vegetation_pct,
@@ -884,6 +893,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         f"- **Center Coordinates:** {lat_center:.5f}°, {lon_center:.5f}° ({format_dms(lat_center, lon_center)})",
         "",
     ]
+    for geo_note in (area_shape_note(area), sentinel2_coverage_note(area)):
+        if geo_note:
+            lines.insert(-1, f"- **Geometry Note:** {geo_note}")
     alignment_warnings = source_alignment_warnings(outcome)
     if alignment_warnings:
         lines.extend(("### Source Alignment Warnings", ""))
@@ -1230,6 +1242,9 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "approx_width_km": round(area.width_km, 3),
             "approx_height_km": round(area.height_km, 3),
             "approx_perimeter_km": round(area.perimeter_km, 3),
+            "aspect_ratio": round(area.aspect_ratio, 2),
+            "shape_note": area_shape_note(area),
+            "sentinel2_coverage_note": sentinel2_coverage_note(area),
         },
         "weather": None,
         "satellite": None,
