@@ -533,7 +533,8 @@ def generate_operations_csv(outcome: AnalysisOutcome) -> str | None:
     writer.writerow((
         "date_local", "machinery_candidate", "spraying_candidate", "scouting_candidate",
         "machinery_reason", "spraying_reason", "scouting_reason",
-        "fieldwork_window", "forecast_reason", "rain_mm", "max_temp_c",
+        "fieldwork_window", "forecast_reason", "rain_mm", "rain_probability_pct",
+        "min_temp_c", "max_temp_c", "humidity_mean_pct",
         "wind_speed_max_kmh", "forecast_timezone", "fetched_at_utc", "source_url",
         "saved_result", "planning_only",
     ))
@@ -545,7 +546,8 @@ def generate_operations_csv(outcome: AnalysisOutcome) -> str | None:
             day.day in windows.scouting_recommended_days,
             detail.machinery_reason, detail.spraying_reason, detail.scouting_reason,
             day.suitability, day.reason,
-            day.rain_mm, day.max_temp_c, day.wind_speed_max_kmh, weather.timezone,
+            day.rain_mm, day.rain_probability_pct, day.min_temp_c, day.max_temp_c,
+            day.humidity_mean_pct, day.wind_speed_max_kmh, weather.timezone,
             weather.fetched_at_utc.isoformat(), weather.source_url,
             outcome.weather.cached, True,
         )))

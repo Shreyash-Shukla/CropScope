@@ -412,6 +412,19 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("wind speed is unavailable", rows[0]["spraying_reason"])
         self.assertEqual(rows[0]["forecast_timezone"], "Asia/Kolkata")
         self.assertEqual(rows[0]["planning_only"], "True")
+        self.assertEqual(rows[0]["min_temp_c"], "")
+        self.assertEqual(rows[0]["humidity_mean_pct"], "")
+        self.assertEqual(rows[0]["rain_probability_pct"], "")
+        rich_days = tuple(
+            replace(d, min_temp_c=14.0, humidity_mean_pct=62.0, rain_probability_pct=25.0)
+            for d in outcome.weather.result.days
+        )
+        rich_rows = list(csv.DictReader(io.StringIO(generate_operations_csv(
+            replace(outcome, weather=SourceState(replace(outcome.weather.result, days=rich_days), False, None))
+        ))))
+        self.assertEqual(rich_rows[0]["min_temp_c"], "14.0")
+        self.assertEqual(rich_rows[0]["humidity_mean_pct"], "62.0")
+        self.assertEqual(rich_rows[0]["rain_probability_pct"], "25.0")
         cached = replace(outcome, weather=replace(outcome.weather, cached=True))
         self.assertEqual(list(csv.DictReader(io.StringIO(generate_operations_csv(cached))))[0]["saved_result"], "True")
         self.assertIsNone(generate_operations_csv(sample_outcome(weather_ok=False)))
