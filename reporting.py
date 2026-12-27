@@ -550,11 +550,14 @@ def generate_fieldwork_calendar(outcome: AnalysisOutcome) -> str | None:
     if not isinstance(weather, WeatherResult):
         return None
     windows = evaluate_operational_windows(weather)
+    stamp = weather.fetched_at_utc.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CropScope//Fieldwork Planner//EN",
         "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        f"X-CROPSCOPE-SAVED:{'true' if outcome.weather.cached else 'false'}",
+        f"X-CROPSCOPE-SOURCE-TZ:{_ical_escape(weather.timezone)}",
+        f"X-CROPSCOPE-FETCHED-UTC:{stamp}",
     ]
-    stamp = weather.fetched_at_utc.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     area = outcome.request.area
     area_key = f"{area.south:.6f},{area.west:.6f},{area.north:.6f},{area.east:.6f}"
     for day in weather.days:
