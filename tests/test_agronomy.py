@@ -16,6 +16,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    spray_window_summary,
     evaluate_fieldwork_suitability,
     evaluate_operational_windows,
     evaluate_operation_day,
@@ -210,6 +211,18 @@ class AgronomyTests(unittest.TestCase):
         self.assertIsNone(longest_low_rain_run(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
         gap = WeatherResult(SAMPLE_AREA, (days[0], days[3]), "UTC", start, "http://test")
         self.assertEqual(longest_low_rain_run(gap), (start, start, 1))
+
+    def test_spray_window_summary_counts_candidates_and_missing_wind(self):
+        start = date(2026, 11, 1)
+        days = (
+            ForecastDay(start, 0.0, 24.0, 2.5, wind_speed_max_kmh=10.0),
+            ForecastDay(start + timedelta(days=1), 0.0, 24.0, 2.5, wind_speed_max_kmh=None),
+            ForecastDay(start + timedelta(days=2), 3.0, 24.0, 2.5, wind_speed_max_kmh=8.0),
+            ForecastDay(start + timedelta(days=3), 0.0, 24.0, 2.5, wind_speed_max_kmh=18.0),
+        )
+        weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
+        self.assertEqual(spray_window_summary(weather), (2, 4, 50.0, 1))
+        self.assertIsNone(spray_window_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
 
     def test_all_clear_operation_days_requires_all_three_checks(self):
         start = date(2026, 11, 1)

@@ -438,6 +438,17 @@ def all_clear_operation_days(weather: WeatherResult) -> tuple[date, ...]:
     )
 
 
+def spray_window_summary(weather: WeatherResult) -> tuple[int, int, float, int] | None:
+    """Summarize spray-candidate share and missing wind dates across the forecast."""
+    if not weather.days:
+        return None
+    details = [evaluate_operation_day(day) for day in weather.days]
+    candidates = sum(1 for item in details if item.spraying_candidate)
+    total = len(weather.days)
+    missing_wind = sum(1 for day in weather.days if day.wind_speed_max_kmh is None)
+    return candidates, total, round((candidates / total) * 100.0, 1), missing_wind
+
+
 def summarize_canopy_health(canopy_zones: dict[str, float] | None) -> str:
     """Provide a user-friendly high-level takeaway of the canopy distribution."""
     if not canopy_zones:

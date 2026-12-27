@@ -34,6 +34,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    spray_window_summary,
     evaluate_operational_windows,
     evaluate_operation_day,
     generate_weather_alerts,
@@ -1489,6 +1490,10 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         op1.metric("🚜 Machinery Access", f"{len(windows.machinery_accessible_days)} / 7 days", help="Low soil saturation risk; minimal chance of field rutting.")
         op2.metric("🚿 Spraying Window", f"{len(windows.spraying_favorable_days)} / 7 days", help="Low droplet volatilization (<32°C), low wind drift (<15 km/h), and minimal rain wash-off (<2mm).")
         op3.metric("🔍 Ground Scouting", f"{len(windows.scouting_recommended_days)} / 7 days", help="Favorable conditions for crop walks and visual inspection.")
+        spray_sum = spray_window_summary(result)
+        if spray_sum is not None:
+            wind_note = f" · {spray_sum[3]} missing wind" if spray_sum[3] else ""
+            st.progress(spray_sum[2] / 100.0, text=f"Spray-candidate share: {spray_sum[2]:.0f}% ({spray_sum[0]} / {spray_sum[1]} days){wind_note}")
         st.divider()
         format_days = lambda days: ", ".join(d.strftime("%a %d %b") for d in days) if days else "No favorable window forecast this week"
         all_clear = all_clear_operation_days(result)
