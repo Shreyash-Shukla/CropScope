@@ -96,6 +96,18 @@ def daylight_outlook(weather: WeatherResult) -> tuple[date, float, date, float, 
     return shortest_day, shortest_sec, longest_day, longest_sec, change_minutes, polar_days
 
 
+def mean_daylight_seconds(weather: WeatherResult) -> float | None:
+    """Average valid finite daylight durations in seconds across available forecast days."""
+    values = [
+        day.daylight_seconds
+        for day in weather.days
+        if day.daylight_seconds is not None and math.isfinite(day.daylight_seconds)
+    ]
+    if not values:
+        return None
+    return round(sum(values) / len(values), 1)
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 
