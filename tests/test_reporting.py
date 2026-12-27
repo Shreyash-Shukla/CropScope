@@ -85,6 +85,15 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("All 2 eligible quadrants are marked visited", done)
         empty = replace(sample_outcome().satellite.result, quadrant_stats={"South-East": stats["South-East"]})
         self.assertIsNone(generate_remaining_stops_text(empty))
+        bundle_outcome = replace(
+            sample_outcome(),
+            satellite=SourceState(result, False, None),
+        )
+        with zipfile.ZipFile(io.BytesIO(generate_analysis_bundle(bundle_outcome, generated_at=NOW, quadrant_visited={"North-East"}))) as archive:
+            self.assertIn("remaining_scouting_stops.txt", archive.namelist())
+            text = archive.read("remaining_scouting_stops.txt").decode("utf-8")
+            self.assertIn("1 of 2", text)
+            self.assertIn("North-West", text)
 
     def test_field_cards_list_excluded_low_coverage_quadrants(self):
         stats = {

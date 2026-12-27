@@ -685,6 +685,9 @@ def generate_analysis_bundle(
         quadrant_csv = generate_quadrant_csv(satellite)
         if quadrant_csv is not None:
             files["quadrant_scouting.csv"] = quadrant_csv
+        remaining_stops = generate_remaining_stops_text(satellite, quadrant_visited)
+        if remaining_stops is not None:
+            files["remaining_scouting_stops.txt"] = remaining_stops + "\n"
 
     weather = outcome.weather.result
     area = outcome.request.area
