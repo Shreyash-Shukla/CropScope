@@ -255,6 +255,8 @@ class ReportingTests(unittest.TestCase):
         rich_html = generate_advisory_html(rich_outcome, generated_at=NOW)
         self.assertIn("Thermal risk day counts:", rich_html)
         self.assertIn("1 heat (≥35 °C)", rich_html)
+        self.assertIn("Daily peak wind range:", rich_html)
+        self.assertIn("Daily mean humidity range:", rich_html)
         self.assertIn("Mean daylight: 10 h 40 min", rich_html)
         self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_html)
         rich_txt = generate_plain_text_summary(rich_outcome, generated_at=NOW)

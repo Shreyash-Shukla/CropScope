@@ -1742,6 +1742,19 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"on {wind_outlook[0].isoformat()}; "
                 f"{wind_outlook[3]} missing wind dates. Verify on-site conditions and product labels.</p>"
             )
+        wind_range = wind_speed_summary(weather_res)
+        if wind_range is not None:
+            weather_html += (
+                f"<p><strong>Daily peak wind range:</strong> mean {wind_range[0]:.1f} km/h "
+                f"({wind_range[1]:.1f}–{wind_range[2]:.1f} km/h; {wind_range[3]} calm &lt;15 km/h; "
+                f"{wind_range[4]} missing).</p>"
+            )
+        hum_range = humidity_range_summary(weather_res)
+        if hum_range is not None:
+            weather_html += (
+                f"<p><strong>Daily mean humidity range:</strong> {hum_range[0]:.0f}–{hum_range[2]:.0f}% "
+                f"(mean {hum_range[1]:.0f}%; {hum_range[3]} dry &lt;40%; {hum_range[4]} missing).</p>"
+            )
         water_rates = daily_water_rates(weather_res)
         if water_rates is not None:
             weather_html += (
