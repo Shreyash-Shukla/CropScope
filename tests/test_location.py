@@ -11,6 +11,7 @@ from location import (
     SAMPLE_AREA,
     SAMPLE_PRESETS,
     area_from_coordinates,
+    area_contains_point,
     area_shape_note,
     area_summary_dict,
     area_to_geojson,
@@ -35,6 +36,13 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_area_contains_point_checks_bounds_and_invalid_values(self):
+        self.assertTrue(area_contains_point(SAMPLE_AREA, *SAMPLE_AREA.center))
+        self.assertTrue(area_contains_point(SAMPLE_AREA, SAMPLE_AREA.south, SAMPLE_AREA.west))
+        self.assertFalse(area_contains_point(SAMPLE_AREA, SAMPLE_AREA.north + 0.01, SAMPLE_AREA.center[1]))
+        self.assertFalse(area_contains_point(SAMPLE_AREA, float("nan"), SAMPLE_AREA.center[1]))
+        self.assertFalse(area_contains_point(SAMPLE_AREA, True, SAMPLE_AREA.center[1]))
+
     def test_area_summary_dict_exposes_canonical_metadata(self):
         summary = area_summary_dict(SAMPLE_AREA)
         self.assertEqual(summary["south"], SAMPLE_AREA.south)

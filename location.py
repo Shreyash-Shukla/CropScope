@@ -318,6 +318,13 @@ def edge_midpoints(area: AnalysisArea) -> dict[str, tuple[float, float]]:
     }
 
 
+def area_contains_point(area: AnalysisArea, latitude: float, longitude: float) -> bool:
+    """Return True when a finite WGS84 point falls inside or on the rectangle boundary."""
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (latitude, longitude)):
+        return False
+    return area.south <= float(latitude) <= area.north and area.west <= float(longitude) <= area.east
+
+
 def area_summary_dict(area: AnalysisArea) -> dict[str, object]:
     """Return canonical geometry metadata and shape/coverage notes for an analysis area."""
     return {
