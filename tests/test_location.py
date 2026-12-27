@@ -12,6 +12,7 @@ from location import (
     SAMPLE_PRESETS,
     area_from_coordinates,
     area_shape_note,
+    area_summary_dict,
     area_to_geojson,
     bearing_deg,
     compass_bearing,
@@ -34,6 +35,14 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_area_summary_dict_exposes_canonical_metadata(self):
+        summary = area_summary_dict(SAMPLE_AREA)
+        self.assertEqual(summary["south"], SAMPLE_AREA.south)
+        self.assertIn("N", summary["center_dms"])
+        self.assertGreater(summary["approx_perimeter_km"], 0)
+        self.assertIsNone(summary["shape_note"])
+        self.assertIsNone(summary["sentinel2_coverage_note"])
+
     def test_edge_midpoints_match_rectangle_bounds(self):
         pts = edge_midpoints(SAMPLE_AREA)
         self.assertAlmostEqual(pts["north"][0], SAMPLE_AREA.north, places=6)

@@ -318,6 +318,27 @@ def edge_midpoints(area: AnalysisArea) -> dict[str, tuple[float, float]]:
     }
 
 
+def area_summary_dict(area: AnalysisArea) -> dict[str, object]:
+    """Return canonical geometry metadata and shape/coverage notes for an analysis area."""
+    return {
+        "south": area.south,
+        "west": area.west,
+        "north": area.north,
+        "east": area.east,
+        "center": [round(area.center[0], 6), round(area.center[1], 6)],
+        "center_dms": format_dms(*area.center),
+        "area_km2": round(area.area_km2, 4),
+        "area_ha": round(area.area_ha, 3),
+        "area_acres": round(area.area_acres, 3),
+        "approx_width_km": round(area.width_km, 3),
+        "approx_height_km": round(area.height_km, 3),
+        "approx_perimeter_km": round(area.perimeter_km, 3),
+        "aspect_ratio": round(area.aspect_ratio, 2),
+        "shape_note": area_shape_note(area),
+        "sentinel2_coverage_note": sentinel2_coverage_note(area),
+    }
+
+
 def generate_area_geojson_str(area: AnalysisArea, name: str | None = None) -> str:
     """Serialize the GeoJSON feature representation as formatted JSON string."""
     return json.dumps(area_to_geojson(area, name), indent=2)
