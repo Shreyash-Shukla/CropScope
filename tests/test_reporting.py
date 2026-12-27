@@ -84,6 +84,8 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue(all(point["distance_from_center_m"] > 0 for point in pts))
         qrows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(result))))
         self.assertTrue(all(int(r["distance_from_center_m"]) > 0 for r in qrows))
+        self.assertEqual(qrows[0]["scene_cloud_pct"], "4.5")
+        self.assertEqual(qrows[0]["scene_usable_pixel_pct"], "92.5")
         gpx = generate_scouting_waypoints_gpx(result)
         self.assertIn("m from center", gpx)
         wp_geojson = json.loads(generate_scouting_waypoints_geojson(result))
