@@ -415,7 +415,8 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
-        "min_temp_c", "diurnal_temp_range_c", "wind_speed_max_kmh", "wind_direction_deg", "humidity_mean_pct",
+        "min_temp_c", "diurnal_temp_range_c", "wind_speed_max_kmh", "wind_beaufort",
+        "wind_direction_deg", "wind_direction_compass", "humidity_mean_pct",
         "sunrise_local", "sunset_local", "daylight_seconds", "et0_mm",
         "net_p_minus_et0_mm", "daily_gdd_base10_c_day", "cumulative_gdd_base10_c_day",
         "forecast_timezone", "fetched_at_utc",
@@ -429,13 +430,16 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
             round(day.max_temp_c - day.min_temp_c, 1)
             if day.min_temp_c is not None else None
         )
+        beaufort = wind_beaufort_label(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None
+        compass = wind_compass(day.wind_direction_deg) if day.wind_direction_deg is not None else None
         daily_gdd = (
             round(max(0.0, (day.max_temp_c + day.min_temp_c) / 2.0 - 10.0), 1)
             if day.min_temp_c is not None else None
         )
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
-            day.max_temp_c, day.min_temp_c, diurnal_range, day.wind_speed_max_kmh, day.wind_direction_deg,
+            day.max_temp_c, day.min_temp_c, diurnal_range, day.wind_speed_max_kmh, beaufort,
+            day.wind_direction_deg, compass,
             day.humidity_mean_pct, day.sunrise_local, day.sunset_local,
             day.daylight_seconds, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
             daily_gdd, gdd_curve[index] if gdd_curve is not None else None,

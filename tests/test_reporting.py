@@ -262,6 +262,8 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(rows[2]["date_local"], "2026-11-03")
         self.assertEqual(rows[2]["rain_mm"], "4.0")
         self.assertEqual(rows[2]["diurnal_temp_range_c"], "")
+        self.assertEqual(rows[2]["wind_beaufort"], "")
+        self.assertEqual(rows[2]["wind_direction_compass"], "")
         self.assertEqual(rows[2]["net_p_minus_et0_mm"], "0.5")
         self.assertEqual(rows[2]["forecast_timezone"], "Asia/Kolkata")
         self.assertEqual(rows[2]["fetched_at_utc"], NOW.isoformat())
