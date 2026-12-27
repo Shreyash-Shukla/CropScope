@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -57,6 +57,14 @@ class WeatherTests(unittest.TestCase):
         weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
         self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
         self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
+    def test_forecast_date_span_returns_bounds_and_timezone(self):
+        from models import WeatherResult
+        result = parse_weather(forecast_payload(), self.area, "https://example.test", self.now)
+        self.assertEqual(forecast_date_span(result), {
+            "start": "2026-10-29", "end": "2026-11-04", "days": 7, "timezone": "Europe/Paris",
+        })
+        self.assertIsNone(forecast_date_span(WeatherResult(self.area, (), "UTC", self.now, "https://example.test")))
 
     def test_optional_data_coverage_counts_present_fields(self):
         from models import ForecastDay, WeatherResult

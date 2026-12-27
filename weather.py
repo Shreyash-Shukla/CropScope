@@ -143,6 +143,18 @@ def optional_data_coverage(weather: WeatherResult) -> dict[str, int]:
     }
 
 
+def forecast_date_span(weather: WeatherResult) -> dict[str, str | int] | None:
+    """Return canonical start/end ISO dates, count, and timezone for a forecast."""
+    if not weather.days:
+        return None
+    return {
+        "start": min(day.day for day in weather.days).isoformat(),
+        "end": max(day.day for day in weather.days).isoformat(),
+        "days": len(weather.days),
+        "timezone": weather.timezone,
+    }
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 
