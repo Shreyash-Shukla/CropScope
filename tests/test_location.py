@@ -13,6 +13,8 @@ from location import (
     area_from_coordinates,
     area_shape_note,
     area_to_geojson,
+    bearing_deg,
+    compass_bearing,
     distance_from_center_km,
     distance_km,
     edge_midpoints,
@@ -42,6 +44,19 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(pts["east"][1], SAMPLE_AREA.east, places=6)
         self.assertAlmostEqual(pts["west"][0], SAMPLE_AREA.center[0], places=6)
         self.assertAlmostEqual(pts["west"][1], SAMPLE_AREA.west, places=6)
+
+    def test_bearing_deg_and_compass_bearing(self):
+        self.assertEqual(bearing_deg(29.75, 77.05, 29.75, 77.05), 0.0)
+        self.assertAlmostEqual(bearing_deg(0.0, 0.0, 1.0, 0.0), 0.0, places=1)
+        self.assertAlmostEqual(bearing_deg(0.0, 0.0, 0.0, 1.0), 90.0, places=1)
+        self.assertAlmostEqual(bearing_deg(0.0, 0.0, -1.0, 0.0), 180.0, places=1)
+        self.assertAlmostEqual(bearing_deg(0.0, 0.0, 0.0, -1.0), 270.0, places=1)
+        self.assertEqual(compass_bearing(0.0, 0.0, 1.0, 1.0), "NE")
+        self.assertEqual(compass_bearing(0.0, 0.0, -1.0, -1.0), "SW")
+        with self.assertRaises(LocationError):
+            bearing_deg(float("nan"), 0.0, 0.0, 0.0)
+        with self.assertRaises(LocationError):
+            bearing_deg(95.0, 0.0, 0.0, 0.0)
 
     def test_distance_km_and_validation(self):
         self.assertEqual(distance_km(29.75, 77.05, 29.75, 77.05), 0.0)

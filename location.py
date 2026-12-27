@@ -284,6 +284,29 @@ def distance_from_center_km(area: AnalysisArea, latitude: float, longitude: floa
     return distance_km(area.center[0], area.center[1], latitude, longitude)
 
 
+def bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Initial great-circle forward bearing in degrees [0, 360) from point 1 to point 2."""
+    coords = (lat1, lon1, lat2, lon2)
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in coords):
+        raise LocationError("Bearing calculation requires four finite numeric coordinates.")
+    if not (-90 <= lat1 <= 90 and -90 <= lat2 <= 90 and -180 <= lon1 <= 180 and -180 <= lon2 <= 180):
+        raise LocationError("Coordinates must be within valid latitude/longitude bounds.")
+    if lat1 == lat2 and lon1 == lon2:
+        return 0.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_lambda = math.radians(lon2 - lon1)
+    y = math.sin(d_lambda) * math.cos(phi2)
+    x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(d_lambda)
+    return round((math.degrees(math.atan2(y, x)) + 360.0) % 360.0, 1)
+
+
+def compass_bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> str:
+    """Return an 8-point compass direction (N..NW) from point 1 to point 2."""
+    labels = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    deg = bearing_deg(lat1, lon1, lat2, lon2)
+    return labels[int(((deg % 360.0) + 22.5) // 45.0) % 8]
+
+
 def edge_midpoints(area: AnalysisArea) -> dict[str, tuple[float, float]]:
     """Return (lat, lon) midpoints along the north, south, east, and west rectangle edges."""
     lat_mid, lon_mid = area.center
