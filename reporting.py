@@ -65,7 +65,7 @@ from satellite import (
     summarize_scouting_hotspot,
     sun_elevation_note,
 )
-from weather import daylight_label, mean_daylight_seconds, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -1388,6 +1388,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_missing_min_temp": swing_outlook[4],
             } if swing_outlook is not None else None,
             "thermal_risk_summary": thermal_risks,
+            "optional_data_coverage": optional_data_coverage(weather_res),
             "daylight_summary": {
                 "mean_seconds": mean_dl,
                 "mean_label": daylight_label(mean_dl) if mean_dl is not None else None,

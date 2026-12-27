@@ -253,6 +253,9 @@ class ReportingTests(unittest.TestCase):
         rich_data = json.loads(generate_advisory_json(rich_outcome, generated_at=NOW))
         self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["heat_warning_days"], 1)
         self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["cold_advisory_days"], 1)
+        self.assertEqual(rich_data["weather"]["optional_data_coverage"]["total_days"], 7)
+        self.assertEqual(rich_data["weather"]["optional_data_coverage"]["min_temp_days"], 7)
+        self.assertEqual(rich_data["weather"]["optional_data_coverage"]["daylight_days"], 7)
         self.assertEqual(rich_data["weather"]["wind_speed_summary"], {
             "mean_kmh": 16.0, "min_kmh": 10.0, "max_kmh": 22.0,
             "calm_days_below_15_kmh": 3, "dates_missing_wind": 0,
