@@ -10,19 +10,43 @@ from models import AnalysisRequest
 SETUP_KEYS = ("cs_s", "cs_w", "cs_n", "cs_e", "cs_crop", "cs_stage")
 
 
+def _validate_crop_and_stage(crop_raw: str, stage: str) -> tuple[str, str]:
+    crop = crop_raw.strip()
+    if not crop or len(crop) > 60 or not crop.isprintable() or "<" in crop or ">" in crop:
+        raise ValueError("The shared crop name is invalid.")
+    if stage not in GROWTH_STAGE_GUIDANCE:
+        raise ValueError("The shared growth stage is invalid.")
+    return crop, stage
+
+
+def build_setup_summary(request: AnalysisRequest) -> str:
+    """Return a concise plain-text summary of a shareable setup without observations."""
+    crop, stage = _validate_crop_and_stage(request.crop, request.growth_stage)
+    area = request.area
+    return (
+        f"{crop} ({stage}) · {area.formatted_area()} · "
+        f"S {area.south:.5f}°, W {area.west:.5f}°, N {area.north:.5f}°, E {area.east:.5f}°"
+    )
+
+
 def build_setup_url(base_url: str, request: AnalysisRequest) -> str:
-    """Build a link to the same CropScope deployment with only input values."""
+    """Build a link to the same CropScope deployment with only validated input values."""
     parts = urlsplit(base_url)
     if parts.scheme not in ("http", "https") or not parts.netloc:
         raise ValueError("A browser URL is needed to share this setup.")
     area = request.area
+    try:
+        area = validate_rectangle(area.south, area.west, area.north, area.east)
+    except LocationError as exc:
+        raise ValueError("The shared rectangle is invalid.") from exc
+    crop, stage = _validate_crop_and_stage(request.crop, request.growth_stage)
     query = urlencode({
         "cs_s": f"{area.south:.8f}",
         "cs_w": f"{area.west:.8f}",
         "cs_n": f"{area.north:.8f}",
         "cs_e": f"{area.east:.8f}",
-        "cs_crop": request.crop,
-        "cs_stage": request.growth_stage,
+        "cs_crop": crop,
+        "cs_stage": stage,
     })
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
@@ -38,10 +62,5 @@ def parse_setup_params(params: dict[str, str]) -> AnalysisRequest:
         )
     except (ValueError, LocationError) as exc:
         raise ValueError("The shared rectangle is invalid.") from exc
-    crop = params["cs_crop"].strip()
-    stage = params["cs_stage"]
-    if not crop or len(crop) > 60 or not crop.isprintable() or "<" in crop or ">" in crop:
-        raise ValueError("The shared crop name is invalid.")
-    if stage not in GROWTH_STAGE_GUIDANCE:
-        raise ValueError("The shared growth stage is invalid.")
+    crop, stage = _validate_crop_and_stage(params["cs_crop"], params["cs_stage"])
     return AnalysisRequest(area, crop, stage)

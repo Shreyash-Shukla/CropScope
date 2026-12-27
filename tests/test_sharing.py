@@ -6,7 +6,7 @@ from streamlit.testing.v1 import AppTest
 
 from location import SAMPLE_AREA
 from models import AnalysisRequest
-from sharing import build_setup_url, parse_setup_params
+from sharing import build_setup_summary, build_setup_url, parse_setup_params
 
 
 APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -24,6 +24,17 @@ class SharingTests(unittest.TestCase):
         self.assertNotIn("old=1", url)
         self.assertNotIn("weather", url)
         self.assertNotIn("scene", url)
+        summary = build_setup_summary(request)
+        self.assertIn("Rice / Paddy (Flowering)", summary)
+
+    def test_build_setup_url_rejects_invalid_inputs(self):
+        for bad in (
+            AnalysisRequest(SAMPLE_AREA, "<bad>", "Vegetative"),
+            AnalysisRequest(SAMPLE_AREA, "   ", "Vegetative"),
+            AnalysisRequest(SAMPLE_AREA, "Wheat", "InvalidStage"),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                build_setup_url("https://cropscope.example/app", bad)
 
     def test_invalid_shared_setup_is_rejected(self):
         url = build_setup_url("http://localhost:8501", AnalysisRequest(SAMPLE_AREA, "Wheat", "Vegetative"))
