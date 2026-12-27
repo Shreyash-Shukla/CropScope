@@ -15,6 +15,7 @@ from location import (
     area_to_geojson,
     distance_from_center_km,
     distance_km,
+    edge_midpoints,
     format_dms,
     generate_area_geojson_str,
     get_ip_location,
@@ -31,6 +32,17 @@ from location import (
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_edge_midpoints_match_rectangle_bounds(self):
+        pts = edge_midpoints(SAMPLE_AREA)
+        self.assertAlmostEqual(pts["north"][0], SAMPLE_AREA.north, places=6)
+        self.assertAlmostEqual(pts["north"][1], SAMPLE_AREA.center[1], places=6)
+        self.assertAlmostEqual(pts["south"][0], SAMPLE_AREA.south, places=6)
+        self.assertAlmostEqual(pts["south"][1], SAMPLE_AREA.center[1], places=6)
+        self.assertAlmostEqual(pts["east"][0], SAMPLE_AREA.center[0], places=6)
+        self.assertAlmostEqual(pts["east"][1], SAMPLE_AREA.east, places=6)
+        self.assertAlmostEqual(pts["west"][0], SAMPLE_AREA.center[0], places=6)
+        self.assertAlmostEqual(pts["west"][1], SAMPLE_AREA.west, places=6)
+
     def test_distance_km_and_validation(self):
         self.assertEqual(distance_km(29.75, 77.05, 29.75, 77.05), 0.0)
         self.assertAlmostEqual(distance_km(0.0, 0.0, 1.0, 0.0), 111.195, delta=0.05)

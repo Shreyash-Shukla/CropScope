@@ -284,6 +284,17 @@ def distance_from_center_km(area: AnalysisArea, latitude: float, longitude: floa
     return distance_km(area.center[0], area.center[1], latitude, longitude)
 
 
+def edge_midpoints(area: AnalysisArea) -> dict[str, tuple[float, float]]:
+    """Return (lat, lon) midpoints along the north, south, east, and west rectangle edges."""
+    lat_mid, lon_mid = area.center
+    return {
+        "north": (round(area.north, 6), round(lon_mid, 6)),
+        "south": (round(area.south, 6), round(lon_mid, 6)),
+        "east": (round(lat_mid, 6), round(area.east, 6)),
+        "west": (round(lat_mid, 6), round(area.west, 6)),
+    }
+
+
 def generate_area_geojson_str(area: AnalysisArea, name: str | None = None) -> str:
     """Serialize the GeoJSON feature representation as formatted JSON string."""
     return json.dumps(area_to_geojson(area, name), indent=2)
