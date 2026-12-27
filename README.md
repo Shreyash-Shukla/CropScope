@@ -43,7 +43,7 @@ The crop water planner also compares estimated 7-day ETc, balance, and deficit v
 
 When forecast minimum temperatures are available for all seven days, the weather panel plots accumulated growing degree days above a 10°C base. The forecast CSV includes daily and cumulative heat units; older saved forecasts without minimum temperatures leave those cells blank. GDD is a thermal indicator, not a prediction of crop growth stage.
 
-The export section also provides a KML field map with the selected rectangle and any available quadrant-center scouting markers. The offline ZIP includes the same map. Its boundary is approximate, and the markers are navigation cues rather than verified stress locations.
+The export section also provides a KML field map with the selected rectangle and any available quadrant-center scouting markers, plus a compact emoji-free plain-text summary (`.txt`). The offline ZIP includes both files. The KML boundary is approximate, and the markers are navigation cues rather than verified stress locations.
 
 The field checks panel accepts optional scouting notes (up to 1,000 characters) and shows session progress across follow-up checkboxes. They stay in the current app session and appear under clearly labeled user-entered sections in the downloadable checklist and ZIP bundle.
 

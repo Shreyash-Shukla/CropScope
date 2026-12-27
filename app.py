@@ -117,6 +117,7 @@ from reporting import (
     generate_field_kml,
     generate_forecast_csv,
     generate_operations_csv,
+    generate_plain_text_summary,
     generate_quadrant_csv,
     generate_remaining_stops_text,
     generate_fieldwork_calendar,
@@ -2318,14 +2319,25 @@ def show_export_section(outcome: AnalysisOutcome) -> None:
             help="Self-contained offline report with embedded satellite images — open in any browser to print or save as PDF.",
         )
 
-    st.download_button(
-        label="Download field map (KML)",
-        data=generate_field_kml(outcome),
-        file_name=f"{filename_base}_field_plan.kml",
-        mime="application/vnd.google-earth.kml+xml",
-        use_container_width=True,
-        help="Opens the analysis rectangle and any available quadrant scouting centers in KML-compatible map apps.",
-    )
+    kml_col, txt_col = st.columns(2)
+    with kml_col:
+        st.download_button(
+            label="Download field map (KML)",
+            data=generate_field_kml(outcome),
+            file_name=f"{filename_base}_field_plan.kml",
+            mime="application/vnd.google-earth.kml+xml",
+            use_container_width=True,
+            help="Opens the analysis rectangle and any available quadrant scouting centers in KML-compatible map apps.",
+        )
+    with txt_col:
+        st.download_button(
+            label="Download plain-text summary (.txt)",
+            data=generate_plain_text_summary(outcome),
+            file_name=f"{filename_base}_summary.txt",
+            mime="text/plain",
+            use_container_width=True,
+            help="Compact, emoji-free summary for email or low-bandwidth sharing, retaining provenance and caveats.",
+        )
 
     forecast_csv = generate_forecast_csv(outcome)
     if forecast_csv is not None:

@@ -181,7 +181,7 @@ class ReportingTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(full)) as archive:
             names = set(archive.namelist())
             self.assertTrue({"manifest.json", "README.txt", "advisory.md", "advisory.json", "advisory.html",
-                             "boundary.geojson", "forecast.csv", "fieldwork.ics",
+                             "advisory_summary.txt", "boundary.geojson", "forecast.csv", "fieldwork.ics",
                              "scouting_checklist.md", "satellite_ndvi.png"} <= names)
             readme = archive.read("README.txt").decode("utf-8")
             self.assertIn("CropScope Offline Analysis Bundle", readme)

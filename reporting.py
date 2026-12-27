@@ -650,6 +650,7 @@ def generate_analysis_bundle(
         "advisory.md": generate_advisory_markdown(outcome, generated_at=now),
         "advisory.json": generate_advisory_json(outcome, generated_at=now),
         "advisory.html": generate_advisory_html(outcome, generated_at=now),
+        "advisory_summary.txt": generate_plain_text_summary(outcome, generated_at=now),
         "boundary.geojson": generate_area_geojson_str(
             outcome.request.area, f"{outcome.request.crop} Field Boundary"
         ),
