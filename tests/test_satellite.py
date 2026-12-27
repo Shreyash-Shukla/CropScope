@@ -28,6 +28,7 @@ from satellite import (
     compute_spatial_scouting_metrics,
     fetch_satellite,
     ndvi_skew_note,
+    ndvi_variability_note,
     observation_coverage,
     pixel_grid_summary,
     sun_elevation_note,
@@ -57,6 +58,15 @@ class SatelliteTests(unittest.TestCase):
         self.assertIsNone(sun_elevation_note(None))
         self.assertIsNone(sun_elevation_note(float("nan")))
         self.assertIsNone(sun_elevation_note(True))
+
+    def test_ndvi_variability_note_classifies_spread_bands(self):
+        self.assertIn("Low NDVI variability", ndvi_variability_note(0.05))
+        self.assertIn("Moderate NDVI variability", ndvi_variability_note(0.11))
+        self.assertIn("High NDVI variability", ndvi_variability_note(0.22))
+        self.assertIsNone(ndvi_variability_note(None))
+        self.assertIsNone(ndvi_variability_note(-0.01))
+        self.assertIsNone(ndvi_variability_note(float("nan")))
+        self.assertIsNone(ndvi_variability_note(True))
 
     def test_ndvi_skew_note_detects_negative_positive_and_balanced_gaps(self):
         neg = ndvi_skew_note(0.42, 0.50)

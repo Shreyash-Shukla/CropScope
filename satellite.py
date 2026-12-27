@@ -524,6 +524,28 @@ def ndvi_skew_note(
     )
 
 
+def ndvi_variability_note(ndvi_std: float | None) -> str | None:
+    """Describe pixel-level NDVI spread honestly without claiming disease or crop cause."""
+    if (
+        isinstance(ndvi_std, bool)
+        or not isinstance(ndvi_std, (int, float))
+        or not math.isfinite(ndvi_std)
+        or ndvi_std < 0.0
+    ):
+        return None
+    std = float(ndvi_std)
+    if std < 0.08:
+        return f"Low NDVI variability (σ={std:.3f}): greenness appears broadly even across clear pixels."
+    if std < 0.15:
+        return (
+            f"Moderate NDVI variability (σ={std:.3f}): some uneven patches or field-edge mix may be present."
+        )
+    return (
+        f"High NDVI variability (σ={std:.3f}): greenness differs strongly across the rectangle; "
+        "check for mixed borders, soil, roads, or patchy growth on site."
+    )
+
+
 def _ndvi_png(ndvi: np.ma.MaskedArray, colormap: str = "agronomic") -> bytes:
     """RGBA map: support standard agronomic, viridis, and rdylgn palettes."""
     if colormap == "viridis":
