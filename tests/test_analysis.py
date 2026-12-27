@@ -180,6 +180,13 @@ class AnalysisTests(unittest.TestCase):
             self.assertGreater(layered.summary()["total_bytes"], 0)
             self.assertEqual(layered.delete_area(SAMPLE_AREA), 1)
             self.assertEqual(layered.summary()["total_files"], 0)
+            layered.save_weather(weather())
+            layered.save_satellite(satellite())
+            keep = Path(self.directory.name) / "notes.json"
+            keep.write_text("{}", encoding="utf-8")
+            self.assertEqual(layered.clear_local(), 2)
+            self.assertTrue(keep.is_file())
+            self.assertEqual(layered.summary()["total_files"], 0)
             meta_after = layered.describe_area(SAMPLE_AREA)
             self.assertIsNotNone(meta_after["weather"])
             self.assertIsNone(meta_after["satellite"])

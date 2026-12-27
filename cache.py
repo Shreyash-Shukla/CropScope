@@ -129,6 +129,23 @@ class CacheStore:
             "total_bytes": total_bytes,
         }
 
+    def clear_local(self) -> int:
+        """Remove all local cached weather/satellite JSON files without touching sample data."""
+        removed = 0
+        if not self.root.is_dir():
+            return 0
+        for path in list(self.root.iterdir()):
+            if not path.is_file() or path.suffix != ".json":
+                continue
+            if not (path.name.startswith("weather_") or path.name.startswith("satellite_")):
+                continue
+            try:
+                path.unlink()
+                removed += 1
+            except OSError:
+                continue
+        return removed
+
     def save_weather(self, result: WeatherResult) -> None:
         self._write("weather", result.area, {
             "version": VERSION, "area": _area_dict(result.area),
