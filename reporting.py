@@ -453,7 +453,10 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "date_local", "rain_mm", "rain_probability_pct", "max_temp_c",
-        "min_temp_c", "diurnal_temp_range_c", "wind_speed_max_kmh", "wind_beaufort",
+        "min_temp_c", "diurnal_temp_range_c",
+        "heat_warning_ge_35c", "extreme_heat_ge_38c",
+        "cold_advisory_le_5c", "frost_hazard_le_2c",
+        "wind_speed_max_kmh", "wind_beaufort",
         "wind_direction_deg", "wind_direction_compass", "humidity_mean_pct",
         "sunrise_local", "sunset_local", "daylight_seconds", "et0_mm",
         "net_p_minus_et0_mm", "daily_gdd_base10_c_day", "cumulative_gdd_base10_c_day",
@@ -468,6 +471,10 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
             round(day.max_temp_c - day.min_temp_c, 1)
             if day.min_temp_c is not None else None
         )
+        heat_warning = day.max_temp_c >= 35.0
+        extreme_heat = day.max_temp_c >= 38.0
+        cold_advisory = day.min_temp_c <= 5.0 if day.min_temp_c is not None else None
+        frost_hazard = day.min_temp_c <= 2.0 if day.min_temp_c is not None else None
         beaufort = wind_beaufort_label(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None
         compass = wind_compass(day.wind_direction_deg) if day.wind_direction_deg is not None else None
         daily_gdd = (
@@ -476,7 +483,9 @@ def generate_forecast_csv(outcome: AnalysisOutcome) -> str | None:
         )
         writer.writerow(tuple(_csv_cell(value) for value in (
             day.day.isoformat(), day.rain_mm, day.rain_probability_pct,
-            day.max_temp_c, day.min_temp_c, diurnal_range, day.wind_speed_max_kmh, beaufort,
+            day.max_temp_c, day.min_temp_c, diurnal_range,
+            heat_warning, extreme_heat, cold_advisory, frost_hazard,
+            day.wind_speed_max_kmh, beaufort,
             day.wind_direction_deg, compass,
             day.humidity_mean_pct, day.sunrise_local, day.sunset_local,
             day.daylight_seconds, day.et0_mm, round(day.rain_mm - day.et0_mm, 2),
