@@ -10,6 +10,7 @@ from agronomy import (
     WeatherAlert,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_etc_summary,
     crop_stage_water_comparison,
     daily_water_rates,
     evaporative_demand_tier,
@@ -151,6 +152,20 @@ class AgronomyTests(unittest.TestCase):
         self.assertGreater(by_stage["Flowering"].estimated_deficit_mm, by_stage["Vegetative"].estimated_deficit_mm)
         self.assertEqual(by_stage["Flowering"].kc, 1.15)
         self.assertEqual(by_stage["Maturity"].kc, 0.40)
+
+    def test_crop_etc_summary_stats_and_empty(self):
+        start = date(2026, 11, 1)
+        plan = compute_crop_water_plan(
+            WeatherResult(SAMPLE_AREA, (
+                ForecastDay(start, 0, 25, 2.0),
+                ForecastDay(start + timedelta(days=1), 0, 28, 4.0),
+                ForecastDay(start + timedelta(days=2), 0, 30, 6.0),
+            ), "UTC", start, "http://test"),
+            "Wheat", "Flowering",
+        )
+        self.assertEqual(crop_etc_summary(plan), (2.3, 4.6, 6.9, start + timedelta(days=2)))
+        empty_plan = compute_crop_water_plan(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test"), "Wheat", "Flowering")
+        self.assertIsNone(crop_etc_summary(empty_plan))
 
     def test_rain_coverage_pct_caps_and_handles_zero_etc(self):
         start = date(2026, 11, 1)

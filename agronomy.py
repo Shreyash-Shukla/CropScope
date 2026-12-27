@@ -821,6 +821,15 @@ def rain_coverage_pct(plan: CropWaterPlan) -> float | None:
     return round(min(100.0, max(0.0, (plan.total_rain_mm / plan.total_etc_mm) * 100.0)), 1)
 
 
+def crop_etc_summary(plan: CropWaterPlan) -> tuple[float, float, float, date] | None:
+    """Summarize min, mean, and peak daily crop ETc demand plus peak date."""
+    if not plan.days:
+        return None
+    values = [day.etc_mm for day in plan.days]
+    peak = max(plan.days, key=lambda day: day.etc_mm)
+    return round(min(values), 2), round(sum(values) / len(values), 2), round(max(values), 2), peak.day
+
+
 def compute_crop_water_plan(
     weather: WeatherResult,
     crop: str,

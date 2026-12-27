@@ -28,6 +28,7 @@ from agronomy import (
     GROWTH_STAGE_GUIDANCE,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
+    crop_etc_summary,
     crop_stage_water_comparison,
     daily_water_rates,
     evaporative_demand_tier,
@@ -1473,6 +1474,12 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             }
             for day in crop_plan.days
         ]), hide_index=True, width="stretch")
+        etc_sum = crop_etc_summary(crop_plan)
+        if etc_sum is not None:
+            st.caption(
+                f"Daily crop ETc range: {to_len(etc_sum[0])}–{to_len(etc_sum[2])} {len_unit}/day "
+                f"(mean {to_len(etc_sum[1])} {len_unit}/day; peak {etc_sum[3].strftime('%a %d %b')})."
+            )
         st.markdown(f"**Daily rain − ETc balance ({len_unit})**")
         st.bar_chart(pd.DataFrame({
             "Date": [day.day.isoformat() for day in crop_plan.days],
