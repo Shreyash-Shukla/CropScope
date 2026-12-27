@@ -120,6 +120,8 @@ class ReportingTests(unittest.TestCase):
         report_html = generate_advisory_html(mixed, generated_at=NOW)
         self.assertIn("Source Alignment Warnings", report_html)
         self.assertIn("Mixed source provenance", report_html)
+        self.assertIn("Rain Share of ETc", report_html)
+        self.assertIn("All-Clear Days", report_html)
         self.assertIn("29°45&#x27;00.0&quot;N", report_html)
         self.assertIn("Perimeter:", report_html)
         kml = generate_field_kml(mixed)

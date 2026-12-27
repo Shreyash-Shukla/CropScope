@@ -1437,6 +1437,15 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"<td>{esc(min_t)}</td><td>{esc(wind)}</td><td>{esc(wind_direction)}</td><td>{d.et0_mm:.1f}</td>"
                 f"<td>{d.net_balance_mm:+.1f}</td><td>{esc(d.suitability)}</td></tr>"
             )
+        rain_cov = rain_coverage_pct(plan)
+        all_clear = all_clear_operation_days(weather_res)
+        wind_dirs = wind_direction_summary(weather_res)
+        extra_kpis = ""
+        if rain_cov is not None:
+            extra_kpis += f"<div class='kpi'><span>Rain Share of ETc</span><strong>{rain_cov:.0f}%</strong></div>"
+        extra_kpis += f"<div class='kpi'><span>All-Clear Days</span><strong>{len(all_clear)} of {len(summary.days)}</strong></div>"
+        if wind_dirs is not None:
+            extra_kpis += f"<div class='kpi'><span>Dominant Wind</span><strong>{esc(wind_dirs[0])} ({wind_dirs[1]}/{len(summary.days)}d)</strong></div>"
         weather_html = (
             f"<div class='kpi-grid'>"
             f"<div class='kpi'><span>7-Day Rain</span><strong>{summary.total_rain_mm:.1f} mm</strong></div>"
@@ -1444,6 +1453,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<div class='kpi'><span>Crop Net (P − ETc)</span><strong>{plan.crop_net_balance_mm:+.1f} mm</strong></div>"
             f"<div class='kpi'><span>Est. Deficit Vol.</span><strong>{plan.deficit_liters_per_acre:,.0f} L/ac</strong></div>"
             f"<div class='kpi'><span>Spray / Machinery Days</span><strong>{len(windows.spraying_favorable_days)} / {len(windows.machinery_accessible_days)} of 7</strong></div>"
+            f"{extra_kpis}"
             f"</div>"
             f"<ul class='alerts'>{alerts_html}</ul>"
             f"<table><thead><tr><th>Date</th><th>Rain (mm)</th><th>Max (°C)</th><th>Min</th><th>Wind</th><th>Dominant wind</th>"
