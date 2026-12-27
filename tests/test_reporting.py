@@ -196,6 +196,34 @@ class ReportingTests(unittest.TestCase):
             "start_date": "2026-11-01", "end_date": "2026-11-01",
             "days": 1, "daily_rain_below_mm": 1.0,
         })
+        self.assertEqual(data["weather"]["thermal_risk_summary"], {
+            "heat_warning_days": 0,
+            "extreme_heat_days": 0,
+            "cold_advisory_days": 0,
+            "frost_hazard_days": 0,
+            "missing_min_temp_days": 7,
+        })
+        self.assertIsNone(data["weather"]["daylight_summary"])
+        rich_days = tuple(
+            replace(
+                d,
+                min_temp_c=4.0 if i == 0 else 12.0,
+                max_temp_c=36.0 if i == 1 else d.max_temp_c,
+                sunrise_local=f"{d.day.isoformat()}T06:4{i}",
+                sunset_local=f"{d.day.isoformat()}T17:2{i}",
+                daylight_seconds=38400.0,
+            )
+            for i, d in enumerate(outcome.weather.result.days)
+        )
+        rich_data = json.loads(generate_advisory_json(
+            replace(outcome, weather=SourceState(replace(outcome.weather.result, days=rich_days), False, None)),
+            generated_at=NOW,
+        ))
+        self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["heat_warning_days"], 1)
+        self.assertEqual(rich_data["weather"]["thermal_risk_summary"]["cold_advisory_days"], 1)
+        self.assertEqual(rich_data["weather"]["daylight_summary"]["mean_label"], "10 h 40 min")
+        self.assertEqual(rich_data["weather"]["daylight_summary"]["sunrise_earliest"], "06:40")
+        self.assertEqual(rich_data["weather"]["daylight_summary"]["sunset_latest"], "17:26")
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):

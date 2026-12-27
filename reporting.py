@@ -31,6 +31,7 @@ from agronomy import (
     largest_daily_crop_gap,
     rain_chance_outlook,
     rain_coverage_pct,
+    thermal_risk_summary,
     water_balance_extremes,
     weekly_temp_summary,
     wind_drift_outlook,
@@ -51,7 +52,7 @@ from satellite import (
     summarize_scouting_hotspot,
     sun_elevation_note,
 )
-from weather import daylight_label, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, mean_daylight_seconds, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -1183,6 +1184,9 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         all_clear = all_clear_operation_days(weather_res)
         water_rates = daily_water_rates(weather_res)
         temp_envelope = weekly_temp_summary(weather_res)
+        thermal_risks = thermal_risk_summary(weather_res)
+        mean_dl = mean_daylight_seconds(weather_res)
+        sr_range = sunrise_sunset_range(weather_res)
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
@@ -1267,6 +1271,15 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_at_or_above_15_c": swing_outlook[3],
                 "dates_missing_min_temp": swing_outlook[4],
             } if swing_outlook is not None else None,
+            "thermal_risk_summary": thermal_risks,
+            "daylight_summary": {
+                "mean_seconds": mean_dl,
+                "mean_label": daylight_label(mean_dl) if mean_dl is not None else None,
+                "sunrise_earliest": sr_range[0] if sr_range is not None else None,
+                "sunrise_latest": sr_range[1] if sr_range is not None else None,
+                "sunset_earliest": sr_range[2] if sr_range is not None else None,
+                "sunset_latest": sr_range[3] if sr_range is not None else None,
+            } if (mean_dl is not None or sr_range is not None) else None,
             "wind_direction_summary": {
                 "most_frequent": wind_dirs[0],
                 "most_frequent_days": wind_dirs[1],
