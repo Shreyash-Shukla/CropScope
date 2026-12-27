@@ -461,6 +461,12 @@ def _render_trend_and_csv_widgets(
         )
         comp_rows = build_parcel_comparison_rows(fields, scans)
         st.dataframe(pd.DataFrame(comp_rows), hide_index=True, width="stretch")
+        parcel_alerts = summarize_parcel_alerts(fields, scans)
+        if parcel_alerts:
+            alert_lines = " · ".join(
+                f"{item['parcel']}: {', '.join(item['reasons'])}" for item in parcel_alerts
+            )
+            st.caption(f"Parcels needing review ({len(parcel_alerts)}): {alert_lines}")
         st.download_button(
             "📥 Export Parcel Comparison (CSV)",
             data=export_parcel_comparison_csv(fields, scans),
