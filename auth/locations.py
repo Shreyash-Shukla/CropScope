@@ -122,3 +122,18 @@ def get_all_states() -> list[str]:
 def get_districts_for_state(state_name: str) -> list[str]:
     """Return sorted list of districts for a given state."""
     return sorted(INDIAN_STATES_DISTRICTS.get(state_name, []))
+
+
+def find_districts(query: str, limit: int = 10) -> list[tuple[str, str]]:
+    """Return sorted (state, district) pairs matching a case-insensitive substring."""
+    clean = (query or "").strip().lower()
+    if not clean or limit <= 0:
+        return []
+    matches: list[tuple[str, str]] = []
+    for state in sorted(INDIAN_STATES_DISTRICTS):
+        for district in sorted(INDIAN_STATES_DISTRICTS[state]):
+            if clean in district.lower() or clean in state.lower():
+                matches.append((state, district))
+                if len(matches) >= limit:
+                    return matches
+    return matches

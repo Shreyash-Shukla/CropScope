@@ -14,6 +14,15 @@ from auth.validation import (
 
 
 class TestValidationRules(unittest.TestCase):
+    def test_find_districts_case_insensitive_and_limited(self):
+        from auth.locations import find_districts
+        hits = find_districts("karnal")
+        self.assertIn(("Haryana", "Karnal"), hits)
+        self.assertEqual(find_districts("   "), [])
+        self.assertEqual(find_districts("a", limit=3), find_districts("a", limit=3)[:3])
+        self.assertEqual(len(find_districts("a", limit=3)), 3)
+        self.assertEqual(find_districts("karnal", limit=0), [])
+
     def test_full_name_validation(self):
         # Valid names
         self.assertTrue(validate_full_name("Ramesh Kumar")[0])
