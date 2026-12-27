@@ -17,6 +17,7 @@ from auth import (
     compute_scan_trend_metrics,
     export_parcel_comparison_csv,
     export_scans_csv,
+    summarize_parcel_alerts,
     summarize_parcel_coverage,
     get_active_field,
     get_current_farmer,
@@ -349,6 +350,27 @@ class TestAuthSession(unittest.TestCase):
             "unscanned_parcels": 1,
             "trend_ready_parcels": 1,
         })
+
+    def test_summarize_parcel_alerts_flags_decline_deficit_and_gaps(self):
+        fields = [
+            {"id": "f1", "name": "West", "bbox_south": 29.748, "bbox_west": 77.048, "bbox_north": 29.752, "bbox_east": 77.052},
+            {"id": "f2", "name": "East", "bbox_south": 29.700, "bbox_west": 77.000, "bbox_north": 29.710, "bbox_east": 77.010},
+            {"id": "f3", "name": "South", "bbox_south": 29.600, "bbox_west": 77.000, "bbox_north": 29.610, "bbox_east": 77.010},
+            {"id": "f4", "name": "Healthy", "bbox_south": 29.500, "bbox_west": 77.000, "bbox_north": 29.510, "bbox_east": 77.010},
+        ]
+        scans = [
+            {"field_id": "f1", "mean_ndvi": 0.60, "net_water_mm": -5.0, "scanned_at": "2026-11-01T10:00:00+00:00"},
+            {"field_id": "f1", "mean_ndvi": 0.52, "net_water_mm": -18.5, "scanned_at": "2026-11-08T10:00:00+00:00"},
+            {"field_id": "f2", "mean_ndvi": None, "net_water_mm": 2.0, "scanned_at": "2026-11-08T10:00:00+00:00"},
+            {"field_id": "f4", "mean_ndvi": 0.55, "net_water_mm": 4.0, "scanned_at": "2026-11-08T10:00:00+00:00"},
+        ]
+        alerts = summarize_parcel_alerts(fields, scans)
+        by_name = {a["parcel"]: a["reasons"] for a in alerts}
+        self.assertEqual(set(by_name.keys()), {"West", "East", "South"})
+        self.assertIn("NDVI declined (-0.080)", by_name["West"])
+        self.assertIn("Net water deficit (-18.5 mm)", by_name["West"])
+        self.assertEqual(by_name["East"], ["No usable NDVI scan"])
+        self.assertEqual(by_name["South"], ["No scans recorded"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -295,6 +295,41 @@ def summarize_parcel_coverage(
     }
 
 
+def summarize_parcel_alerts(
+    fields: List[Dict[str, Any]],
+    scans: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Flag saved parcels that are unscanned, lack NDVI, show declining NDVI, or have a ≥15 mm deficit."""
+    alerts: List[Dict[str, Any]] = []
+    for f in fields:
+        fid = f.get("id")
+        bbox = (
+            float(f.get("bbox_south", 0.0)),
+            float(f.get("bbox_west", 0.0)),
+            float(f.get("bbox_north", 0.0)),
+            float(f.get("bbox_east", 0.0)),
+        )
+        matched = [s for s in scans if s.get("field_id") == fid or _bbox_matches(s, bbox)]
+        reasons: List[str] = []
+        if not matched:
+            reasons.append("No scans recorded")
+        else:
+            trend = compute_scan_trend_metrics(matched, field_id=fid, bbox=bbox)
+            if trend["ndvi_scan_count"] == 0:
+                reasons.append("No usable NDVI scan")
+            elif trend["ndvi_delta"] is not None and trend["ndvi_delta"] <= -0.02:
+                reasons.append(f"NDVI declined ({trend['ndvi_delta']:+.3f})")
+            if trend["latest_net_water"] is not None and trend["latest_net_water"] <= -15.0:
+                reasons.append(f"Net water deficit ({trend['latest_net_water']:+.1f} mm)")
+        if reasons:
+            alerts.append({
+                "field_id": fid,
+                "parcel": f.get("name", "Field"),
+                "reasons": reasons,
+            })
+    return alerts
+
+
 def export_parcel_comparison_csv(
     fields: List[Dict[str, Any]],
     scans: List[Dict[str, Any]],

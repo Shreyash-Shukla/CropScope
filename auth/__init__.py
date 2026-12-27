@@ -13,6 +13,7 @@ from auth.history import (
     record_scan_outcome,
     render_farm_analytics_panel,
     render_scan_history_timeline,
+    summarize_parcel_alerts,
     summarize_parcel_coverage,
 )
 from auth.session import (
@@ -49,6 +50,7 @@ __all__ = [
     "render_farm_analytics_panel",
     "compute_scan_trend_metrics",
     "build_parcel_comparison_rows",
+    "summarize_parcel_alerts",
     "summarize_parcel_coverage",
     "export_parcel_comparison_csv",
     "export_scans_csv",
