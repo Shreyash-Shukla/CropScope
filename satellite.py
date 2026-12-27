@@ -299,6 +299,21 @@ def active_vegetation_pct(canopy_zones: dict[str, float] | None) -> float | None
     return round(min(100.0, max(0.0, float(dense) + float(moderate))), 1)
 
 
+def dominant_canopy_zone(canopy_zones: dict[str, float] | None) -> tuple[str, float] | None:
+    """Return the single canopy tier holding the largest share of clear pixels."""
+    if not isinstance(canopy_zones, dict) or not canopy_zones:
+        return None
+    valid = [
+        (str(name), float(pct))
+        for name, pct in canopy_zones.items()
+        if not isinstance(pct, bool) and isinstance(pct, (int, float)) and math.isfinite(pct)
+    ]
+    if not valid:
+        return None
+    label, value = max(valid, key=lambda item: item[1])
+    return label, round(value, 1)
+
+
 def compute_canopy_zones(ndvi: np.ma.MaskedArray) -> dict[str, float]:
     """Calculate the percentage of valid pixels within agronomic vegetation tiers."""
     valid_pixels = ndvi.compressed()

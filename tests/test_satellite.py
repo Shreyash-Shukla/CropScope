@@ -24,6 +24,7 @@ from satellite import (
     _true_color_png,
     active_vegetation_pct,
     compute_canopy_zones,
+    dominant_canopy_zone,
     compute_spatial_scouting_metrics,
     fetch_satellite,
     ndvi_skew_note,
@@ -36,6 +37,12 @@ from satellite import (
 
 
 class SatelliteTests(unittest.TestCase):
+    def test_dominant_canopy_zone_picks_largest_valid_tier(self):
+        self.assertEqual(dominant_canopy_zone({"Dense": 12.0, "Moderate": 48.5, "Sparse": 39.5}), ("Moderate", 48.5))
+        self.assertIsNone(dominant_canopy_zone(None))
+        self.assertIsNone(dominant_canopy_zone({}))
+        self.assertIsNone(dominant_canopy_zone({"Dense": True, "Moderate": float("nan")}))
+
     def test_active_vegetation_pct_sums_dense_and_moderate(self):
         self.assertEqual(active_vegetation_pct({"Dense": 30.2, "Moderate": 40.3, "Sparse": 29.5}), 70.5)
         self.assertEqual(active_vegetation_pct({"Dense": 60.0, "Moderate": 50.0}), 100.0)

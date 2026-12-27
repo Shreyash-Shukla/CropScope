@@ -128,7 +128,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import active_vegetation_pct, compare_quadrant_ndvi, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
+from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
 from sharing import SETUP_KEYS, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
@@ -2094,6 +2094,9 @@ def show_satellite(result: SatelliteResult) -> None:
             active_pct = active_vegetation_pct(canopy_zones)
             if active_pct is not None:
                 st.progress(active_pct / 100.0, text=f"Active canopy cover (Dense + Moderate, NDVI > 0.35): {active_pct:.1f}%")
+            dom_zone = dominant_canopy_zone(canopy_zones)
+            if dom_zone is not None:
+                st.caption(f"Largest single canopy tier: **{dom_zone[0]}** ({dom_zone[1]:.1f}% of clear pixels).")
             if summary_text:
                 st.caption(f"💡 {summary_text}")
 
