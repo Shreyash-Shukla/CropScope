@@ -226,6 +226,20 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(priority_label(45), "Medium")
         self.assertEqual(priority_label(80), "Routine")
 
+    def test_wide_diurnal_swing_proposes_scouting_check(self):
+        from recommendations import build_candidates
+        days = tuple(
+            ForecastDay(
+                date(2026, 10, 30) + timedelta(days=i), 0.0, 32.0, 3.0,
+                min_temp_c=12.0 if i < 2 else 20.0,
+            )
+            for i in range(7)
+        )
+        rich_weather = WeatherResult(SAMPLE_AREA, days, "Asia/Kolkata", NOW, "https://example.test/weather")
+        evidence, candidates = build_candidates(self.request, rich_weather, None)
+        self.assertIn("temp_swing", {item.id for item in evidence})
+        self.assertIn("check_temp_swing", {item.id for item in candidates})
+
     def test_weather_cache_roundtrip_preserves_microclimate_and_triggers_wind_frost_checks(self):
         days = tuple(
             ForecastDay(

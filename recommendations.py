@@ -127,6 +127,22 @@ def build_candidates(
                 "Check shaded lower leaves for prolonged wetness or early spots on site; this is a scouting cue, not a disease diagnosis.",
                 ("humid_watch",), 35,
             ))
+        wide_swing_days = [
+            day for day in weather.days
+            if day.min_temp_c is not None and (day.max_temp_c - day.min_temp_c) >= 18.0
+        ]
+        if len(wide_swing_days) >= 2:
+            widest = max(wide_swing_days, key=lambda day: day.max_temp_c - day.min_temp_c)
+            spread = widest.max_temp_c - widest.min_temp_c
+            evidence.append(Evidence(
+                "temp_swing",
+                f"{len(wide_swing_days)} forecast day(s) have day-minus-night swings ≥18 °C (widest {spread:.1f} °C on {widest.day}).",
+            ))
+            candidates.append(Candidate(
+                "check_temp_swing", "Inspect young leaves after wide temperature swings",
+                "Check tender growth and morning dew duration after sharp day-to-night swings; this is a weather cue, not a diagnosis.",
+                ("temp_swing",), 42,
+            ))
         candidates.append(Candidate(
             "review_forecast", "Review the forecast before field work",
             "Use the dated forecast to plan a field visit and recheck it as conditions change.",
