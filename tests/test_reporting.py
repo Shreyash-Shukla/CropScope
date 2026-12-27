@@ -146,6 +146,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("2026-11-01 to 2026-11-01", md)
         self.assertIn("Forecast rain share of estimated ETc:", md)
         self.assertIn("Daily average rain / ET₀:", md)
+        self.assertIn("Net P − ET₀ extremes:", md)
         self.assertIn("Weekly temperature envelope:", md)
         self.assertIn("All-clear operation candidate days:", md)
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))

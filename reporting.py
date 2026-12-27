@@ -31,6 +31,7 @@ from agronomy import (
     largest_daily_crop_gap,
     rain_chance_outlook,
     rain_coverage_pct,
+    water_balance_extremes,
     weekly_temp_summary,
     wind_drift_outlook,
     summarize_canopy_health,
@@ -50,7 +51,7 @@ from satellite import (
     summarize_scouting_hotspot,
     sun_elevation_note,
 )
-from weather import daylight_label, wind_compass, wind_direction_summary
+from weather import daylight_label, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -815,7 +816,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         if summary.min_temp_c is not None:
             lines.append(f"- **7-Day Lowest Min Temp:** {summary.min_temp_c:.1f} °C")
         if summary.max_wind_kmh is not None:
-            lines.append(f"- **7-Day Peak Wind Speed:** {summary.max_wind_kmh:.1f} km/h")
+            lines.append(f"- **7-Day Peak Wind Speed:** {summary.max_wind_kmh:.1f} km/h ({wind_beaufort_label(summary.max_wind_kmh)})")
         if summary.avg_humidity_pct is not None:
             lines.append(f"- **7-Day Mean Relative Humidity:** {summary.avg_humidity_pct:.1f}%")
         if summary.total_gdd_base10 is not None:
@@ -832,6 +833,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         water_rates = daily_water_rates(weather_res)
         if water_rates is not None:
             lines.append(f"- **Daily average rain / ET₀:** {water_rates[0]:.2f} mm/day rain · {water_rates[1]:.2f} mm/day ET₀ ({evaporative_demand_tier(water_rates[1])} demand) · {water_rates[2]} date(s) ≥1 mm rain.")
+        extremes = water_balance_extremes(weather_res)
+        if extremes is not None:
+            lines.append(f"- **Net P − ET₀ extremes:** driest {extremes[0].isoformat()} ({extremes[1]:+.1f} mm) · wettest {extremes[2].isoformat()} ({extremes[3]:+.1f} mm).")
         temp_env = weekly_temp_summary(weather_res)
         if temp_env is not None:
             t_parts = [f"mean high {temp_env['mean_max_c']:.1f} °C"]
