@@ -146,6 +146,17 @@ class ReportingTests(unittest.TestCase):
         kml = generate_field_kml(mixed)
         self.assertIn("perimeter ", kml)
         self.assertIn("29°45'00.0\"N", kml)
+        q_sat = replace(
+            mixed.satellite.result,
+            quadrant_stats={
+                "North-West": {"mean_ndvi": 0.50, "low_vigor_pct": 10.0, "valid_pct": 90.0},
+                "South-East": {"mean_ndvi": 0.20, "low_vigor_pct": 80.0, "valid_pct": 5.0},
+            },
+        )
+        ranked_kml = generate_field_kml(replace(mixed, satellite=SourceState(q_sat, False, None)))
+        self.assertIn("Priority 1 · North-West center", ranked_kml)
+        self.assertIn("Unranked · South-East center", ranked_kml)
+        self.assertIn("m from center", ranked_kml)
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()

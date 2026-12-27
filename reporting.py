@@ -378,10 +378,14 @@ def generate_field_kml(outcome: AnalysisOutcome) -> str:
     )
     satellite = outcome.satellite.result
     if isinstance(satellite, SatelliteResult):
+        ranks = {row["quadrant"]: row["rank"] for row in rank_scouting_quadrants(satellite.quadrant_stats)}
         for point in scouting_waypoints(satellite):
             marker = ET.SubElement(document, tag("Placemark"))
-            ET.SubElement(marker, tag("name")).text = f"{point['quadrant']} center"
+            q_name = point["quadrant"]
+            rank_label = f"Priority {ranks[q_name]} · " if q_name in ranks else "Unranked · "
+            ET.SubElement(marker, tag("name")).text = f"{rank_label}{q_name} center"
             ET.SubElement(marker, tag("description")).text = (
+                f"Approx. {point['distance_from_center_m']} m from center; "
                 f"Mean NDVI {point['mean_ndvi']:.3f}; sparse/bare {point['low_vigor_pct']:.1f}%; "
                 f"usable pixels {point['valid_pct']:.1f}%. Scene {satellite.scene_id}; "
                 f"acquired {satellite.acquired_at_utc.isoformat()}. "
