@@ -134,7 +134,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
+from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, ndvi_variability_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
 from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
@@ -1887,6 +1887,9 @@ def show_satellite(result: SatelliteResult) -> None:
                 skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
                 if skew is not None:
                     st.caption(f"Mean − median NDVI: {skew[0]:+.3f}. {skew[1]}")
+                var_note = ndvi_variability_note(getattr(result, "ndvi_std", None))
+                if var_note:
+                    st.caption(var_note)
                 st.caption("Cross-reference: Low NDVI spots can be checked against the optical photo to see if they are physical roads/ditches or genuine crop stress.")
 
         else:
@@ -1911,6 +1914,9 @@ def show_satellite(result: SatelliteResult) -> None:
                 skew = ndvi_skew_note(result.mean_ndvi, result.median_ndvi)
                 if skew is not None:
                     st.caption(f"Mean − median NDVI: {skew[0]:+.3f}. {skew[1]}")
+                var_note = ndvi_variability_note(getattr(result, "ndvi_std", None))
+                if var_note:
+                    st.caption(var_note)
                 st.caption("NDVI & SAVI describe greenness in this analysis rectangle. They cannot identify a disease, prove crop type, or measure yield.")
 
         if uniformity_score_pct is not None or quadrant_stats:
