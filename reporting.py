@@ -356,6 +356,7 @@ def generate_quadrant_csv(result: SatelliteResult) -> str | None:
     writer = csv.writer(output)
     writer.writerow((
         "priority", "quadrant", "center_latitude", "center_longitude", "distance_from_center_m",
+        "bearing_from_center_deg", "compass_from_center",
         "mean_ndvi", "delta_vs_field_mean_ndvi", "low_vigor_pct", "usable_pixel_pct",
         "scene_id", "scene_cloud_pct", "scene_usable_pixel_pct", "acquired_at_utc", "fetched_at_utc",
         "area_south", "area_west", "area_north", "area_east",
@@ -365,6 +366,7 @@ def generate_quadrant_csv(result: SatelliteResult) -> str | None:
         point = points[row["quadrant"]]
         writer.writerow(tuple(_csv_cell(value) for value in (
             priority, row["quadrant"], point["latitude"], point["longitude"], point["distance_from_center_m"],
+            point["bearing_from_center_deg"], point["compass_from_center"],
             row["mean_ndvi"], row["delta_vs_field_ndvi"], row["low_vigor_pct"], row["valid_pct"],
             result.scene_id, result.scene_cloud_percent, result.valid_pixel_percent,
             result.acquired_at_utc.isoformat(), result.fetched_at_utc.isoformat(),

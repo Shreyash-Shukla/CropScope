@@ -88,6 +88,8 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue(0 <= by_q["North-West"]["bearing_from_center_deg"] < 360)
         qrows = list(csv.DictReader(io.StringIO(generate_quadrant_csv(result))))
         self.assertTrue(all(int(r["distance_from_center_m"]) > 0 for r in qrows))
+        self.assertTrue(all(r["compass_from_center"] in ("NE", "NW", "SE", "SW") for r in qrows))
+        self.assertTrue(all(0.0 <= float(r["bearing_from_center_deg"]) < 360.0 for r in qrows))
         self.assertEqual(qrows[0]["scene_cloud_pct"], "4.5")
         self.assertEqual(qrows[0]["scene_usable_pixel_pct"], "92.5")
         gpx = generate_scouting_waypoints_gpx(result)
