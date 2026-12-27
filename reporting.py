@@ -1145,7 +1145,8 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
     lines.append("## 4. Prioritized Field Checks & Management Considerations")
     lines.append("")
     if outcome.suggestions:
-        lines.append(f"*{outcome.suggestion_source}*")
+        ev_summary = suggestion_evidence_summary(outcome)
+        lines.append(f"*{outcome.suggestion_source} — {ev_summary['label']} ({ev_summary['evidence_count']} evidence items)*")
         lines.append("")
         for idx, item in enumerate(outcome.suggestions, 1):
             lines.append(f"### {idx}. {item.candidate.title}")
@@ -1920,7 +1921,11 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
 
     sugg_html = "<p class='muted'>No supported management checks for this run.</p>"
     if outcome.suggestions:
-        cards = []
+        ev_summary = suggestion_evidence_summary(outcome)
+        cards = [
+            f"<p class='muted'><em>{esc(outcome.suggestion_source or '')} — "
+            f"{esc(str(ev_summary['label']))} ({ev_summary['evidence_count']} evidence items)</em></p>"
+        ]
         for idx, item in enumerate(outcome.suggestions, 1):
             ev = " ".join(e.text for e in item.evidence)
             cards.append(
