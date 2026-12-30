@@ -343,3 +343,9 @@ def count_scans_for_farmer(farmer_id: str, db_path: Optional[str] = None) -> int
     cur.execute("SELECT COUNT(*) FROM analysis_scans WHERE farmer_id = ?", (farmer_id,))
     row = cur.fetchone()
     return int(row[0]) if row else 0
+
+
+def latest_scan_for_field(field_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Return the single most recent scan for a field, or None if unscanned."""
+    rows = list_scans_for_field(field_id, limit=1, db_path=db_path)
+    return rows[0] if rows else None

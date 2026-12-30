@@ -24,6 +24,7 @@ from db import (
     get_scan_by_id,
     hash_secret,
     init_db,
+    latest_scan_for_field,
     list_chat_sessions,
     list_fields,
     list_scans_for_farmer,
@@ -260,6 +261,8 @@ class TestDatabaseLayer(unittest.TestCase):
         fetched_scan = get_scan_by_id(scan["id"], db_path=self.db_path)
         self.assertIsNotNone(fetched_scan)
         self.assertEqual(fetched_scan["mean_ndvi"], 0.62)
+        self.assertEqual(latest_scan_for_field(field["id"], db_path=self.db_path)["id"], scan["id"])
+        self.assertIsNone(latest_scan_for_field("nonexistent-field", db_path=self.db_path))
 
     def test_kisan_mitra_chat_persistence(self):
         farmer = create_farmer(

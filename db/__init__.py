@@ -23,6 +23,7 @@ from db.fields import (
 from db.scans import (
     count_scans_for_farmer,
     get_scan_by_id,
+    latest_scan_for_field,
     list_scans_for_farmer,
     list_scans_for_field,
     save_scan,
@@ -64,6 +65,7 @@ __all__ = [
     "save_scan",
     "count_scans_for_farmer",
     "get_scan_by_id",
+    "latest_scan_for_field",
     "list_scans_for_field",
     "list_scans_for_farmer",
     "create_chat_session",
