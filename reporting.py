@@ -987,6 +987,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         wind_dirs = wind_direction_summary(weather_res)
         if wind_dirs is not None:
             lines.append(f"- **Most frequent dominant wind direction:** {wind_dirs[0]} ({wind_dirs[1]} of {len(weather_res.days)} days; {wind_dirs[3]} missing).")
+        calm_dirs = wind_direction_on_calm_days(weather_res)
+        if calm_dirs is not None:
+            lines.append(f"- **Wind direction on calm days (<15 km/h):** {', '.join(f'{k} ({v}d)' for k, v in calm_dirs.items())}.")
         all_clear = all_clear_operation_days(weather_res)
         lines.append(f"- **All-clear operation candidate days:** {len(all_clear)} of {len(weather_res.days)} days pass machinery, spraying, and scouting screening rules.")
         low_rain = longest_low_rain_run(weather_res)
@@ -1829,6 +1832,10 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                 f"({wind_range[1]:.1f}–{wind_range[2]:.1f} km/h; {wind_range[3]} calm &lt;15 km/h; "
                 f"{wind_range[4]} missing).</p>"
             )
+        calm_dirs = wind_direction_on_calm_days(weather_res)
+        if calm_dirs is not None:
+            calm_str = ", ".join(f"{k} ({v}d)" for k, v in calm_dirs.items())
+            weather_html += f"<p><strong>Wind direction on calm days (&lt;15 km/h):</strong> {esc(calm_str)}.</p>"
         hum_range = humidity_range_summary(weather_res)
         if hum_range is not None:
             weather_html += (

@@ -251,6 +251,7 @@ class ReportingTests(unittest.TestCase):
                 min_temp_c=4.0 if i == 0 else 12.0,
                 max_temp_c=36.0 if i == 1 else d.max_temp_c,
                 wind_speed_max_kmh=10.0 + i * 2.0,
+                wind_direction_deg=90.0 if i < 3 else 270.0,
                 humidity_mean_pct=35.0 if i == 0 else 60.0,
                 sunrise_local=f"{d.day.isoformat()}T06:4{i}",
                 sunset_local=f"{d.day.isoformat()}T17:2{i}",
@@ -278,6 +279,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Thermal risk day counts:", rich_md)
         self.assertIn("1 heat (≥35 °C)", rich_md)
         self.assertIn("Daily peak wind range:", rich_md)
+        self.assertIn("Wind direction on calm days (<15 km/h):** E (3d)", rich_md)
         self.assertIn("Daily mean humidity range:", rich_md)
         self.assertIn("Mean daylight: 10 h 40 min", rich_md)
         self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_md)
@@ -285,6 +287,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Thermal risk day counts:", rich_html)
         self.assertIn("1 heat (≥35 °C)", rich_html)
         self.assertIn("Daily peak wind range:", rich_html)
+        self.assertIn("Wind direction on calm days (&lt;15 km/h):</strong> E (3d)", rich_html)
         self.assertIn("Daily mean humidity range:", rich_html)
         self.assertIn("Mean daylight: 10 h 40 min", rich_html)
         self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_html)
