@@ -662,6 +662,9 @@ def generate_fieldwork_calendar(outcome: AnalysisOutcome) -> str | None:
         f"X-CROPSCOPE-SOURCE-TZ:{_ical_escape(weather.timezone)}",
         f"X-CROPSCOPE-FETCHED-UTC:{stamp}",
     ]
+    top_spray = best_spray_dates(weather)
+    if top_spray:
+        lines.append(f"X-CROPSCOPE-BEST-SPRAY-DATES:{','.join(d.isoformat() for d in top_spray)}")
     area = outcome.request.area
     area_key = f"{area.south:.6f},{area.west:.6f},{area.north:.6f},{area.east:.6f}"
     for day in weather.days:

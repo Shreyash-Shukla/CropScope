@@ -419,6 +419,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("X-CROPSCOPE-SAVED:false", ical)
         self.assertIn("X-CROPSCOPE-SOURCE-TZ:Asia/Kolkata", ical)
         self.assertIn("X-CROPSCOPE-FETCHED-UTC:20261101T120000Z", ical)
+        self.assertIn("X-CROPSCOPE-BEST-SPRAY-DATES:2026-11-01", ical)
         self.assertIn("Daily forecast planning cue only", ical.replace("\r\n ", ""))
         self.assertEqual(ical.count("BEGIN:VEVENT"), 5)
         dl_days = tuple(
