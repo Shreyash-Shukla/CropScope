@@ -18,6 +18,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    best_spray_dates,
     operation_windows_summary,
     spray_window_summary,
     evaluate_fieldwork_suitability,
@@ -361,6 +362,9 @@ class AgronomyTests(unittest.TestCase):
         )
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(all_clear_operation_days(weather), (start, start + timedelta(days=4)))
+        self.assertEqual(best_spray_dates(weather), (start, start + timedelta(days=4)))
+        self.assertEqual(best_spray_dates(weather, limit=1), (start,))
+        self.assertEqual(best_spray_dates(weather, limit=0), ())
 
     def test_operation_day_details_match_thresholds_and_missing_wind(self):
         calm = ForecastDay(date(2026, 11, 1), 0.0, 27.0, 3.0)

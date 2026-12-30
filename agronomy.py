@@ -363,6 +363,22 @@ def frost_days(weather: WeatherResult, threshold_c: float = 2.0) -> tuple[date, 
     )
 
 
+def best_spray_dates(weather: WeatherResult, limit: int = 3) -> tuple[date, ...]:
+    """Rank spray-eligible forecast dates by calmest known wind, least rain, and mildest high."""
+    if limit <= 0:
+        return ()
+    candidates = [day for day in weather.days if evaluate_operation_day(day).spraying_candidate]
+    candidates.sort(
+        key=lambda day: (
+            1 if day.wind_speed_max_kmh is None else 0,
+            day.wind_speed_max_kmh if day.wind_speed_max_kmh is not None else 0.0,
+            day.rain_mm,
+            day.max_temp_c,
+        )
+    )
+    return tuple(day.day for day in candidates[:limit])
+
+
 def water_balance_extremes(weather: WeatherResult) -> tuple[date, float, date, float] | None:
     """Return the most drying (lowest P−ET₀) and wettest (highest P−ET₀) forecast dates."""
     if not weather.days:
