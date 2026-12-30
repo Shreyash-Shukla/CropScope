@@ -46,6 +46,7 @@ from agronomy import (
     longest_crop_deficit_run,
     largest_daily_crop_gap,
     rain_coverage_pct,
+    rain_days_summary,
     rain_chance_outlook,
     humidity_outlook,
     humidity_range_summary,
@@ -1372,6 +1373,9 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         else:
             st.metric("Longest stretch", f"{low_rain[2]} day{'s' if low_rain[2] != 1 else ''}")
             st.write(f"**{low_rain[0].isoformat()} to {low_rain[1].isoformat()}** ({result.timezone})")
+        rain_days = rain_days_summary(result)
+        if rain_days is not None:
+            st.caption(f"Wet vs dry dates (≥1 mm): {rain_days['wet_days']} wet · {rain_days['dry_days']} dry ({rain_days['wet_share_pct']:.0f}% wet).")
         st.caption("A low-rain day has less than 1 mm of forecast rain. This is a daily total, not a guarantee of dry hours or suitable field conditions.")
 
     if len(result.days) >= 2:
