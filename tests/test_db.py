@@ -28,6 +28,7 @@ from db import (
     save_field,
     save_scan,
     set_primary_field,
+    total_saved_area_ha,
     update_farmer_profile,
     verify_secret,
 )
@@ -181,6 +182,16 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertEqual(len(all_fields), 2)
         self.assertEqual(count_fields_for_farmer(farmer["id"], db_path=self.db_path), 1)
         self.assertEqual(count_fields_for_farmer(farmer["id"], include_archived=True, db_path=self.db_path), 2)
+        self.assertAlmostEqual(
+            total_saved_area_ha(farmer["id"], db_path=self.db_path),
+            round(field2["area_ha"], 3),
+            places=2,
+        )
+        self.assertAlmostEqual(
+            total_saved_area_ha(farmer["id"], include_archived=True, db_path=self.db_path),
+            round(field1["area_ha"] + field2["area_ha"], 3),
+            places=2,
+        )
 
     def test_scans_and_telemetry(self):
         farmer = create_farmer(

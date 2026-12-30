@@ -18,6 +18,7 @@ from db.fields import (
     list_fields,
     save_field,
     set_primary_field,
+    total_saved_area_ha,
 )
 from db.scans import (
     count_scans_for_farmer,
@@ -54,6 +55,7 @@ __all__ = [
     "list_fields",
     "archive_field",
     "set_primary_field",
+    "total_saved_area_ha",
     "save_scan",
     "count_scans_for_farmer",
     "get_scan_by_id",

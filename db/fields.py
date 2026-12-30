@@ -265,3 +265,26 @@ def count_fields_for_farmer(
         cur.execute("SELECT COUNT(*) FROM fields WHERE farmer_id = ? AND is_archived = 0", (farmer_id,))
     row = cur.fetchone()
     return int(row[0]) if row else 0
+
+
+def total_saved_area_ha(
+    farmer_id: str,
+    include_archived: bool = False,
+    db_path: Optional[str] = None,
+) -> float:
+    """Return total approximate area in hectares across a farmer's saved parcels."""
+    if is_supabase_configured() and not db_path:
+        fields = list_fields(farmer_id, include_archived=include_archived, db_path=db_path)
+        return round(sum(float(f.get("area_ha") or 0.0) for f in fields), 3)
+
+    conn = get_sqlite_conn(db_path)
+    cur = conn.cursor()
+    if include_archived:
+        cur.execute("SELECT COALESCE(SUM(area_ha), 0.0) FROM fields WHERE farmer_id = ?", (farmer_id,))
+    else:
+        cur.execute(
+            "SELECT COALESCE(SUM(area_ha), 0.0) FROM fields WHERE farmer_id = ? AND is_archived = 0",
+            (farmer_id,),
+        )
+    row = cur.fetchone()
+    return round(float(row[0] or 0.0), 3) if row else 0.0
