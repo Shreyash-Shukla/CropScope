@@ -29,6 +29,7 @@ from db.scans import (
 )
 from db.chat import (
     archive_chat_session,
+    count_chat_sessions_for_farmer,
     create_chat_session,
     get_chat_history,
     get_chat_session,
@@ -62,6 +63,7 @@ __all__ = [
     "list_scans_for_field",
     "list_scans_for_farmer",
     "create_chat_session",
+    "count_chat_sessions_for_farmer",
     "get_chat_session",
     "list_chat_sessions",
     "save_chat_message",

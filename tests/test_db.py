@@ -9,6 +9,7 @@ from db import (
     archive_chat_session,
     archive_field,
     authenticate_farmer,
+    count_chat_sessions_for_farmer,
     count_fields_for_farmer,
     count_scans_for_farmer,
     create_chat_session,
@@ -315,6 +316,8 @@ class TestDatabaseLayer(unittest.TestCase):
         archive_chat_session(session["id"], db_path=self.db_path)
         active_sessions = list_chat_sessions(farmer["id"], include_archived=False, db_path=self.db_path)
         self.assertEqual(len(active_sessions), 1)  # only empty_session remains active
+        self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], db_path=self.db_path), 1)
+        self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], include_archived=True, db_path=self.db_path), 2)
 
 
 if __name__ == "__main__":

@@ -235,3 +235,31 @@ def archive_chat_session(session_id: str, db_path: Optional[str] = None) -> bool
     with conn:
         conn.execute("UPDATE chat_sessions SET is_archived = 1, updated_at = ? WHERE id = ?", (now_iso, session_id))
     return True
+
+
+def count_chat_sessions_for_farmer(
+    farmer_id: str,
+    include_archived: bool = False,
+    db_path: Optional[str] = None,
+) -> int:
+    """Count Kisan Mitra chat threads for a farmer without loading thread rows."""
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            query = sb.table("chat_sessions").select("id", count="exact").eq("farmer_id", farmer_id)
+            if not include_archived:
+                query = query.eq("is_archived", False)
+            res = query.execute()
+            return int(res.count or 0)
+
+    conn = get_sqlite_conn(db_path)
+    cur = conn.cursor()
+    if include_archived:
+        cur.execute("SELECT COUNT(*) FROM chat_sessions WHERE farmer_id = ?", (farmer_id,))
+    else:
+        cur.execute(
+            "SELECT COUNT(*) FROM chat_sessions WHERE farmer_id = ? AND is_archived = 0",
+            (farmer_id,),
+        )
+    row = cur.fetchone()
+    return int(row[0]) if row else 0
