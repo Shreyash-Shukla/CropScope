@@ -1562,7 +1562,8 @@ def generate_whatsapp_brief(
             if hotspot:
                 lines.append(f"🧭 *खेत निरीक्षण:* {hotspot}")
         if outcome.suggestions:
-            lines.append(f"✅ *प्रमुख सुझाव:* {outcome.suggestions[0].candidate.title}")
+            top = outcome.suggestions[0].candidate
+            lines.append(f"✅ *प्रमुख सुझाव ({priority_label(top.priority)}):* {top.title}")
         lines.append("⚠️ _सिंचाई या छिड़काव से पहले खेत की मिट्टी व फसल की प्रत्यक्ष जांच अवश्य करें।_")
         return "\n".join(lines)
 
@@ -1588,7 +1589,8 @@ def generate_whatsapp_brief(
         if sat_res and sat_res.mean_ndvi is not None:
             lines.append(f"🛰️ *ਸੈਟੇਲਾਈਟ ({sat_res.acquired_at_utc.strftime('%d %b')}):* ਔਸਤ NDVI {sat_res.mean_ndvi:.3f}")
         if outcome.suggestions:
-            lines.append(f"✅ *ਮੁੱਖ ਸਲਾਹ:* {outcome.suggestions[0].candidate.title}")
+            top = outcome.suggestions[0].candidate
+            lines.append(f"✅ *ਮੁੱਖ ਸਲਾਹ ({priority_label(top.priority)}):* {top.title}")
         lines.append("⚠️ _ਸਪਰੇਅ ਜਾਂ ਸਿੰਚਾਈ ਤੋਂ ਪਹਿਲਾਂ ਖੇਤ ਦੀ ਖ਼ੁਦ ਜਾਂਚ ਜ਼ਰੂਰ ਕਰੋ।_")
         return "\n".join(lines)
 
