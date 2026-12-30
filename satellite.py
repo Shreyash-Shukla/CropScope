@@ -319,6 +319,24 @@ def active_vegetation_pct(canopy_zones: dict[str, float] | None) -> float | None
     return round(min(100.0, max(0.0, float(dense) + float(moderate))), 1)
 
 
+def ndvi_band_label(value: float | None) -> str | None:
+    """Map a single finite NDVI reading in [-1, 1] to its agronomic greenness band."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    ndvi = float(value)
+    if ndvi < -1.0 or ndvi > 1.0:
+        return None
+    if ndvi < 0.0:
+        return "Water / negative"
+    if ndvi < 0.20:
+        return "Bare soil / non-vegetated"
+    if ndvi < 0.35:
+        return "Sparse / emerging"
+    if ndvi <= 0.60:
+        return "Moderate canopy"
+    return "Dense canopy"
+
+
 def dominant_canopy_zone(canopy_zones: dict[str, float] | None) -> tuple[str, float] | None:
     """Return the single canopy tier holding the largest share of clear pixels."""
     if not isinstance(canopy_zones, dict) or not canopy_zones:

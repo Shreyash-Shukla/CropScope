@@ -28,6 +28,7 @@ from satellite import (
     dominant_canopy_zone,
     compute_spatial_scouting_metrics,
     fetch_satellite,
+    ndvi_band_label,
     ndvi_skew_note,
     ndvi_variability_note,
     observation_coverage,
@@ -51,6 +52,16 @@ class SatelliteTests(unittest.TestCase):
         self.assertIsNone(dominant_canopy_zone(None))
         self.assertIsNone(dominant_canopy_zone({}))
         self.assertIsNone(dominant_canopy_zone({"Dense": True, "Moderate": float("nan")}))
+
+    def test_ndvi_band_label_classifies_all_bands(self):
+        self.assertEqual(ndvi_band_label(-0.1), "Water / negative")
+        self.assertEqual(ndvi_band_label(0.10), "Bare soil / non-vegetated")
+        self.assertEqual(ndvi_band_label(0.28), "Sparse / emerging")
+        self.assertEqual(ndvi_band_label(0.50), "Moderate canopy")
+        self.assertEqual(ndvi_band_label(0.75), "Dense canopy")
+        self.assertIsNone(ndvi_band_label(None))
+        self.assertIsNone(ndvi_band_label(1.2))
+        self.assertIsNone(ndvi_band_label(True))
 
     def test_active_vegetation_pct_sums_dense_and_moderate(self):
         self.assertEqual(active_vegetation_pct({"Dense": 30.2, "Moderate": 40.3, "Sparse": 29.5}), 70.5)
