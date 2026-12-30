@@ -349,3 +349,9 @@ def latest_scan_for_field(field_id: str, db_path: Optional[str] = None) -> Optio
     """Return the single most recent scan for a field, or None if unscanned."""
     rows = list_scans_for_field(field_id, limit=1, db_path=db_path)
     return rows[0] if rows else None
+
+
+def latest_scan_for_farmer(farmer_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Return the single most recent scan across a farmer's fields, or None if none exist."""
+    rows = list_scans_for_farmer(farmer_id, limit=1, db_path=db_path)
+    return rows[0] if rows else None
