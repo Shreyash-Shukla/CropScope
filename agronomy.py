@@ -350,6 +350,11 @@ def rain_days_summary(weather: WeatherResult, threshold_mm: float = 1.0) -> dict
     }
 
 
+def heavy_rain_days(weather: WeatherResult, threshold_mm: float = 10.0) -> tuple[date, ...]:
+    """Return forecast dates reaching or exceeding the heavy-rain access threshold."""
+    return tuple(day.day for day in weather.days if day.rain_mm >= threshold_mm)
+
+
 def water_balance_extremes(weather: WeatherResult) -> tuple[date, float, date, float] | None:
     """Return the most drying (lowest P−ET₀) and wettest (highest P−ET₀) forecast dates."""
     if not weather.days:

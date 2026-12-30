@@ -26,6 +26,7 @@ from agronomy import (
     generate_weather_alerts,
     get_crop_coefficient,
     get_growth_stage_guidance,
+    heavy_rain_days,
     longest_low_rain_run,
     longest_crop_deficit_run,
     largest_daily_crop_gap,
@@ -294,6 +295,8 @@ class AgronomyTests(unittest.TestCase):
             "wet_days": 2, "dry_days": 2, "wet_share_pct": 50.0, "threshold_mm": 1.0,
         })
         self.assertIsNone(rain_days_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
+        self.assertEqual(heavy_rain_days(weather, threshold_mm=5.0), (start + timedelta(days=3),))
+        self.assertEqual(heavy_rain_days(weather), ())
 
     def test_daily_water_rates_averages_and_counts_wet_days(self):
         start = date(2026, 11, 1)
