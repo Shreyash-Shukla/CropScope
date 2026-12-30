@@ -290,6 +290,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Sunrise: 06:40–06:46 · Sunset: 17:20–17:26 (local)", rich_html)
         rich_txt = generate_plain_text_summary(rich_outcome, generated_at=NOW)
         self.assertIn("Thermal risk days: 1 heat (>=35 C)", rich_txt)
+        self.assertIn("Wet vs dry days (>=1 mm):", rich_txt)
         self.assertIn("Daylight (local): Mean 10 h 40 min | Sunrise 06:40-06:46 | Sunset 17:20-17:26", rich_txt)
         rich_wa = generate_whatsapp_brief(rich_outcome, lang="en", generated_at=NOW)
         self.assertIn("All-clear:", rich_wa)

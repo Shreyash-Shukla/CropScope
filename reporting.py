@@ -1671,6 +1671,9 @@ def generate_plain_text_summary(
             f"  Crop ETc (Kc={plan.kc:.2f}): {plan.total_etc_mm:.1f} mm | Crop net P-ETc: {plan.crop_net_balance_mm:+.1f} mm",
             f"  All-clear candidate days: {len(all_clear)} of {len(summary.days)}",
         ])
+        rd = rain_days_summary(weather_res)
+        if rd is not None:
+            lines.append(f"  Wet vs dry days (>=1 mm): {rd['wet_days']} wet | {rd['dry_days']} dry ({rd['wet_share_pct']:.0f}% wet)")
         tr = thermal_risk_summary(weather_res)
         lines.append(
             f"  Thermal risk days: {tr['heat_warning_days']} heat (>=35 C) | "
