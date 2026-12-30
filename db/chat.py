@@ -237,6 +237,21 @@ def archive_chat_session(session_id: str, db_path: Optional[str] = None) -> bool
     return True
 
 
+def unarchive_chat_session(session_id: str, db_path: Optional[str] = None) -> bool:
+    """Restore an archived Kisan Mitra chat thread."""
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            sb.table("chat_sessions").update({"is_archived": False, "updated_at": now_iso}).eq("id", session_id).execute()
+            return True
+
+    conn = get_sqlite_conn(db_path)
+    with conn:
+        cur = conn.execute("UPDATE chat_sessions SET is_archived = 0, updated_at = ? WHERE id = ?", (now_iso, session_id))
+    return cur.rowcount > 0
+
+
 def count_chat_sessions_for_farmer(
     farmer_id: str,
     include_archived: bool = False,

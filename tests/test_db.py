@@ -36,6 +36,7 @@ from db import (
     save_scan,
     set_primary_field,
     total_saved_area_ha,
+    unarchive_chat_session,
     unarchive_field,
     update_farmer_profile,
     verify_secret,
@@ -339,6 +340,8 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertTrue(delete_chat_session(empty_session["id"], db_path=self.db_path))
         self.assertFalse(delete_chat_session(empty_session["id"], db_path=self.db_path))
         self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], db_path=self.db_path), 0)
+        self.assertTrue(unarchive_chat_session(session["id"], db_path=self.db_path))
+        self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], db_path=self.db_path), 1)
 
 
 if __name__ == "__main__":
