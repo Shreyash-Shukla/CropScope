@@ -16,6 +16,7 @@ from agronomy import (
     deficit_severity_tier,
     evaporative_demand_tier,
     compare_forecast_days,
+    cooling_degree_days_base18,
     cumulative_gdd_base10,
     all_clear_operation_days,
     best_spray_dates,
@@ -408,6 +409,12 @@ class AgronomyTests(unittest.TestCase):
         self.assertEqual(cumulative_gdd_base10(weather), (5.0, 5.0, 11.0))
         incomplete = WeatherResult(SAMPLE_AREA, days[:2] + (ForecastDay(date(2026, 11, 3), 0, 21, 2),), "UTC", date(2026, 11, 1), "http://test")
         self.assertIsNone(cumulative_gdd_base10(incomplete))
+        cdd = cooling_degree_days_base18(WeatherResult(SAMPLE_AREA, (
+            ForecastDay(date(2026, 11, 1), 0, 30, 3, min_temp_c=16),
+            ForecastDay(date(2026, 11, 2), 0, 20, 3, min_temp_c=10),
+        ), "UTC", date(2026, 11, 1), "http://test"))
+        self.assertEqual(cdd, (5.0, 0.0))
+        self.assertIsNone(cooling_degree_days_base18(incomplete))
 
     def test_suitability_classification(self):
         # Heavy rain

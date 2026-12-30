@@ -171,6 +171,16 @@ def cumulative_gdd_base10(weather: WeatherResult) -> tuple[float, ...] | None:
     return tuple(values)
 
 
+def cooling_degree_days_base18(weather: WeatherResult) -> tuple[float, ...] | None:
+    """Return dated daily cooling degree days (base 18 °C) for a complete min/max series."""
+    if not weather.days or any(day.min_temp_c is None for day in weather.days):
+        return None
+    return tuple(
+        round(max(0.0, (day.max_temp_c + day.min_temp_c) / 2.0 - 18.0), 1)
+        for day in weather.days
+    )
+
+
 def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | None:
     """Summarize available daily maximum precipitation probabilities."""
     available = [day for day in weather.days if day.rain_probability_pct is not None]
