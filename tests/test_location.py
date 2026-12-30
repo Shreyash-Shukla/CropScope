@@ -12,6 +12,7 @@ from location import (
     SAMPLE_PRESETS,
     area_from_coordinates,
     area_contains_point,
+    areas_overlap,
     area_shape_note,
     area_summary_dict,
     area_to_geojson,
@@ -44,6 +45,14 @@ class RectangleSelectionTests(unittest.TestCase):
         for lat, lon in ((91.0, 0.0), (0.0, -181.0), (float("nan"), 0.0), (True, 0.0)):
             with self.subTest(lat=lat, lon=lon), self.assertRaises(LocationError):
                 validate_point(lat, lon)
+
+    def test_areas_overlap_detects_interior_overlap(self):
+        shifted = validate_rectangle(29.750, 77.050, 29.754, 77.054)
+        touching = validate_rectangle(29.752, 77.048, 29.756, 77.052)
+        far = SAMPLE_PRESETS["Beauce Region, France"]
+        self.assertTrue(areas_overlap(SAMPLE_AREA, shifted))
+        self.assertFalse(areas_overlap(SAMPLE_AREA, touching))
+        self.assertFalse(areas_overlap(SAMPLE_AREA, far))
 
     def test_area_contains_point_checks_bounds_and_invalid_values(self):
         self.assertTrue(area_contains_point(SAMPLE_AREA, *SAMPLE_AREA.center))

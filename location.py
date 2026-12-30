@@ -343,6 +343,14 @@ def area_contains_point(area: AnalysisArea, latitude: float, longitude: float) -
     return area.south <= float(latitude) <= area.north and area.west <= float(longitude) <= area.east
 
 
+def areas_overlap(first: AnalysisArea, second: AnalysisArea) -> bool:
+    """Return True when two analysis rectangles share positive interior area."""
+    return (
+        min(first.north, second.north) > max(first.south, second.south)
+        and min(first.east, second.east) > max(first.west, second.west)
+    )
+
+
 def validate_point(latitude: float, longitude: float) -> tuple[float, float]:
     """Validate a single finite WGS84 latitude/longitude coordinate pair."""
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (latitude, longitude)):
