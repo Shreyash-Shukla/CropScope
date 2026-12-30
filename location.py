@@ -351,6 +351,19 @@ def areas_overlap(first: AnalysisArea, second: AnalysisArea) -> bool:
     )
 
 
+def area_overlap_ratio(first: AnalysisArea, second: AnalysisArea) -> float:
+    """Return approximate intersection-over-union (IoU) in [0.0, 1.0] for two rectangles."""
+    lat_ov = max(0.0, min(first.north, second.north) - max(first.south, second.south))
+    lon_ov = max(0.0, min(first.east, second.east) - max(first.west, second.west))
+    inter = lat_ov * lon_ov
+    if inter <= 0.0:
+        return 0.0
+    a1 = (first.north - first.south) * (first.east - first.west)
+    a2 = (second.north - second.south) * (second.east - second.west)
+    union = a1 + a2 - inter
+    return round(min(1.0, inter / union), 4) if union > 0.0 else 0.0
+
+
 def validate_point(latitude: float, longitude: float) -> tuple[float, float]:
     """Validate a single finite WGS84 latitude/longitude coordinate pair."""
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (latitude, longitude)):

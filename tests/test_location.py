@@ -12,6 +12,7 @@ from location import (
     SAMPLE_PRESETS,
     area_from_coordinates,
     area_contains_point,
+    area_overlap_ratio,
     areas_overlap,
     area_shape_note,
     area_summary_dict,
@@ -51,6 +52,9 @@ class RectangleSelectionTests(unittest.TestCase):
         touching = validate_rectangle(29.752, 77.048, 29.756, 77.052)
         far = SAMPLE_PRESETS["Beauce Region, France"]
         self.assertTrue(areas_overlap(SAMPLE_AREA, shifted))
+        self.assertEqual(area_overlap_ratio(SAMPLE_AREA, SAMPLE_AREA), 1.0)
+        self.assertAlmostEqual(area_overlap_ratio(SAMPLE_AREA, shifted), 1.0 / 7.0, places=3)
+        self.assertEqual(area_overlap_ratio(SAMPLE_AREA, far), 0.0)
         self.assertFalse(areas_overlap(SAMPLE_AREA, touching))
         self.assertFalse(areas_overlap(SAMPLE_AREA, far))
 
