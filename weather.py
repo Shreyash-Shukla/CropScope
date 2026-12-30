@@ -178,6 +178,14 @@ def rain_and_et0_totals(weather: WeatherResult) -> dict[str, float]:
     }
 
 
+def wettest_day(weather: WeatherResult) -> tuple[date, float] | None:
+    """Return the forecast date and rainfall (mm) for the wettest day."""
+    if not weather.days:
+        return None
+    peak = max(weather.days, key=lambda day: day.rain_mm)
+    return peak.day, peak.rain_mm
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 
