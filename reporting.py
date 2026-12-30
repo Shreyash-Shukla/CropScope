@@ -56,6 +56,7 @@ from location import (
     bearing_deg,
     compass_bearing,
     distance_from_center_km,
+    format_area_bounds,
     format_dms,
     generate_area_geojson_str,
     sentinel2_coverage_note,
@@ -1708,6 +1709,7 @@ def generate_plain_text_summary(
         f"Generated (UTC): {now_utc.strftime('%Y-%m-%d %H:%M UTC')}",
         f"Crop: {req.crop} | Growth stage: {req.growth_stage}",
         f"Area: {area.formatted_area()} | Perimeter: {area.perimeter_km:.3f} km",
+        f"Bounds: {format_area_bounds(area)}",
         f"Center: {area.center[0]:.5f}, {area.center[1]:.5f} ({format_dms(*area.center)})",
     ]
     for warning in source_alignment_warnings(outcome):
