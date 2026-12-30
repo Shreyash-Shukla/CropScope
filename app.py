@@ -31,6 +31,7 @@ from agronomy import (
     crop_etc_summary,
     crop_stage_water_comparison,
     daily_water_rates,
+    deficit_severity_tier,
     evaporative_demand_tier,
     compare_forecast_days,
     cumulative_gdd_base10,
@@ -1435,7 +1436,7 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
         c3.metric(
             f"Crop Net Balance (P − ETc)",
             f"{c_net_str} {len_unit}",
-            delta=crop_plan.status_label,
+            delta=f"{deficit_severity_tier(crop_plan.crop_net_balance_mm)} · {crop_plan.status_label}",
             delta_color="normal" if crop_plan.crop_net_balance_mm >= 0 else "inverse",
             help="7-day forecast rainfall minus estimated crop ETc.",
         )
