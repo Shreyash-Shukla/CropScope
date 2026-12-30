@@ -59,6 +59,7 @@ from agronomy import (
 )
 from analysis import AnalysisOutcome, SourceState, analyze as run_analysis, source_alignment_warnings, source_status_rows, suggestion_evidence_summary
 from cache import CacheStore
+from recommendations import priority_label
 import chatbot
 if not hasattr(chatbot, "chat_with_kisan_mitra"):
     import importlib
@@ -2263,7 +2264,7 @@ def show_suggestions(outcome: AnalysisOutcome) -> None:
         text=f"{marked_count} of {len(outcome.suggestions)} follow-ups marked in this session",
     )
     for index, item in enumerate(outcome.suggestions, 1):
-        st.markdown(f"**{index}. {item.candidate.title}**")
+        st.markdown(f"**{index}. {item.candidate.title}** · `{priority_label(item.candidate.priority)}`")
         st.write(item.candidate.action)
         st.caption("Evidence: " + " ".join(piece.text for piece in item.evidence))
         st.checkbox("Mark for field follow-up", key=_checklist_widget_key(outcome, item.candidate.id))
