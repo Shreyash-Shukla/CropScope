@@ -31,11 +31,18 @@ from location import (
     rectangle_from_geojson,
     search_locations,
     sentinel2_coverage_note,
+    validate_point,
     validate_rectangle,
 )
 
 
 class RectangleSelectionTests(unittest.TestCase):
+    def test_validate_point_checks_bounds_and_types(self):
+        self.assertEqual(validate_point(29.75, 77.05), (29.75, 77.05))
+        for lat, lon in ((91.0, 0.0), (0.0, -181.0), (float("nan"), 0.0), (True, 0.0)):
+            with self.subTest(lat=lat, lon=lon), self.assertRaises(LocationError):
+                validate_point(lat, lon)
+
     def test_area_contains_point_checks_bounds_and_invalid_values(self):
         self.assertTrue(area_contains_point(SAMPLE_AREA, *SAMPLE_AREA.center))
         self.assertTrue(area_contains_point(SAMPLE_AREA, SAMPLE_AREA.south, SAMPLE_AREA.west))

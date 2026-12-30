@@ -325,6 +325,16 @@ def area_contains_point(area: AnalysisArea, latitude: float, longitude: float) -
     return area.south <= float(latitude) <= area.north and area.west <= float(longitude) <= area.east
 
 
+def validate_point(latitude: float, longitude: float) -> tuple[float, float]:
+    """Validate a single finite WGS84 latitude/longitude coordinate pair."""
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (latitude, longitude)):
+        raise LocationError("Enter two finite numeric coordinates.")
+    lat, lon = float(latitude), float(longitude)
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        raise LocationError("Latitude must be in [-90, 90] and longitude in [-180, 180].")
+    return lat, lon
+
+
 def area_summary_dict(area: AnalysisArea) -> dict[str, object]:
     """Return canonical geometry metadata and shape/coverage notes for an analysis area."""
     return {
