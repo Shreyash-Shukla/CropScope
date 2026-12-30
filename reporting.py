@@ -1632,7 +1632,8 @@ def generate_whatsapp_brief(
         if hotspot:
             lines.append(f"🧭 *Scouting Cue:* {hotspot}")
     if outcome.suggestions:
-        lines.append(f"✅ *Top Check:* {outcome.suggestions[0].candidate.title}")
+        top = outcome.suggestions[0].candidate
+        lines.append(f"✅ *Top Check ({priority_label(top.priority)}):* {top.title}")
     lines.append("⚠️ _Decision support only: confirm field soil moisture & crop conditions on site._")
     return "\n".join(lines)
 
