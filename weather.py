@@ -210,6 +210,18 @@ def forecast_freshness(weather: WeatherResult, now_utc: datetime | None = None) 
     )
 
 
+def forecast_is_stale(
+    weather: WeatherResult,
+    max_age_hours: float = 24.0,
+    now_utc: datetime | None = None,
+) -> bool:
+    """Return True if the forecast window has ended or was fetched at least max_age_hours ago."""
+    freshness = forecast_freshness(weather, now_utc=now_utc)
+    if freshness is None:
+        return True
+    return freshness.days_after_end > 0 or freshness.hours_since_fetch >= max_age_hours
+
+
 def _number(value: object, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise WeatherError(f"The forecast has a missing or invalid {name} value.")

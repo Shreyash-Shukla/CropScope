@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, temperature_extremes, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, temperature_extremes, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -162,6 +162,9 @@ class WeatherTests(unittest.TestCase):
         upcoming = forecast_freshness(result, datetime(2026, 10, 27, 12, tzinfo=timezone.utc))
         self.assertEqual(upcoming.days_until_start, 2)
         self.assertEqual(upcoming.hours_since_fetch, 0.0)
+        self.assertFalse(forecast_is_stale(result, max_age_hours=24.0, now_utc=datetime(2026, 10, 29, 20, tzinfo=timezone.utc)))
+        self.assertTrue(forecast_is_stale(result, max_age_hours=24.0, now_utc=datetime(2026, 10, 30, 9, tzinfo=timezone.utc)))
+        self.assertTrue(forecast_is_stale(result, max_age_hours=500.0, now_utc=datetime(2026, 11, 6, 12, tzinfo=timezone.utc)))
 
     def setUp(self):
         self.area = validate_rectangle(48.100, 2.100, 48.104, 2.105)
