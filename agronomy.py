@@ -355,6 +355,11 @@ def heavy_rain_days(weather: WeatherResult, threshold_mm: float = 10.0) -> tuple
     return tuple(day.day for day in weather.days if day.rain_mm >= threshold_mm)
 
 
+def dry_days(weather: WeatherResult, threshold_mm: float = 1.0) -> tuple[date, ...]:
+    """Return forecast dates strictly below threshold_mm of forecast rainfall."""
+    return tuple(day.day for day in weather.days if day.rain_mm < threshold_mm)
+
+
 def frost_days(weather: WeatherResult, threshold_c: float = 2.0) -> tuple[date, ...]:
     """Return forecast dates whose minimum temperature is at or below threshold_c."""
     return tuple(

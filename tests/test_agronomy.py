@@ -38,6 +38,7 @@ from agronomy import (
     humidity_outlook,
     humidity_range_summary,
     diurnal_temp_range_outlook,
+    dry_days,
     frost_days,
     frost_risk_outlook,
     heat_days,
@@ -306,6 +307,7 @@ class AgronomyTests(unittest.TestCase):
         })
         self.assertIsNone(rain_days_summary(WeatherResult(SAMPLE_AREA, (), "UTC", start, "http://test")))
         self.assertEqual(heavy_rain_days(weather, threshold_mm=5.0), (start + timedelta(days=3),))
+        self.assertEqual(dry_days(weather), (start, start + timedelta(days=1)))
         self.assertEqual(heavy_rain_days(weather), ())
 
     def test_daily_water_rates_averages_and_counts_wet_days(self):
