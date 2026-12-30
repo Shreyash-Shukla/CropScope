@@ -6,6 +6,7 @@ import unittest
 from auth.validation import (
     normalize_and_validate_phone,
     validate_email,
+    validate_field_name,
     validate_full_name,
     validate_login_identifier,
     validate_mpin,
@@ -14,6 +15,13 @@ from auth.validation import (
 
 
 class TestValidationRules(unittest.TestCase):
+    def test_validate_field_name_checks_length_and_chars(self):
+        self.assertTrue(validate_field_name("North Canal Plot 2")[0])
+        self.assertFalse(validate_field_name("   ")[0])
+        self.assertFalse(validate_field_name("x" * 81)[0])
+        self.assertFalse(validate_field_name("Plot <script>")[0])
+        self.assertFalse(validate_field_name("Plot\n1")[0])
+
     def test_find_states_case_insensitive_and_limited(self):
         from auth.locations import find_states
         self.assertIn("Haryana", find_states("hary"))

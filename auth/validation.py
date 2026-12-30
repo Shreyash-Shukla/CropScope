@@ -98,3 +98,15 @@ def validate_login_identifier(identifier: str) -> Tuple[bool, Optional[str], Opt
     else:
         val_ok, norm_phone, err = normalize_and_validate_phone(clean)
         return val_ok, norm_phone, err
+
+
+def validate_field_name(name: str) -> Tuple[bool, Optional[str]]:
+    """Validate a saved parcel name: printable, non-empty, and at most 80 characters."""
+    stripped = name.strip() if name else ""
+    if not stripped:
+        return False, "Please enter a field name."
+    if len(stripped) > 80:
+        return False, "Field name must be 80 characters or fewer."
+    if not stripped.isprintable() or "<" in stripped or ">" in stripped:
+        return False, "Field name contains unsupported characters."
+    return True, None
