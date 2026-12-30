@@ -1235,6 +1235,18 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                 f"Net P − ET₀ extremes: driest {extremes[0].strftime('%a %d %b')} ({to_len(extremes[1]):+} {len_unit}) · "
                 f"wettest {extremes[2].strftime('%a %d %b')} ({to_len(extremes[3]):+} {len_unit})."
             )
+        peak_bits = []
+        w_day = wettest_day(result)
+        if w_day is not None:
+            peak_bits.append(f"wettest {w_day[0].strftime('%a %d %b')} ({to_len(w_day[1])} {len_unit})")
+        wi_day = windiest_day(result)
+        if wi_day is not None:
+            peak_bits.append(f"windiest {wi_day[0].strftime('%a %d %b')} ({to_wind(wi_day[1])} {wind_unit})")
+        e_day = highest_et0_day(result)
+        if e_day is not None:
+            peak_bits.append(f"peak ET₀ {e_day[0].strftime('%a %d %b')} ({to_len(e_day[1])} {len_unit})")
+        if peak_bits:
+            st.caption("Weekly peaks: " + " · ".join(peak_bits) + ".")
     with right:
         temp_cols = [f"Max temp ({temp_unit})"]
         if has_min_temp:
