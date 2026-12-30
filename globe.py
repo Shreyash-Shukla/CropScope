@@ -153,6 +153,24 @@ def is_location_sunlit(
     return is_sunlit, round(elevation_deg, 2)
 
 
+def twilight_phase(
+    latitude: float,
+    longitude: float,
+    dt: datetime.datetime | None = None,
+) -> str:
+    """Classify local solar phase into Daylight, twilight bands, or Night."""
+    _, elevation_deg = is_location_sunlit(latitude, longitude, dt)
+    if elevation_deg >= -0.83:
+        return "Daylight"
+    if elevation_deg >= -6.0:
+        return "Civil twilight"
+    if elevation_deg >= -12.0:
+        return "Nautical twilight"
+    if elevation_deg >= -18.0:
+        return "Astronomical twilight"
+    return "Night"
+
+
 # ── Textures Loading & Base64 Caching ────────────────────────────────────────
 
 @functools.lru_cache(maxsize=4)

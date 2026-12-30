@@ -9,6 +9,7 @@ from globe import (
     is_location_sunlit,
     lat_lon_to_world,
     sun_direction_world,
+    twilight_phase,
 )
 
 
@@ -44,6 +45,8 @@ class GlobeAstronomicalTests(unittest.TestCase):
         is_day_nightside, elevation_nightside = is_location_sunlit(0.0, 180.0, dt_noon)
         self.assertFalse(is_day_nightside)
         self.assertLess(elevation_nightside, -70.0)
+        self.assertEqual(twilight_phase(0.0, 0.0, dt_noon), "Daylight")
+        self.assertEqual(twilight_phase(0.0, 180.0, dt_noon), "Night")
 
     def test_lat_lon_to_world_coordinates(self):
         # Equator at Prime Meridian (0, 0) -> (+1, 0, 0)
