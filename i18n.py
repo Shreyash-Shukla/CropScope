@@ -906,6 +906,16 @@ def get_language_names() -> List[str]:
     return [meta["label"] for meta in SUPPORTED_LANGUAGES.values()]
 
 
+def supported_language_codes() -> List[str]:
+    """List all supported ISO language codes in display order."""
+    return list(SUPPORTED_LANGUAGES.keys())
+
+
+def is_supported_language(code: str | None) -> bool:
+    """Return True when code matches a configured CropScope UI language."""
+    return bool(code) and code in SUPPORTED_LANGUAGES
+
+
 def get_code_from_label(label: str) -> str:
     """Map UI label back to language code (e.g. 'हिन्दी (Hindi)' -> 'hi')."""
     for code, meta in SUPPORTED_LANGUAGES.items():

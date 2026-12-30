@@ -9,6 +9,8 @@ from i18n import (
     get_code_from_label,
     get_language_names,
     get_quick_prompts,
+    is_supported_language,
+    supported_language_codes,
     t,
 )
 
@@ -60,6 +62,10 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(len(names), len(SUPPORTED_LANGUAGES))
         self.assertIn("English", names)
         self.assertIn("हिन्दी (Hindi)", names)
+        self.assertEqual(supported_language_codes(), list(SUPPORTED_LANGUAGES.keys()))
+        self.assertTrue(is_supported_language("hi"))
+        self.assertFalse(is_supported_language("xx"))
+        self.assertFalse(is_supported_language(None))
 
     def test_format_helpers_and_ui_translations(self):
         # Crop formatting
