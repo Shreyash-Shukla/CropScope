@@ -299,6 +299,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("All-clear:", rich_wa)
         self.assertIn("Thermal Alerts:", rich_wa)
         self.assertIn("Top Check (Urgent):", rich_wa)
+        self.assertIn("· Surplus)", rich_wa)
         self.assertIn("(Urgent):", generate_whatsapp_brief(rich_outcome, lang="hi", generated_at=NOW))
         self.assertIn("(Urgent):", generate_whatsapp_brief(rich_outcome, lang="pa", generated_at=NOW))
         self.assertIn("1 heat ≥35 °C", rich_wa)

@@ -1614,7 +1614,7 @@ def generate_whatsapp_brief(
         all_clear = all_clear_operation_days(weather_res)
         tr = thermal_risk_summary(weather_res)
         lines.extend([
-            f"🌦️ *7-Day Weather:* Rain {summary.total_rain_mm:.1f} mm | Crop ETc {plan.total_etc_mm:.1f} mm (Kc={plan.kc:.2f}, Net {plan.crop_net_balance_mm:+.1f} mm)",
+            f"🌦️ *7-Day Weather:* Rain {summary.total_rain_mm:.1f} mm | Crop ETc {plan.total_etc_mm:.1f} mm (Kc={plan.kc:.2f}, Net {plan.crop_net_balance_mm:+.1f} mm · {deficit_severity_tier(plan.crop_net_balance_mm)})",
             f"🚿 *Safe Spray Days:* {len(windows.spraying_favorable_days)}/7 ({spray_dates}) · All-clear: {len(all_clear)}/7",
         ])
         if tr["heat_warning_days"] > 0 or tr["frost_hazard_days"] > 0:
