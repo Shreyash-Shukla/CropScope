@@ -249,6 +249,9 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Stale forecast", generate_advisory_html(outcome, generated_at=NOW + timedelta(days=2)))
         self.assertEqual(data["weather"]["rain_days_summary"]["wet_days"], 6)
         self.assertEqual(data["weather"]["rain_days_summary"]["dry_days"], 1)
+        self.assertEqual(data["weather"]["peak_days"]["wettest"]["rain_mm"], 12.0)
+        self.assertIsNone(data["weather"]["peak_days"]["windiest"])
+        self.assertEqual(data["weather"]["peak_days"]["highest_et0"]["et0_mm"], 3.5)
         self.assertEqual(data["weather"]["thermal_risk_summary"], {
             "heat_warning_days": 0,
             "extreme_heat_days": 0,

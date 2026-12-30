@@ -74,7 +74,19 @@ from satellite import (
     sun_elevation_note,
     valid_area_ha,
 )
-from weather import daylight_label, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import (
+    daylight_label,
+    forecast_is_stale,
+    highest_et0_day,
+    mean_daylight_seconds,
+    optional_data_coverage,
+    sunrise_sunset_range,
+    wettest_day,
+    wind_beaufort_label,
+    wind_compass,
+    wind_direction_summary,
+    windiest_day,
+)
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -1413,6 +1425,11 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_missing_min_temp": swing_outlook[4],
             } if swing_outlook is not None else None,
             "thermal_risk_summary": thermal_risks,
+            "peak_days": {
+                "wettest": {"date": wd[0].isoformat(), "rain_mm": wd[1]} if (wd := wettest_day(weather_res)) else None,
+                "windiest": {"date": wid[0].isoformat(), "wind_speed_max_kmh": wid[1]} if (wid := windiest_day(weather_res)) else None,
+                "highest_et0": {"date": ed[0].isoformat(), "et0_mm": ed[1]} if (ed := highest_et0_day(weather_res)) else None,
+            },
             "optional_data_coverage": optional_data_coverage(weather_res),
             "daylight_summary": {
                 "mean_seconds": mean_dl,
