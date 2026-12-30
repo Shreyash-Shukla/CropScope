@@ -58,6 +58,7 @@ from models import SatelliteResult, WeatherResult
 from recommendations import priority_label
 from satellite import (
     active_vegetation_pct,
+    canopy_cover_summary,
     compare_quadrant_ndvi,
     dominant_canopy_zone,
     excluded_scouting_quadrants,
@@ -1489,6 +1490,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             } if spread is not None else None,
             "excluded_quadrants": excluded_scouting_quadrants(getattr(sat_res, "quadrant_stats", None)),
             "canopy_zones": getattr(sat_res, "canopy_zones", None),
+            "canopy_cover_summary": canopy_cover_summary(getattr(sat_res, "canopy_zones", None)),
             "active_vegetation_pct": active_vegetation_pct(getattr(sat_res, "canopy_zones", None)),
             "dominant_canopy_zone": {"tier": dom_zone[0], "pct": dom_zone[1]} if dom_zone is not None else None,
             "pixel_grid": {
