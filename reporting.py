@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from agronomy import (
     all_clear_operation_days,
+    best_spray_dates,
     compute_agro_climatic_summary,
     compute_crop_water_plan,
     crop_etc_summary,
@@ -67,8 +68,11 @@ from satellite import (
     pixel_grid_summary,
     quadrant_spread_summary,
     rank_scouting_quadrants,
+    scene_age_days,
+    scene_is_aged,
     summarize_scouting_hotspot,
     sun_elevation_note,
+    valid_area_ha,
 )
 from weather import daylight_label, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
@@ -1433,6 +1437,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "machinery_days": [d.isoformat() for d in windows.machinery_accessible_days],
                 "scouting_days": [d.isoformat() for d in windows.scouting_recommended_days],
                 "all_clear_days": [d.isoformat() for d in all_clear],
+                "best_spray_dates": [d.isoformat() for d in best_spray_dates(weather_res)],
             },
             "alerts": [
                 {
@@ -1476,6 +1481,9 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
             "acquired_at_utc": sat_res.acquired_at_utc.isoformat(),
             "cloud_cover_percent": sat_res.scene_cloud_percent,
             "usable_pixel_percent": sat_res.valid_pixel_percent,
+            "valid_area_ha": round(valid_area_ha(sat_res), 3),
+            "scene_age_days": scene_age_days(sat_res, as_of=now_utc),
+            "is_aged": scene_is_aged(sat_res, as_of=now_utc),
             "mean_ndvi": sat_res.mean_ndvi,
             "median_ndvi": sat_res.median_ndvi,
             "ndvi_skew": {"delta": skew[0], "summary": skew[1]} if skew is not None else None,
