@@ -252,6 +252,8 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(data["weather"]["peak_days"]["wettest"]["rain_mm"], 12.0)
         self.assertIsNone(data["weather"]["peak_days"]["windiest"])
         self.assertEqual(data["weather"]["peak_days"]["highest_et0"]["et0_mm"], 3.5)
+        self.assertEqual(data["weather"]["threshold_dates"]["heavy_rain_ge_10mm"], ["2026-11-06", "2026-11-07"])
+        self.assertEqual(data["weather"]["threshold_dates"]["heat_ge_35c"], [])
         self.assertEqual(data["weather"]["thermal_risk_summary"], {
             "heat_warning_days": 0,
             "extreme_heat_days": 0,

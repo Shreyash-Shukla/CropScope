@@ -26,8 +26,12 @@ from agronomy import (
     evaluate_operational_windows,
     evaluate_operation_day,
     evaporative_demand_tier,
+    frost_days,
     generate_weather_alerts,
     get_growth_stage_guidance,
+    heat_days,
+    heavy_rain_days,
+    humid_days,
     humidity_outlook,
     humidity_range_summary,
     longest_low_rain_run,
@@ -42,6 +46,7 @@ from agronomy import (
     wind_drift_outlook,
     wind_direction_on_calm_days,
     wind_speed_summary,
+    windy_days,
     summarize_canopy_health,
 )
 from analysis import AnalysisOutcome, outcome_headline, source_alignment_warnings, suggestion_evidence_summary
@@ -1425,6 +1430,13 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
                 "dates_missing_min_temp": swing_outlook[4],
             } if swing_outlook is not None else None,
             "thermal_risk_summary": thermal_risks,
+            "threshold_dates": {
+                "heat_ge_35c": [d.isoformat() for d in heat_days(weather_res)],
+                "frost_le_2c": [d.isoformat() for d in frost_days(weather_res)],
+                "heavy_rain_ge_10mm": [d.isoformat() for d in heavy_rain_days(weather_res)],
+                "windy_ge_15kmh": [d.isoformat() for d in windy_days(weather_res)],
+                "humid_ge_80pct": [d.isoformat() for d in humid_days(weather_res)],
+            },
             "peak_days": {
                 "wettest": {"date": wd[0].isoformat(), "rain_mm": wd[1]} if (wd := wettest_day(weather_res)) else None,
                 "windiest": {"date": wid[0].isoformat(), "wind_speed_max_kmh": wid[1]} if (wid := windiest_day(weather_res)) else None,
