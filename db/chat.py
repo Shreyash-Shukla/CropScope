@@ -263,3 +263,23 @@ def count_chat_sessions_for_farmer(
         )
     row = cur.fetchone()
     return int(row[0]) if row else 0
+
+
+def count_chat_messages_for_session(session_id: str, db_path: Optional[str] = None) -> int:
+    """Count persisted messages in a single Kisan Mitra chat thread."""
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            res = (
+                sb.table("chat_messages")
+                .select("id", count="exact")
+                .eq("session_id", session_id)
+                .execute()
+            )
+            return int(res.count or 0)
+
+    conn = get_sqlite_conn(db_path)
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM chat_messages WHERE session_id = ?", (session_id,))
+    row = cur.fetchone()
+    return int(row[0]) if row else 0

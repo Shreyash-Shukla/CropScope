@@ -9,6 +9,7 @@ from db import (
     archive_chat_session,
     archive_field,
     authenticate_farmer,
+    count_chat_messages_for_session,
     count_chat_sessions_for_farmer,
     count_fields_for_farmer,
     count_scans_for_farmer,
@@ -291,6 +292,7 @@ class TestDatabaseLayer(unittest.TestCase):
 
         history = get_chat_history(session["id"], db_path=self.db_path)
         self.assertEqual(len(history), 2)
+        self.assertEqual(count_chat_messages_for_session(session["id"], db_path=self.db_path), 2)
         self.assertEqual(history[0]["role"], "user")
         self.assertEqual(history[1]["role"], "assistant")
         self.assertIn("Wheat", history[1]["dossier_snapshot"]["crop"])
