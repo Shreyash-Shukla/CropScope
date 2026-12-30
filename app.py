@@ -4019,9 +4019,20 @@ if area is not None:
                 sm = _cache_meta["satellite"]
                 st.caption(f"Satellite ({sm['origin']}): {sm['scene_id']} · acquired {sm['acquired_at_utc']} · fetched {sm['fetched_at_utc']}")
             has_local = any(entry and entry["origin"] == "local" for entry in _cache_meta.values())
+            _cache_stats = _area_cache.summary()
+            if _cache_stats["total_files"] > 0:
+                st.caption(
+                    f"Total local cache: {_cache_stats['total_files']} file(s) "
+                    f"({_cache_stats['weather_files']} weather, {_cache_stats['satellite_files']} satellite · "
+                    f"{_cache_stats['total_bytes'] / 1024:.1f} KB)."
+                )
             if has_local and st.button("Clear local cache for this rectangle", key="clear_area_cache_btn"):
                 removed = _area_cache.delete_area(area)
                 st.success(f"Removed {removed} local cached file(s) for this rectangle. Bundled sample data is preserved.")
+                st.rerun()
+            if _cache_stats["total_files"] > 0 and st.button("Clear all local cache files", key="clear_all_cache_btn"):
+                removed = _area_cache.clear_local()
+                st.success(f"Removed {removed} local cached file(s). Bundled sample data is preserved.")
                 st.rerun()
 
 current_request = AnalysisRequest(area, crop, growth_stage) if area and crop and growth_stage else None
