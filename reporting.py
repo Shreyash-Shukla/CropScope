@@ -1194,7 +1194,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         lines.append(f"*{outcome.suggestion_source} — {ev_summary['label']} ({ev_summary['evidence_count']} evidence items)*")
         lines.append("")
         for idx, item in enumerate(outcome.suggestions, 1):
-            lines.append(f"### {idx}. {item.candidate.title}")
+            lines.append(f"### {idx}. {item.candidate.title} ({priority_label(item.candidate.priority)})")
             lines.append(f"{item.candidate.action}")
             evidence_str = " ".join(piece.text for piece in item.evidence)
             lines.append(f"> **Evidence:** {evidence_str}")

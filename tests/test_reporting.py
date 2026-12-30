@@ -176,6 +176,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("elongated", json.loads(generate_advisory_json(narrow_outcome, generated_at=NOW))["area"]["shape_note"])
         self.assertIn("Geometry Note:", generate_advisory_markdown(narrow_outcome, generated_at=NOW))
         self.assertIn("Grounded in weather evidence only", md)
+        self.assertIn("(Urgent)", md)
         report_html = generate_advisory_html(mixed, generated_at=NOW)
         self.assertIn("Grounded in weather evidence only", report_html)
         self.assertIn("[Urgent]", report_html)
