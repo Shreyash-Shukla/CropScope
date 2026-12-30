@@ -376,6 +376,14 @@ def windy_days(weather: WeatherResult, threshold_kmh: float = 15.0) -> tuple[dat
     )
 
 
+def humid_days(weather: WeatherResult, threshold_pct: float = 80.0) -> tuple[date, ...]:
+    """Return forecast dates with mean relative humidity at or above threshold_pct."""
+    return tuple(
+        day.day for day in weather.days
+        if day.humidity_mean_pct is not None and day.humidity_mean_pct >= threshold_pct
+    )
+
+
 def best_spray_dates(weather: WeatherResult, limit: int = 3) -> tuple[date, ...]:
     """Rank spray-eligible forecast dates by calmest known wind, least rain, and mildest high."""
     if limit <= 0:

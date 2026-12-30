@@ -34,6 +34,7 @@ from agronomy import (
     rain_coverage_pct,
     rain_days_summary,
     rain_chance_outlook,
+    humid_days,
     humidity_outlook,
     humidity_range_summary,
     diurnal_temp_range_outlook,
@@ -114,6 +115,7 @@ class AgronomyTests(unittest.TestCase):
         )
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(humidity_outlook(weather), (start + timedelta(days=3), 88.0, 2, 1))
+        self.assertEqual(humid_days(weather), (start + timedelta(days=1), start + timedelta(days=3)))
         self.assertIsNone(humidity_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
 
     def test_thermal_risk_summary_counts_all_bands(self):
