@@ -39,6 +39,7 @@ from agronomy import (
     diurnal_temp_range_outlook,
     frost_days,
     frost_risk_outlook,
+    heat_days,
     heat_stress_outlook,
     thermal_risk_summary,
     wind_drift_outlook,
@@ -162,6 +163,7 @@ class AgronomyTests(unittest.TestCase):
             ForecastDay(start + timedelta(days=2), 0, 39.2, 6),
         )
         self.assertEqual(heat_stress_outlook(WeatherResult(SAMPLE_AREA, hot, "UTC", start, "http://test")), (start + timedelta(days=2), 39.2, 2, 1))
+        self.assertEqual(heat_days(WeatherResult(SAMPLE_AREA, hot, "UTC", start, "http://test")), (start + timedelta(days=1), start + timedelta(days=2)))
 
     def test_diurnal_temp_range_outlook_handles_threshold_and_missing_dates(self):
         start = date(2026, 11, 1)
