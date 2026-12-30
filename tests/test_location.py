@@ -28,6 +28,7 @@ from location import (
     import_bundle_rectangle,
     parse_boundary_string,
     parse_coordinate_string,
+    rectangle_corners,
     rectangle_from_geojson,
     search_locations,
     sentinel2_coverage_note,
@@ -57,6 +58,13 @@ class RectangleSelectionTests(unittest.TestCase):
         self.assertGreater(summary["approx_perimeter_km"], 0)
         self.assertIsNone(summary["shape_note"])
         self.assertIsNone(summary["sentinel2_coverage_note"])
+
+    def test_rectangle_corners_match_bounds(self):
+        corners = rectangle_corners(SAMPLE_AREA)
+        self.assertEqual(corners["south_west"], (SAMPLE_AREA.south, SAMPLE_AREA.west))
+        self.assertEqual(corners["north_east"], (SAMPLE_AREA.north, SAMPLE_AREA.east))
+        self.assertEqual(corners["north_west"], (SAMPLE_AREA.north, SAMPLE_AREA.west))
+        self.assertEqual(corners["south_east"], (SAMPLE_AREA.south, SAMPLE_AREA.east))
 
     def test_edge_midpoints_match_rectangle_bounds(self):
         pts = edge_midpoints(SAMPLE_AREA)
