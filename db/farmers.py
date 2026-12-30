@@ -17,13 +17,6 @@ from db.connection import (
     get_supabase_client,
     is_supabase_configured,
 )
-from auth.validation import (
-    normalize_and_validate_phone,
-    validate_email,
-    validate_full_name,
-    validate_mpin,
-    validate_password,
-)
 
 
 def hash_secret(secret: str) -> str:
@@ -62,6 +55,7 @@ def _clean_farmer_dict(row_dict: Dict[str, Any]) -> Dict[str, Any]:
 
 def normalize_phone_number(phone: Optional[str]) -> Optional[str]:
     """Normalize phone number to standard digits, stripping leading country codes or zero."""
+    from auth.validation import normalize_and_validate_phone
     _, norm, _ = normalize_and_validate_phone(phone)
     return norm
 
@@ -83,6 +77,13 @@ def create_farmer(
     Raises:
         ValueError: If neither email nor phone provided, or if already registered.
     """
+    from auth.validation import (
+        normalize_and_validate_phone,
+        validate_email,
+        validate_full_name,
+        validate_mpin,
+        validate_password,
+    )
     name_ok, name_err = validate_full_name(full_name)
     if not name_ok:
         raise ValueError(name_err)
