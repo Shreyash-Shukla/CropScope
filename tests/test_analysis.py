@@ -183,6 +183,9 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(layered.summary()["total_files"], 0)
             layered.save_weather(weather())
             layered.save_satellite(satellite())
+            entries = layered.list_local_entries()
+            self.assertEqual(sorted(e["kind"] for e in entries), ["satellite", "weather"])
+            self.assertTrue(all(int(e["size_bytes"]) > 0 for e in entries))
             keep = Path(self.directory.name) / "notes.json"
             keep.write_text("{}", encoding="utf-8")
             self.assertEqual(layered.clear_local(), 2)

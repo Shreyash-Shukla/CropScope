@@ -136,6 +136,34 @@ class CacheStore:
             "total_bytes": total_bytes,
         }
 
+    def list_local_entries(self) -> list[dict[str, str | int]]:
+        """List metadata for local cached weather and satellite files without loading images."""
+        entries: list[dict[str, str | int]] = []
+        if not self.root.is_dir():
+            return entries
+        for path in sorted(self.root.iterdir(), key=lambda p: p.name):
+            if not path.is_file() or path.suffix != ".json":
+                continue
+            if path.name.startswith("weather_"):
+                kind = "weather"
+            elif path.name.startswith("satellite_"):
+                kind = "satellite"
+            else:
+                continue
+            try:
+                size_bytes = path.stat().st_size
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                fetched = str(payload.get("fetched_at_utc", "")) if isinstance(payload, dict) else ""
+            except (OSError, ValueError):
+                continue
+            entries.append({
+                "kind": kind,
+                "filename": path.name,
+                "size_bytes": size_bytes,
+                "fetched_at_utc": fetched,
+            })
+        return entries
+
     def clear_local(self) -> int:
         """Remove all local cached weather/satellite JSON files without touching sample data."""
         removed = 0
