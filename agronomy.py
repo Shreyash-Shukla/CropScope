@@ -355,6 +355,14 @@ def heavy_rain_days(weather: WeatherResult, threshold_mm: float = 10.0) -> tuple
     return tuple(day.day for day in weather.days if day.rain_mm >= threshold_mm)
 
 
+def frost_days(weather: WeatherResult, threshold_c: float = 2.0) -> tuple[date, ...]:
+    """Return forecast dates whose minimum temperature is at or below threshold_c."""
+    return tuple(
+        day.day for day in weather.days
+        if day.min_temp_c is not None and day.min_temp_c <= threshold_c
+    )
+
+
 def water_balance_extremes(weather: WeatherResult) -> tuple[date, float, date, float] | None:
     """Return the most drying (lowest P−ET₀) and wettest (highest P−ET₀) forecast dates."""
     if not weather.days:
