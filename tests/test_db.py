@@ -9,6 +9,7 @@ from db import (
     archive_chat_session,
     archive_field,
     authenticate_farmer,
+    count_scans_for_farmer,
     create_chat_session,
     create_farmer,
     get_chat_history,
@@ -234,6 +235,7 @@ class TestDatabaseLayer(unittest.TestCase):
 
         farmer_scans = list_scans_for_farmer(farmer["id"], db_path=self.db_path)
         self.assertEqual(len(farmer_scans), 1)
+        self.assertEqual(count_scans_for_farmer(farmer["id"], db_path=self.db_path), 1)
 
         fetched_scan = get_scan_by_id(scan["id"], db_path=self.db_path)
         self.assertIsNotNone(fetched_scan)

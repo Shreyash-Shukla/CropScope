@@ -323,3 +323,23 @@ def list_scans_for_farmer(
         (farmer_id, limit),
     )
     return [_clean_scan_row(dict(r)) for r in cur.fetchall()]
+
+
+def count_scans_for_farmer(farmer_id: str, db_path: Optional[str] = None) -> int:
+    """Return total recorded scans for a farmer without loading full telemetry payloads."""
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            res = (
+                sb.table("analysis_scans")
+                .select("id", count="exact")
+                .eq("farmer_id", farmer_id)
+                .execute()
+            )
+            return int(res.count or 0)
+
+    conn = get_sqlite_conn(db_path)
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM analysis_scans WHERE farmer_id = ?", (farmer_id,))
+    row = cur.fetchone()
+    return int(row[0]) if row else 0
