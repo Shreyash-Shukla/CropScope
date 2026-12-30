@@ -1780,6 +1780,10 @@ def show_satellite(result: SatelliteResult) -> None:
             f"(acquired {result.acquired_at_utc.date().isoformat()}). "
             "Field greenness may have changed since acquisition."
         )
+    st.caption(
+        f"Clear observed area inside rectangle: ≈{valid_area_ha(result):.2f} ha "
+        f"({result.valid_pixel_percent:.1f}% of {result.area.area_ha:.2f} ha)."
+    )
     platform_label = getattr(result, "platform", None) or "Sentinel-2"
     mgrs_tile = getattr(result, "mgrs_tile", None)
     sun_elevation = getattr(result, "sun_elevation", None)
