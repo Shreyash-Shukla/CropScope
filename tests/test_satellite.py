@@ -23,6 +23,7 @@ from satellite import (
     _savi,
     _true_color_png,
     active_vegetation_pct,
+    canopy_cover_summary,
     compute_canopy_zones,
     dominant_canopy_zone,
     compute_spatial_scouting_metrics,
@@ -41,6 +42,10 @@ from satellite import (
 class SatelliteTests(unittest.TestCase):
     def test_dominant_canopy_zone_picks_largest_valid_tier(self):
         self.assertEqual(dominant_canopy_zone({"Dense": 12.0, "Moderate": 48.5, "Sparse": 39.5}), ("Moderate", 48.5))
+        self.assertEqual(canopy_cover_summary({"Dense": 12.0, "Moderate": 48.5, "Sparse": 39.5}), {
+            "active_pct": 60.5, "dominant_tier": "Moderate", "dominant_pct": 48.5, "tier_count": 3,
+        })
+        self.assertIsNone(canopy_cover_summary(None))
         self.assertIsNone(dominant_canopy_zone(None))
         self.assertIsNone(dominant_canopy_zone({}))
         self.assertIsNone(dominant_canopy_zone({"Dense": True, "Moderate": float("nan")}))

@@ -324,6 +324,19 @@ def dominant_canopy_zone(canopy_zones: dict[str, float] | None) -> tuple[str, fl
     return label, round(value, 1)
 
 
+def canopy_cover_summary(canopy_zones: dict[str, float] | None) -> dict[str, float | int | str | None] | None:
+    """Summarize active vegetation cover, dominant tier, and tier count from canopy zones."""
+    dom = dominant_canopy_zone(canopy_zones)
+    if dom is None:
+        return None
+    return {
+        "active_pct": active_vegetation_pct(canopy_zones),
+        "dominant_tier": dom[0],
+        "dominant_pct": dom[1],
+        "tier_count": len(canopy_zones or {}),
+    }
+
+
 def compute_canopy_zones(ndvi: np.ma.MaskedArray) -> dict[str, float]:
     """Calculate the percentage of valid pixels within agronomic vegetation tiers."""
     valid_pixels = ndvi.compressed()
