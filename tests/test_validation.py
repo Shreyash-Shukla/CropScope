@@ -14,6 +14,13 @@ from auth.validation import (
 
 
 class TestValidationRules(unittest.TestCase):
+    def test_find_states_case_insensitive_and_limited(self):
+        from auth.locations import find_states
+        self.assertIn("Haryana", find_states("hary"))
+        self.assertEqual(find_states("   "), [])
+        self.assertEqual(find_states("a", limit=0), [])
+        self.assertLessEqual(len(find_states("a", limit=2)), 2)
+
     def test_find_districts_case_insensitive_and_limited(self):
         from auth.locations import find_districts
         hits = find_districts("karnal")

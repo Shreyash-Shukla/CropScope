@@ -137,3 +137,17 @@ def find_districts(query: str, limit: int = 10) -> list[tuple[str, str]]:
                 if len(matches) >= limit:
                     return matches
     return matches
+
+
+def find_states(query: str, limit: int = 10) -> list[str]:
+    """Return sorted Indian state names matching a case-insensitive substring."""
+    clean = (query or "").strip().lower()
+    if not clean or limit <= 0:
+        return []
+    matches: list[str] = []
+    for state in sorted(INDIAN_STATES_DISTRICTS):
+        if clean in state.lower():
+            matches.append(state)
+            if len(matches) >= limit:
+                return matches
+    return matches
