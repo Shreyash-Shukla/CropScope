@@ -203,6 +203,21 @@ def highest_et0_day(weather: WeatherResult) -> tuple[date, float] | None:
     return peak.day, peak.et0_mm
 
 
+def mean_temp_max_c(weather: WeatherResult) -> float | None:
+    """Return mean daily maximum temperature (°C), or None if no forecast days exist."""
+    if not weather.days:
+        return None
+    return round(sum(day.max_temp_c for day in weather.days) / len(weather.days), 1)
+
+
+def mean_temp_min_c(weather: WeatherResult) -> float | None:
+    """Return mean available daily minimum temperature (°C), or None if all are missing."""
+    values = [day.min_temp_c for day in weather.days if day.min_temp_c is not None]
+    if not values:
+        return None
+    return round(sum(values) / len(values), 1)
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

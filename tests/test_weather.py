@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, highest_et0_day, mean_daylight_seconds, optional_data_coverage, parse_weather, rain_and_et0_totals, sunrise_sunset_range, temperature_extremes, wettest_day, wind_beaufort_label, wind_compass, wind_direction_summary, windiest_day
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, highest_et0_day, mean_daylight_seconds, mean_temp_max_c, mean_temp_min_c, optional_data_coverage, parse_weather, rain_and_et0_totals, sunrise_sunset_range, temperature_extremes, wettest_day, wind_beaufort_label, wind_compass, wind_direction_summary, windiest_day
 
 
 def forecast_payload():
@@ -67,6 +67,8 @@ class WeatherTests(unittest.TestCase):
         })
         self.assertEqual(wettest_day(result), (result.days[2].day, 1.1))
         self.assertEqual(highest_et0_day(result), (result.days[5].day, 1.3))
+        self.assertEqual(mean_temp_max_c(result), 13.1)
+        self.assertIsNone(mean_temp_min_c(result))
         self.assertIsNone(windiest_day(result))
 
     def test_temperature_extremes_handles_missing_minima(self):
@@ -235,6 +237,7 @@ class WeatherTests(unittest.TestCase):
         })
         result = parse_weather(payload, self.area, "https://example.test", self.now)
         self.assertEqual(result.days[3].min_temp_c, 1.5)
+        self.assertEqual(mean_temp_min_c(result), 4.2)
         self.assertEqual(result.days[3].wind_speed_max_kmh, 26.5)
         self.assertEqual(windiest_day(result), (result.days[3].day, 26.5))
         self.assertEqual(result.days[2].rain_probability_pct, 65.0)
