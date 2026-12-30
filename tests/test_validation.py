@@ -5,6 +5,7 @@ import unittest
 
 from auth.validation import (
     normalize_and_validate_phone,
+    validate_crop_name,
     validate_email,
     validate_field_name,
     validate_full_name,
@@ -15,6 +16,13 @@ from auth.validation import (
 
 
 class TestValidationRules(unittest.TestCase):
+    def test_validate_crop_name_trims_and_rejects_bad_input(self):
+        self.assertEqual(validate_crop_name("  Rice / Paddy  "), (True, "Rice / Paddy", None))
+        self.assertFalse(validate_crop_name("A")[0])
+        self.assertFalse(validate_crop_name("x" * 61)[0])
+        self.assertFalse(validate_crop_name("Wheat <bad>")[0])
+        self.assertFalse(validate_crop_name("Wheat\t1")[0])
+
     def test_validate_field_name_checks_length_and_chars(self):
         self.assertTrue(validate_field_name("North Canal Plot 2")[0])
         self.assertFalse(validate_field_name("   ")[0])

@@ -110,3 +110,15 @@ def validate_field_name(name: str) -> Tuple[bool, Optional[str]]:
     if not stripped.isprintable() or "<" in stripped or ">" in stripped:
         return False, "Field name contains unsupported characters."
     return True, None
+
+
+def validate_crop_name(crop: str) -> Tuple[bool, Optional[str], Optional[str]]:
+    """Validate and trim a manual crop name (printable, no angle brackets, 2-60 chars)."""
+    clean = crop.strip() if crop else ""
+    if len(clean) < 2:
+        return False, None, "Crop name must be at least 2 characters long."
+    if len(clean) > 60:
+        return False, None, "Crop name must be 60 characters or fewer."
+    if not clean.isprintable() or "<" in clean or ">" in clean:
+        return False, None, "Crop name contains unsupported characters."
+    return True, clean, None
