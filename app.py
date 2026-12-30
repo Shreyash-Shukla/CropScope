@@ -53,6 +53,7 @@ from agronomy import (
     frost_risk_outlook,
     heat_stress_outlook,
     wind_drift_outlook,
+    wind_direction_on_calm_days,
     wind_speed_summary,
     weekly_temp_summary,
     water_balance_extremes,
@@ -1271,6 +1272,10 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
                     f"Daily peak wind range: {to_wind(ws_sum[1])}–{to_wind(ws_sum[2])} {wind_unit} "
                     f"(mean {to_wind(ws_sum[0])} {wind_unit}) · {ws_sum[3]} date(s) below 15 km/h."
                 )
+            calm_dirs = wind_direction_on_calm_days(result)
+            if calm_dirs is not None:
+                calm_str = ", ".join(f"{k} ({v}d)" for k, v in calm_dirs.items())
+                st.caption(f"Wind direction on calm days (<15 km/h): {calm_str}.")
             st.line_chart(pd.DataFrame({
                 "Date": [day.day.isoformat() for day in result.days],
                 f"Daily peak ({wind_unit})": [to_wind(day.wind_speed_max_kmh) if day.wind_speed_max_kmh is not None else None for day in result.days],
