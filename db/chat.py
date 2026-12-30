@@ -308,3 +308,17 @@ def rename_chat_session(
             (clean_title, now_iso, session_id),
         )
     return cur.rowcount > 0
+
+
+def delete_chat_session(session_id: str, db_path: Optional[str] = None) -> bool:
+    """Hard-delete a chat session and its cascaded messages."""
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            sb.table("chat_sessions").delete().eq("id", session_id).execute()
+            return True
+
+    conn = get_sqlite_conn(db_path)
+    with conn:
+        cur = conn.execute("DELETE FROM chat_sessions WHERE id = ?", (session_id,))
+    return cur.rowcount > 0

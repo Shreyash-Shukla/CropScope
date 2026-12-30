@@ -16,6 +16,7 @@ from db import (
     count_scans_for_farmer,
     create_chat_session,
     create_farmer,
+    delete_chat_session,
     get_chat_history,
     get_farmer_by_id,
     get_farmer_by_identifier,
@@ -325,6 +326,9 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertEqual(len(active_sessions), 1)  # only empty_session remains active
         self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], db_path=self.db_path), 1)
         self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], include_archived=True, db_path=self.db_path), 2)
+        self.assertTrue(delete_chat_session(empty_session["id"], db_path=self.db_path))
+        self.assertFalse(delete_chat_session(empty_session["id"], db_path=self.db_path))
+        self.assertEqual(count_chat_sessions_for_farmer(farmer["id"], db_path=self.db_path), 0)
 
 
 if __name__ == "__main__":
