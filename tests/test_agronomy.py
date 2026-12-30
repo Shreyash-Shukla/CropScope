@@ -42,6 +42,7 @@ from agronomy import (
     dry_days,
     frost_days,
     frost_risk_outlook,
+    gdd_summary,
     heat_days,
     heat_stress_outlook,
     thermal_risk_summary,
@@ -415,6 +416,9 @@ class AgronomyTests(unittest.TestCase):
         ), "UTC", date(2026, 11, 1), "http://test"))
         self.assertEqual(cdd, (5.0, 0.0))
         self.assertIsNone(cooling_degree_days_base18(incomplete))
+        self.assertEqual(gdd_summary(incomplete), {
+            "total_gdd": 5.0, "mean_daily_gdd": 2.5, "peak_date": "2026-11-01", "peak_gdd": 5.0, "missing_days": 1,
+        })
 
     def test_suitability_classification(self):
         # Heavy rain

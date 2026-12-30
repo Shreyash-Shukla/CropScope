@@ -181,6 +181,26 @@ def cooling_degree_days_base18(weather: WeatherResult) -> tuple[float, ...] | No
     )
 
 
+def gdd_summary(weather: WeatherResult) -> dict[str, float | int | str] | None:
+    """Summarize base-10 °C growing degree days across days with min/max temps."""
+    pairs = [
+        (day.day, round(max(0.0, (day.max_temp_c + day.min_temp_c) / 2.0 - 10.0), 1))
+        for day in weather.days
+        if day.min_temp_c is not None
+    ]
+    if not pairs:
+        return None
+    peak_day, peak_val = max(pairs, key=lambda item: item[1])
+    total = round(sum(val for _, val in pairs), 1)
+    return {
+        "total_gdd": total,
+        "mean_daily_gdd": round(total / len(pairs), 1),
+        "peak_date": peak_day.isoformat(),
+        "peak_gdd": peak_val,
+        "missing_days": len(weather.days) - len(pairs),
+    }
+
+
 def rain_chance_outlook(weather: WeatherResult) -> tuple[date, float, int] | None:
     """Summarize available daily maximum precipitation probabilities."""
     available = [day for day in weather.days if day.rain_probability_pct is not None]
