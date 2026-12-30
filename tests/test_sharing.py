@@ -6,7 +6,7 @@ from streamlit.testing.v1 import AppTest
 
 from location import SAMPLE_AREA
 from models import AnalysisRequest
-from sharing import build_setup_summary, build_setup_url, parse_setup_params
+from sharing import build_setup_summary, build_setup_url, parse_setup_params, parse_setup_url
 
 
 APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -21,6 +21,9 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(parts.fragment, "")
         params = {key: values[-1] for key, values in parse_qs(parts.query).items()}
         self.assertEqual(parse_setup_params(params), request)
+        self.assertEqual(parse_setup_url(url), request)
+        with self.assertRaises(ValueError):
+            parse_setup_url("ftp://cropscope.example/app")
         self.assertNotIn("old=1", url)
         self.assertNotIn("weather", url)
         self.assertNotIn("scene", url)

@@ -1,6 +1,6 @@
 """Share and restore analysis inputs without sharing cached observations."""
 
-from urllib.parse import urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from agronomy import GROWTH_STAGE_GUIDANCE
 from location import LocationError, validate_rectangle
@@ -64,3 +64,13 @@ def parse_setup_params(params: dict[str, str]) -> AnalysisRequest:
         raise ValueError("The shared rectangle is invalid.") from exc
     crop, stage = _validate_crop_and_stage(params["cs_crop"], params["cs_stage"])
     return AnalysisRequest(area, crop, stage)
+
+
+def parse_setup_url(url: str) -> AnalysisRequest:
+    """Validate and extract an AnalysisRequest directly from a shared CropScope URL."""
+    parts = urlsplit(url.strip() if isinstance(url, str) else "")
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError("The shared setup link is not a valid HTTP(S) URL.")
+    raw_query = parse_qs(parts.query, keep_blank_values=True)
+    params = {key: values[-1] for key, values in raw_query.items() if values}
+    return parse_setup_params(params)
