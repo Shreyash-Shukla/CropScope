@@ -43,6 +43,7 @@ from agronomy import (
     heat_stress_outlook,
     thermal_risk_summary,
     wind_drift_outlook,
+    windy_days,
     wind_direction_on_calm_days,
     wind_speed_summary,
     weekly_temp_summary,
@@ -88,6 +89,7 @@ class AgronomyTests(unittest.TestCase):
         )
         weather = WeatherResult(SAMPLE_AREA, days, "UTC", start, "http://test")
         self.assertEqual(wind_drift_outlook(weather), (start + timedelta(days=3), 18.0, 2, 1))
+        self.assertEqual(windy_days(weather), (start + timedelta(days=1), start + timedelta(days=3)))
         self.assertIsNone(wind_drift_outlook(WeatherResult(SAMPLE_AREA, days[2:3], "UTC", start, "http://test")))
 
     def test_humidity_range_summary_stats_and_dry_days(self):

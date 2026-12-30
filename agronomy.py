@@ -368,6 +368,14 @@ def heat_days(weather: WeatherResult, threshold_c: float = 35.0) -> tuple[date, 
     return tuple(day.day for day in weather.days if day.max_temp_c >= threshold_c)
 
 
+def windy_days(weather: WeatherResult, threshold_kmh: float = 15.0) -> tuple[date, ...]:
+    """Return forecast dates with peak wind speed at or above the spray-drift threshold."""
+    return tuple(
+        day.day for day in weather.days
+        if day.wind_speed_max_kmh is not None and day.wind_speed_max_kmh >= threshold_kmh
+    )
+
+
 def best_spray_dates(weather: WeatherResult, limit: int = 3) -> tuple[date, ...]:
     """Rank spray-eligible forecast dates by calmest known wind, least rain, and mildest high."""
     if limit <= 0:
