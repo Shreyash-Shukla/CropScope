@@ -36,6 +36,7 @@ from db import (
     save_scan,
     set_primary_field,
     total_saved_area_ha,
+    unarchive_field,
     update_farmer_profile,
     verify_secret,
 )
@@ -190,6 +191,9 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertEqual(len(all_fields), 2)
         self.assertEqual(count_fields_for_farmer(farmer["id"], db_path=self.db_path), 1)
         self.assertEqual(count_fields_for_farmer(farmer["id"], include_archived=True, db_path=self.db_path), 2)
+        self.assertTrue(unarchive_field(field1["id"], db_path=self.db_path))
+        self.assertEqual(count_fields_for_farmer(farmer["id"], db_path=self.db_path), 2)
+        archive_field(field1["id"], db_path=self.db_path)
         self.assertAlmostEqual(
             total_saved_area_ha(farmer["id"], db_path=self.db_path),
             round(field2["area_ha"], 3),

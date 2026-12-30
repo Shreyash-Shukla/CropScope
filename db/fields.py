@@ -225,6 +225,21 @@ def archive_field(field_id: str, db_path: Optional[str] = None) -> bool:
     return True
 
 
+def unarchive_field(field_id: str, db_path: Optional[str] = None) -> bool:
+    """Restore an archived field back to the active parcel list."""
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            sb.table("fields").update({"is_archived": False, "updated_at": now_iso}).eq("id", field_id).execute()
+            return True
+
+    conn = get_sqlite_conn(db_path)
+    with conn:
+        cur = conn.execute("UPDATE fields SET is_archived = 0, updated_at = ? WHERE id = ?", (now_iso, field_id))
+    return cur.rowcount > 0
+
+
 def set_primary_field(farmer_id: str, field_id: str, db_path: Optional[str] = None) -> bool:
     """Set specified field as the farmer's primary field."""
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
