@@ -296,6 +296,8 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Thermal Alerts:", rich_wa)
         self.assertIn("1 heat ≥35 °C", rich_wa)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("Wet vs dry forecast dates (≥1 mm):", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("(Surplus)", generate_advisory_html(outcome, generated_at=NOW))
         self.assertIn("Daily crop ETc range:", generate_advisory_html(outcome, generated_at=NOW))
 
     def test_reports_include_crop_deficit_streak(self):

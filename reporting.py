@@ -1773,7 +1773,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<div class='kpi-grid'>"
             f"<div class='kpi'><span>7-Day Rain</span><strong>{summary.total_rain_mm:.1f} mm</strong></div>"
             f"<div class='kpi'><span>Crop ETc (Kc={plan.kc:.2f})</span><strong>{plan.total_etc_mm:.1f} mm</strong></div>"
-            f"<div class='kpi'><span>Crop Net (P − ETc)</span><strong>{plan.crop_net_balance_mm:+.1f} mm</strong></div>"
+            f"<div class='kpi'><span>Crop Net (P − ETc)</span><strong>{plan.crop_net_balance_mm:+.1f} mm ({esc(deficit_severity_tier(plan.crop_net_balance_mm))})</strong></div>"
             f"<div class='kpi'><span>Est. Deficit Vol.</span><strong>{plan.deficit_liters_per_acre:,.0f} L/ac</strong></div>"
             f"<div class='kpi'><span>Spray / Machinery Days</span><strong>{len(windows.spraying_favorable_days)} / {len(windows.machinery_accessible_days)} of 7</strong></div>"
             f"{extra_kpis}"
@@ -1862,6 +1862,12 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             )
         else:
             weather_html += "<p><strong>Longest forecast low-rain stretch:</strong> No dates below 1 mm of forecast rain.</p>"
+        rain_days = rain_days_summary(weather_res)
+        if rain_days is not None:
+            weather_html += (
+                f"<p><strong>Wet vs dry forecast dates (≥1 mm):</strong> {rain_days['wet_days']} wet · "
+                f"{rain_days['dry_days']} dry ({rain_days['wet_share_pct']:.1f}% wet).</p>"
+            )
         if any(day.daylight_seconds is not None for day in summary.days):
             daylight_rows = []
             for day in summary.days:
