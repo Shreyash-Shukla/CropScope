@@ -167,6 +167,17 @@ def temperature_extremes(weather: WeatherResult) -> tuple[date, float, date | No
     return hottest.day, hottest.max_temp_c, None, None
 
 
+def rain_and_et0_totals(weather: WeatherResult) -> dict[str, float]:
+    """Return cumulative forecast rain, reference ET₀, and net P − ET₀ totals in mm."""
+    rain_total = round(sum(day.rain_mm for day in weather.days), 2)
+    et0_total = round(sum(day.et0_mm for day in weather.days), 2)
+    return {
+        "rain_total_mm": rain_total,
+        "et0_total_mm": et0_total,
+        "net_balance_mm": round(rain_total - et0_total, 2),
+    }
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

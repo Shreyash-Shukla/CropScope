@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, parse_weather, sunrise_sunset_range, temperature_extremes, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, parse_weather, rain_and_et0_totals, sunrise_sunset_range, temperature_extremes, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def forecast_payload():
@@ -57,6 +57,14 @@ class WeatherTests(unittest.TestCase):
         weather = WeatherResult(self.area, days, "UTC", self.now, "https://example.test")
         self.assertEqual(wind_direction_summary(weather), ("N", 2, {"N": 2, "S": 1}, 1))
         self.assertIsNone(wind_direction_summary(WeatherResult(self.area, days[3:], "UTC", self.now, "https://example.test")))
+
+    def test_rain_and_et0_totals_sums_forecast_rows(self):
+        result = parse_weather(forecast_payload(), self.area, "https://example.test", self.now)
+        self.assertEqual(rain_and_et0_totals(result), {
+            "rain_total_mm": 1.8,
+            "et0_total_mm": 7.5,
+            "net_balance_mm": -5.7,
+        })
 
     def test_temperature_extremes_handles_missing_minima(self):
         from models import ForecastDay, WeatherResult
