@@ -169,6 +169,7 @@ class AnalysisTests(unittest.TestCase):
             sample_store.save_weather(weather())
             layered = CacheStore(Path(self.directory.name), sample_root=Path(sample_dir))
             layered.save_satellite(satellite())
+            self.assertTrue(layered.has_area(SAMPLE_AREA))
             meta = layered.describe_area(SAMPLE_AREA)
             self.assertEqual(meta["weather"]["origin"], "sample")
             self.assertEqual(meta["weather"]["date_range"], "2026-10-30 to 2026-11-05")

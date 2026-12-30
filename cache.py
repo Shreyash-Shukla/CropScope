@@ -61,6 +61,13 @@ class CacheStore:
                 continue
         return None
 
+    def has_area(self, area: AnalysisArea) -> bool:
+        """Return True when either a weather or satellite cache entry exists for this rectangle."""
+        return (
+            self._read_with_origin("weather", area) is not None
+            or self._read_with_origin("satellite", area) is not None
+        )
+
     def describe_area(self, area: AnalysisArea) -> dict[str, dict[str, str] | None]:
         """Return lightweight provenance metadata for saved entries of one rectangle."""
         info: dict[str, dict[str, str] | None] = {"weather": None, "satellite": None}
