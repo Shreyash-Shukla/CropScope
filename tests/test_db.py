@@ -9,6 +9,7 @@ from db import (
     archive_chat_session,
     archive_field,
     authenticate_farmer,
+    close_sqlite_conns,
     count_chat_messages_for_session,
     count_chat_sessions_for_farmer,
     count_fields_for_farmer,
@@ -45,6 +46,7 @@ class TestDatabaseLayer(unittest.TestCase):
         init_db(self.db_path)
 
     def tearDown(self):
+        close_sqlite_conns(self.db_path)
         if os.path.exists(self.db_path):
             try:
                 os.remove(self.db_path)

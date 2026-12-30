@@ -234,27 +234,47 @@ def get_supabase_client() -> Optional[Client]:
 def get_sqlite_conn(db_path: Optional[str] = None) -> sqlite3.Connection:
     """Return thread-local SQLite connection with schema initialized."""
     target_path = db_path or get_db_path()
-    
-    # In-memory connections or custom paths per call
-    if target_path == ":memory:" or db_path:
+
+    # In-memory connections are always fresh and caller-owned.
+    if target_path == ":memory:":
         conn = sqlite3.connect(target_path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.executescript(SQLITE_SCHEMA)
         return conn
 
-    # Thread-local cache for standard db file
-    conn = getattr(_local, "conn", None)
-    current_path = getattr(_local, "db_path", None)
-    if conn is None or current_path != target_path:
+    # Thread-local cache keyed by resolved path prevents leaked handles.
+    resolved = str(Path(target_path).resolve())
+    conns: Dict[str, sqlite3.Connection] = getattr(_local, "conns", None)
+    if conns is None:
+        conns = {}
+        _local.conns = conns
+    conn = conns.get(resolved)
+    if conn is None:
         conn = sqlite3.connect(target_path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
+        if not db_path:
+            conn.execute("PRAGMA journal_mode = WAL;")
         conn.executescript(SQLITE_SCHEMA)
-        _local.conn = conn
-        _local.db_path = target_path
+        conns[resolved] = conn
     return conn
+
+
+def close_sqlite_conns(db_path: Optional[str] = None) -> None:
+    """Close thread-local cached SQLite connections (one path or all paths)."""
+    conns: Optional[Dict[str, sqlite3.Connection]] = getattr(_local, "conns", None)
+    if not conns:
+        return
+    if db_path is not None:
+        resolved = str(Path(db_path).resolve())
+        conn = conns.pop(resolved, None)
+        if conn is not None:
+            conn.close()
+        return
+    for conn in list(conns.values()):
+        conn.close()
+    conns.clear()
 
 
 def init_db(db_path: Optional[str] = None) -> None:

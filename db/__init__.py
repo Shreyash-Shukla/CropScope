@@ -1,7 +1,7 @@
 """CropScope Database and Data Access Layer.
 """
 
-from db.connection import get_db_path, get_sqlite_conn, get_supabase_client, init_db, is_supabase_configured
+from db.connection import close_sqlite_conns, get_db_path, get_sqlite_conn, get_supabase_client, init_db, is_supabase_configured
 from db.farmers import (
     authenticate_farmer,
     create_farmer,
@@ -41,6 +41,7 @@ from db.chat import (
 
 __all__ = [
     "init_db",
+    "close_sqlite_conns",
     "get_db_path",
     "get_sqlite_conn",
     "get_supabase_client",
