@@ -234,6 +234,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Net P − ET₀ extremes:", md)
         self.assertIn("Weekly temperature envelope:", md)
         self.assertIn("All-clear operation candidate days:", md)
+        self.assertIn("Best spray candidate dates (ranked):", md)
         data = json.loads(generate_advisory_json(outcome, generated_at=NOW))
         self.assertEqual(data["weather"]["low_rain_stretch"], {
             "start_date": "2026-11-01", "end_date": "2026-11-01",

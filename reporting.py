@@ -997,6 +997,9 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             lines.append(f"- **Wind direction on calm days (<15 km/h):** {', '.join(f'{k} ({v}d)' for k, v in calm_dirs.items())}.")
         all_clear = all_clear_operation_days(weather_res)
         lines.append(f"- **All-clear operation candidate days:** {len(all_clear)} of {len(weather_res.days)} days pass machinery, spraying, and scouting screening rules.")
+        top_spray = best_spray_dates(weather_res)
+        if top_spray:
+            lines.append(f"- **Best spray candidate dates (ranked):** {', '.join(d.isoformat() for d in top_spray)} (verify calm wind on site).")
         low_rain = longest_low_rain_run(weather_res)
         if low_rain is not None:
             lines.append(f"- **Longest forecast low-rain stretch:** {low_rain[2]} day(s), {low_rain[0].isoformat()} to {low_rain[1].isoformat()} ({weather_res.timezone}; each day <1 mm forecast rain, not guaranteed dry hours).")
