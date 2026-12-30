@@ -141,7 +141,7 @@ from reporting import (
 )
 from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, ndvi_variability_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, scene_age_days, scene_is_aged, summarize_scouting_hotspot, sun_elevation_note, valid_area_ha
 from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
-from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, daylight_outlook, forecast_freshness, forecast_is_stale, highest_et0_day, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wettest_day, wind_beaufort_label, wind_compass, wind_direction_summary, windiest_day
 from auth import (
     SESSION_ACTIVE_CHAT_KEY,
     compute_scan_trend_metrics,
@@ -2238,6 +2238,8 @@ def show_weather_state(state: SourceState, request: AnalysisRequest) -> None:
                 st.info(f"This forecast begins on {freshness.first_date.isoformat()} in {freshness.timezone_label}.")
             if freshness.hours_since_fetch >= 24:
                 st.caption(f"Forecast fetched {freshness.hours_since_fetch:.0f} hours ago. Check a live forecast before planning fieldwork.")
+        if forecast_is_stale(state.result):
+            st.caption("Forecast status: Stale — re-run a live analysis before scheduling weather-sensitive work.")
         show_forecast(state.result, request)
 
 
