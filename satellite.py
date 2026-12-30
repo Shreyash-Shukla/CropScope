@@ -100,9 +100,14 @@ def scene_is_aged(result: SatelliteResult, *, max_days: int = 14, as_of: datetim
 def observation_coverage(result: SatelliteResult, *, as_of: datetime | None = None) -> ObservationCoverage:
     """Estimate represented area and scene age from the selected rectangle."""
     age = scene_age_days(result, as_of=as_of)
-    usable_fraction = min(100.0, max(0.0, result.valid_pixel_percent)) / 100.0
-    usable_ha = result.area.area_ha * usable_fraction
+    usable_ha = valid_area_ha(result)
     return ObservationCoverage(usable_ha, result.area.area_ha - usable_ha, age)
+
+
+def valid_area_ha(result: SatelliteResult) -> float:
+    """Return approximate cloud-free observed area in hectares within the rectangle."""
+    usable_fraction = min(100.0, max(0.0, result.valid_pixel_percent)) / 100.0
+    return result.area.area_ha * usable_fraction
 
 
 def search_scenes(area: AnalysisArea, *, now: datetime | None = None) -> list[dict]:

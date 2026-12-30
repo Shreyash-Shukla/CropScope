@@ -35,6 +35,7 @@ from satellite import (
     scene_age_days,
     scene_is_aged,
     sun_elevation_note,
+    valid_area_ha,
     search_scenes,
     summarize_scouting_hotspot,
 )
@@ -79,6 +80,7 @@ class SatelliteTests(unittest.TestCase):
         self.assertEqual(observation_coverage(sat, as_of=datetime(2026, 11, 8, 9, 0, tzinfo=timezone.utc)).scene_age_days, 7)
         self.assertFalse(scene_is_aged(sat, max_days=14, as_of=datetime(2026, 11, 15, 9, 0, tzinfo=timezone.utc)))
         self.assertTrue(scene_is_aged(sat, max_days=14, as_of=datetime(2026, 11, 16, 9, 0, tzinfo=timezone.utc)))
+        self.assertAlmostEqual(valid_area_ha(sat), area.area_ha * 0.9, places=4)
 
     def test_ndvi_variability_note_classifies_spread_bands(self):
         self.assertIn("Low NDVI variability", ndvi_variability_note(0.05))
