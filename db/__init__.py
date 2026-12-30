@@ -35,6 +35,7 @@ from db.chat import (
     get_chat_history,
     get_chat_session,
     list_chat_sessions,
+    rename_chat_session,
     save_chat_message,
 )
 
@@ -68,6 +69,7 @@ __all__ = [
     "count_chat_messages_for_session",
     "get_chat_session",
     "list_chat_sessions",
+    "rename_chat_session",
     "save_chat_message",
     "get_chat_history",
     "archive_chat_session",

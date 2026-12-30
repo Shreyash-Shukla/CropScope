@@ -26,6 +26,7 @@ from db import (
     list_fields,
     list_scans_for_farmer,
     list_scans_for_field,
+    rename_chat_session,
     save_chat_message,
     save_field,
     save_scan,
@@ -315,6 +316,8 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertEqual(non_empty_sessions[0]["id"], session["id"])
 
         # Archive session
+        self.assertFalse(rename_chat_session(session["id"], "   ", db_path=self.db_path))
+        self.assertTrue(rename_chat_session(session["id"], "  Wheat Check  ", db_path=self.db_path))
         archive_chat_session(session["id"], db_path=self.db_path)
         active_sessions = list_chat_sessions(farmer["id"], include_archived=False, db_path=self.db_path)
         self.assertEqual(len(active_sessions), 1)  # only empty_session remains active

@@ -283,3 +283,28 @@ def count_chat_messages_for_session(session_id: str, db_path: Optional[str] = No
     cur.execute("SELECT COUNT(*) FROM chat_messages WHERE session_id = ?", (session_id,))
     row = cur.fetchone()
     return int(row[0]) if row else 0
+
+
+def rename_chat_session(
+    session_id: str,
+    new_title: str,
+    db_path: Optional[str] = None,
+) -> bool:
+    """Update a chat session title (rejecting empty titles) and refresh updated_at."""
+    clean_title = (new_title or "").strip()[:120]
+    if not clean_title:
+        return False
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if is_supabase_configured() and not db_path:
+        sb = get_supabase_client()
+        if sb:
+            sb.table("chat_sessions").update({"title": clean_title, "updated_at": now_iso}).eq("id", session_id).execute()
+            return True
+
+    conn = get_sqlite_conn(db_path)
+    with conn:
+        cur = conn.execute(
+            "UPDATE chat_sessions SET title = ?, updated_at = ? WHERE id = ?",
+            (clean_title, now_iso, session_id),
+        )
+    return cur.rowcount > 0
