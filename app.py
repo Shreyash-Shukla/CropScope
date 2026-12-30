@@ -36,6 +36,7 @@ from agronomy import (
     compare_forecast_days,
     cumulative_gdd_base10,
     all_clear_operation_days,
+    best_spray_dates,
     operation_windows_summary,
     spray_window_summary,
     evaluate_operational_windows,
@@ -1565,6 +1566,9 @@ def show_forecast(result: WeatherResult, request: AnalysisRequest) -> None:
             st.info("**All-clear candidate days (0):** No single forecast date passes all three screening rules.")
         st.markdown(f"**🚜 Machinery accessible days:** {format_days(windows.machinery_accessible_days)}")
         st.markdown(f"**🚿 Spraying favorable days:** {format_days(windows.spraying_favorable_days)}")
+        top_spray = best_spray_dates(result)
+        if top_spray:
+            st.caption(f"Calmest spray candidates (ranked): {', '.join(d.strftime('%a %d %b') for d in top_spray)}. Verify local wind before mixing.")
         st.markdown(f"**🔍 Recommended scouting days:** {format_days(windows.scouting_recommended_days)}")
         st.markdown("**Daily operation candidates**")
         st.dataframe(pd.DataFrame([
