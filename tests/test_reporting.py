@@ -92,6 +92,8 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue(all(0.0 <= float(r["bearing_from_center_deg"]) < 360.0 for r in qrows))
         self.assertEqual(qrows[0]["scene_cloud_pct"], "4.5")
         self.assertEqual(qrows[0]["scene_usable_pixel_pct"], "92.5")
+        self.assertGreater(float(qrows[0]["scene_valid_area_ha"]), 0.0)
+        self.assertGreaterEqual(int(qrows[0]["scene_age_days"]), 0)
         gpx = generate_scouting_waypoints_gpx(result)
         self.assertIn("from center", gpx)
         self.assertIn("NW (", gpx)
