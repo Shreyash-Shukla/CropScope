@@ -211,6 +211,7 @@ class ReportingTests(unittest.TestCase):
         var_txt = generate_plain_text_summary(var_outcome, generated_at=NOW)
         self.assertIn("Mean-minus-median skew:", var_txt)
         self.assertIn("High NDVI variability (std=0.180)", var_txt)
+        self.assertIn("1. [Urgent] Check drainage", var_txt)
 
     def test_reports_include_dated_low_rain_stretch(self):
         outcome = sample_outcome()
@@ -824,7 +825,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("CropScope Plain-Text Field Summary", text)
         self.assertIn("Crop: wheat | Growth stage: Vegetative", text)
         self.assertIn("Mean NDVI: 0.450", text)
-        self.assertIn("1. Check drainage", text)
+        self.assertIn("1. [Urgent] Check drainage", text)
         partial = generate_plain_text_summary(sample_outcome(weather_ok=False, satellite_ok=False), generated_at=NOW)
         self.assertIn("Weather: unavailable", partial)
         self.assertIn("Satellite: unavailable", partial)

@@ -1709,7 +1709,7 @@ def generate_plain_text_summary(
     if outcome.suggestions:
         lines.extend(["", "Suggested checks:"])
         for idx, item in enumerate(outcome.suggestions, 1):
-            lines.append(f"  {idx}. {item.candidate.title} - {item.candidate.action}")
+            lines.append(f"  {idx}. [{priority_label(item.candidate.priority)}] {item.candidate.title} - {item.candidate.action}")
     lines.extend([
         "",
         "Note: Decision support only. Forecast rain/ET0 are not soil moisture measurements,",
