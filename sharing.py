@@ -29,25 +29,29 @@ def build_setup_summary(request: AnalysisRequest) -> str:
     )
 
 
-def build_setup_url(base_url: str, request: AnalysisRequest) -> str:
-    """Build a link to the same CropScope deployment with only validated input values."""
-    parts = urlsplit(base_url)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
-        raise ValueError("A browser URL is needed to share this setup.")
-    area = request.area
+def setup_params_dict(request: AnalysisRequest) -> dict[str, str]:
+    """Return validated shareable query parameters for an AnalysisRequest."""
     try:
-        area = validate_rectangle(area.south, area.west, area.north, area.east)
+        area = validate_rectangle(request.area.south, request.area.west, request.area.north, request.area.east)
     except LocationError as exc:
         raise ValueError("The shared rectangle is invalid.") from exc
     crop, stage = _validate_crop_and_stage(request.crop, request.growth_stage)
-    query = urlencode({
+    return {
         "cs_s": f"{area.south:.8f}",
         "cs_w": f"{area.west:.8f}",
         "cs_n": f"{area.north:.8f}",
         "cs_e": f"{area.east:.8f}",
         "cs_crop": crop,
         "cs_stage": stage,
-    })
+    }
+
+
+def build_setup_url(base_url: str, request: AnalysisRequest) -> str:
+    """Build a link to the same CropScope deployment with only validated input values."""
+    parts = urlsplit(base_url)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError("A browser URL is needed to share this setup.")
+    query = urlencode(setup_params_dict(request))
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
 
