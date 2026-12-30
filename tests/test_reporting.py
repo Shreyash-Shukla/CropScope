@@ -245,6 +245,8 @@ class ReportingTests(unittest.TestCase):
         })
         self.assertFalse(data["weather"]["is_stale"])
         self.assertTrue(json.loads(generate_advisory_json(outcome, generated_at=NOW + timedelta(days=2)))["weather"]["is_stale"])
+        self.assertIn("Stale forecast", generate_advisory_markdown(outcome, generated_at=NOW + timedelta(days=2)))
+        self.assertIn("Stale forecast", generate_advisory_html(outcome, generated_at=NOW + timedelta(days=2)))
         self.assertEqual(data["weather"]["rain_days_summary"]["wet_days"], 6)
         self.assertEqual(data["weather"]["rain_days_summary"]["dry_days"], 1)
         self.assertEqual(data["weather"]["thermal_risk_summary"], {

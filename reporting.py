@@ -925,7 +925,7 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
         lines.extend([
             f"- **Data Source:** {source_label} ({weather_res.source_url})",
             f"- **Forecast Timezone:** {weather_res.timezone}",
-            f"- **Fetched:** {weather_res.fetched_at_utc.strftime('%Y-%m-%d %H:%M UTC')}",
+            f"- **Fetched:** {weather_res.fetched_at_utc.strftime('%Y-%m-%d %H:%M UTC')}" + (" — **Stale forecast** (refresh live before acting)" if forecast_is_stale(weather_res, now_utc=now_utc) else ""),
             f"- **Total Forecast Rain:** {summary.total_rain_mm:.1f} mm",
             f"- **Total Reference ET₀:** {summary.total_et0_mm:.1f} mm",
             f"- **Net Atmospheric Water Balance (P − ET₀):** {summary.net_balance_mm:+.1f} mm ({summary.status_label})",
@@ -1801,8 +1801,12 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<p><strong>Best spray candidate dates (ranked):</strong> {esc(', '.join(d.isoformat() for d in top_spray))} (verify calm wind on site).</p>"
             if top_spray else ""
         )
+        stale_html = (
+            "<p style='color:#9a3412;'><strong>Forecast freshness:</strong> Stale forecast — refresh live before planning fieldwork.</p>"
+            if forecast_is_stale(weather_res, now_utc=now_utc) else ""
+        )
         weather_html = (
-            f"<div class='kpi-grid'>"
+            f"{stale_html}<div class='kpi-grid'>"
             f"<div class='kpi'><span>7-Day Rain</span><strong>{summary.total_rain_mm:.1f} mm</strong></div>"
             f"<div class='kpi'><span>Crop ETc (Kc={plan.kc:.2f})</span><strong>{plan.total_etc_mm:.1f} mm</strong></div>"
             f"<div class='kpi'><span>Crop Net (P − ETc)</span><strong>{plan.crop_net_balance_mm:+.1f} mm ({esc(deficit_severity_tier(plan.crop_net_balance_mm))})</strong></div>"
