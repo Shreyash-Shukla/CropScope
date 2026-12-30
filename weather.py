@@ -186,6 +186,15 @@ def wettest_day(weather: WeatherResult) -> tuple[date, float] | None:
     return peak.day, peak.rain_mm
 
 
+def windiest_day(weather: WeatherResult) -> tuple[date, float] | None:
+    """Return the forecast date and peak wind (km/h) for the windiest available day."""
+    available = [day for day in weather.days if day.wind_speed_max_kmh is not None]
+    if not available:
+        return None
+    peak = max(available, key=lambda day: day.wind_speed_max_kmh)
+    return peak.day, peak.wind_speed_max_kmh
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 
