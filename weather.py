@@ -195,6 +195,14 @@ def windiest_day(weather: WeatherResult) -> tuple[date, float] | None:
     return peak.day, peak.wind_speed_max_kmh
 
 
+def highest_et0_day(weather: WeatherResult) -> tuple[date, float] | None:
+    """Return the forecast date and ET₀ (mm) for the highest evaporative-demand day."""
+    if not weather.days:
+        return None
+    peak = max(weather.days, key=lambda day: day.et0_mm)
+    return peak.day, peak.et0_mm
+
+
 class WeatherError(Exception):
     """A forecast could not be fetched or safely displayed."""
 

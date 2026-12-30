@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from location import validate_rectangle
-from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, parse_weather, rain_and_et0_totals, sunrise_sunset_range, temperature_extremes, wettest_day, wind_beaufort_label, wind_compass, wind_direction_summary, windiest_day
+from weather import WeatherError, daylight_label, daylight_outlook, fetch_weather, forecast_date_span, forecast_freshness, forecast_is_stale, highest_et0_day, mean_daylight_seconds, optional_data_coverage, parse_weather, rain_and_et0_totals, sunrise_sunset_range, temperature_extremes, wettest_day, wind_beaufort_label, wind_compass, wind_direction_summary, windiest_day
 
 
 def forecast_payload():
@@ -66,6 +66,7 @@ class WeatherTests(unittest.TestCase):
             "net_balance_mm": -5.7,
         })
         self.assertEqual(wettest_day(result), (result.days[2].day, 1.1))
+        self.assertEqual(highest_et0_day(result), (result.days[5].day, 1.3))
         self.assertIsNone(windiest_day(result))
 
     def test_temperature_extremes_handles_missing_minima(self):
