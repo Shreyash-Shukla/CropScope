@@ -17,6 +17,7 @@ from db import (
     create_chat_session,
     create_farmer,
     delete_chat_session,
+    farmer_overview_stats,
     get_chat_history,
     get_farmer_by_id,
     get_farmer_by_identifier,
@@ -270,6 +271,11 @@ class TestDatabaseLayer(unittest.TestCase):
         self.assertEqual(latest_scan_for_field(field["id"], db_path=self.db_path)["id"], scan["id"])
         self.assertEqual(latest_scan_for_farmer(farmer["id"], db_path=self.db_path)["id"], scan["id"])
         self.assertIsNone(latest_scan_for_farmer("nonexistent-farmer", db_path=self.db_path))
+        stats = farmer_overview_stats(farmer["id"], db_path=self.db_path)
+        self.assertEqual(stats["active_fields"], 1)
+        self.assertEqual(stats["total_scans"], 1)
+        self.assertEqual(stats["active_chats"], 0)
+        self.assertGreater(stats["total_area_ha"], 0)
         self.assertIsNone(latest_scan_for_field("nonexistent-field", db_path=self.db_path))
 
     def test_kisan_mitra_chat_persistence(self):

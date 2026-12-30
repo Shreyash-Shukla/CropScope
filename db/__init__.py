@@ -5,6 +5,7 @@ from db.connection import close_sqlite_conns, get_db_path, get_sqlite_conn, get_
 from db.farmers import (
     authenticate_farmer,
     create_farmer,
+    farmer_overview_stats,
     get_farmer_by_id,
     get_farmer_by_identifier,
     hash_secret,
@@ -54,6 +55,7 @@ __all__ = [
     "hash_secret",
     "verify_secret",
     "create_farmer",
+    "farmer_overview_stats",
     "get_farmer_by_id",
     "get_farmer_by_identifier",
     "authenticate_farmer",

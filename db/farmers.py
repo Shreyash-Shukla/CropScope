@@ -321,3 +321,16 @@ def update_farmer_profile(
         conn.execute(f"UPDATE farmers SET {set_clause} WHERE id = ?", values)
 
     return get_farmer_by_id(farmer_id, db_path=db_path)
+
+
+def farmer_overview_stats(farmer_id: str, db_path: Optional[str] = None) -> Dict[str, int | float]:
+    """Return lightweight active parcel, total area, scan, and chat counts for one farmer."""
+    from db.chat import count_chat_sessions_for_farmer
+    from db.fields import count_fields_for_farmer, total_saved_area_ha
+    from db.scans import count_scans_for_farmer
+    return {
+        "active_fields": count_fields_for_farmer(farmer_id, db_path=db_path),
+        "total_area_ha": total_saved_area_ha(farmer_id, db_path=db_path),
+        "total_scans": count_scans_for_farmer(farmer_id, db_path=db_path),
+        "active_chats": count_chat_sessions_for_farmer(farmer_id, db_path=db_path),
+    }
