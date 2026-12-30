@@ -306,6 +306,7 @@ class ReportingTests(unittest.TestCase):
         rich_txt = generate_plain_text_summary(rich_outcome, generated_at=NOW)
         self.assertIn("Thermal risk days: 1 heat (>=35 C)", rich_txt)
         self.assertIn("Wet vs dry days (>=1 mm):", rich_txt)
+        self.assertIn("Best spray dates (ranked):", rich_txt)
         self.assertIn("Daylight (local): Mean 10 h 40 min | Sunrise 06:40-06:46 | Sunset 17:20-17:26", rich_txt)
         rich_wa = generate_whatsapp_brief(rich_outcome, lang="en", generated_at=NOW)
         self.assertIn("All-clear:", rich_wa)
@@ -317,6 +318,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("1 heat ≥35 °C", rich_wa)
         self.assertIn("Longest forecast low-rain stretch", generate_advisory_html(outcome, generated_at=NOW))
         self.assertIn("Wet vs dry forecast dates (≥1 mm):", generate_advisory_html(outcome, generated_at=NOW))
+        self.assertIn("Best spray candidate dates (ranked):", generate_advisory_html(outcome, generated_at=NOW))
         self.assertIn("(Surplus)", generate_advisory_html(outcome, generated_at=NOW))
         self.assertIn("Daily crop ETc range:", generate_advisory_html(outcome, generated_at=NOW))
 

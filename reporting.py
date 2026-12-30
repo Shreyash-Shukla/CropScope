@@ -1694,6 +1694,9 @@ def generate_plain_text_summary(
         rd = rain_days_summary(weather_res)
         if rd is not None:
             lines.append(f"  Wet vs dry days (>=1 mm): {rd['wet_days']} wet | {rd['dry_days']} dry ({rd['wet_share_pct']:.0f}% wet)")
+        top_spray = best_spray_dates(weather_res)
+        if top_spray:
+            lines.append(f"  Best spray dates (ranked): {', '.join(d.isoformat() for d in top_spray)}")
         tr = thermal_risk_summary(weather_res)
         lines.append(
             f"  Thermal risk days: {tr['heat_warning_days']} heat (>=35 C) | "
@@ -1792,6 +1795,11 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         extra_kpis += f"<div class='kpi'><span>All-Clear Days</span><strong>{len(all_clear)} of {len(summary.days)}</strong></div>"
         if wind_dirs is not None:
             extra_kpis += f"<div class='kpi'><span>Dominant Wind</span><strong>{esc(wind_dirs[0])} ({wind_dirs[1]}/{len(summary.days)}d)</strong></div>"
+        top_spray = best_spray_dates(weather_res)
+        spray_note_html = (
+            f"<p><strong>Best spray candidate dates (ranked):</strong> {esc(', '.join(d.isoformat() for d in top_spray))} (verify calm wind on site).</p>"
+            if top_spray else ""
+        )
         weather_html = (
             f"<div class='kpi-grid'>"
             f"<div class='kpi'><span>7-Day Rain</span><strong>{summary.total_rain_mm:.1f} mm</strong></div>"
@@ -1801,6 +1809,7 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
             f"<div class='kpi'><span>Spray / Machinery Days</span><strong>{len(windows.spraying_favorable_days)} / {len(windows.machinery_accessible_days)} of 7</strong></div>"
             f"{extra_kpis}"
             f"</div>"
+            f"{spray_note_html}"
             f"<ul class='alerts'>{alerts_html}</ul>"
             f"<table><thead><tr><th>Date</th><th>Rain (mm)</th><th>Max (°C)</th><th>Min</th><th>Wind</th><th>Dominant wind</th>"
             f"<th>ET₀ (mm)</th><th>Net (mm)</th><th>Suitability</th></tr></thead>"
