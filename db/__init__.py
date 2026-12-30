@@ -13,6 +13,7 @@ from db.farmers import (
 )
 from db.fields import (
     archive_field,
+    count_fields_for_farmer,
     get_field_by_id,
     list_fields,
     save_field,
@@ -48,6 +49,7 @@ __all__ = [
     "authenticate_farmer",
     "update_farmer_profile",
     "save_field",
+    "count_fields_for_farmer",
     "get_field_by_id",
     "list_fields",
     "archive_field",

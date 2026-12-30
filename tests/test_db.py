@@ -9,6 +9,7 @@ from db import (
     archive_chat_session,
     archive_field,
     authenticate_farmer,
+    count_fields_for_farmer,
     count_scans_for_farmer,
     create_chat_session,
     create_farmer,
@@ -178,6 +179,8 @@ class TestDatabaseLayer(unittest.TestCase):
 
         all_fields = list_fields(farmer["id"], include_archived=True, db_path=self.db_path)
         self.assertEqual(len(all_fields), 2)
+        self.assertEqual(count_fields_for_farmer(farmer["id"], db_path=self.db_path), 1)
+        self.assertEqual(count_fields_for_farmer(farmer["id"], include_archived=True, db_path=self.db_path), 2)
 
     def test_scans_and_telemetry(self):
         farmer = create_farmer(
