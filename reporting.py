@@ -2041,6 +2041,13 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         dom_zone = dominant_canopy_zone(getattr(sat_res, "canopy_zones", None))
         if dom_zone is not None:
             diag_parts.append(f"<p><strong>Dominant canopy tier:</strong> {esc(dom_zone[0])} ({dom_zone[1]:.1f}% of clear pixels).</p>")
+        cover_sum = canopy_cover_summary(getattr(sat_res, "canopy_zones", None))
+        if cover_sum is not None:
+            active_txt = f"{cover_sum['active_pct']:.1f}% active cover · " if cover_sum["active_pct"] is not None else ""
+            diag_parts.append(
+                f"<p><strong>Canopy cover summary:</strong> {active_txt}"
+                f"dominant tier {esc(str(cover_sum['dominant_tier']))} ({cover_sum['dominant_pct']:.1f}% across {cover_sum['tier_count']} tiers).</p>"
+            )
         diag_html = "".join(diag_parts)
         ndvi_val = f"{sat_res.mean_ndvi:.3f}" if sat_res.mean_ndvi is not None else "N/A"
         savi_val = f"{sat_res.mean_savi:.3f}" if getattr(sat_res, "mean_savi", None) is not None else "N/A"
