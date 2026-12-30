@@ -92,6 +92,11 @@ def scene_age_days(result: SatelliteResult, *, as_of: datetime | None = None) ->
     return max(0, (now.astimezone(timezone.utc).date() - acq.astimezone(timezone.utc).date()).days)
 
 
+def scene_is_aged(result: SatelliteResult, *, max_days: int = 14, as_of: datetime | None = None) -> bool:
+    """Return True when a satellite scene is older than max_days relative to as_of."""
+    return scene_age_days(result, as_of=as_of) > max_days
+
+
 def observation_coverage(result: SatelliteResult, *, as_of: datetime | None = None) -> ObservationCoverage:
     """Estimate represented area and scene age from the selected rectangle."""
     age = scene_age_days(result, as_of=as_of)
