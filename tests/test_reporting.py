@@ -178,6 +178,7 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Grounded in weather evidence only", md)
         report_html = generate_advisory_html(mixed, generated_at=NOW)
         self.assertIn("Grounded in weather evidence only", report_html)
+        self.assertIn("[Urgent]", report_html)
         self.assertIn("Source Alignment Warnings", report_html)
         self.assertIn("Mixed source provenance", report_html)
         self.assertIn("Rain Share of ETc", report_html)

@@ -1982,8 +1982,10 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
         ]
         for idx, item in enumerate(outcome.suggestions, 1):
             ev = " ".join(e.text for e in item.evidence)
+            p_label = priority_label(item.candidate.priority)
             cards.append(
-                f"<div class='check'><h4>{idx}. {esc(item.candidate.title)}</h4>"
+                f"<div class='check'><h4>{idx}. {esc(item.candidate.title)} "
+                f"<span class='muted'>[{esc(p_label)}]</span></h4>"
                 f"<p>{esc(item.candidate.action)}</p>"
                 f"<div class='muted'>Evidence: {esc(ev)}</div></div>"
             )
