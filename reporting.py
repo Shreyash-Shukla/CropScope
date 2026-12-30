@@ -70,7 +70,7 @@ from satellite import (
     summarize_scouting_hotspot,
     sun_elevation_note,
 )
-from weather import daylight_label, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
+from weather import daylight_label, forecast_is_stale, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 
 
 def scouting_waypoints(result: SatelliteResult) -> list[dict]:
@@ -1301,6 +1301,7 @@ def generate_advisory_json(outcome: AnalysisOutcome, generated_at: datetime | No
         low_rain = longest_low_rain_run(weather_res)
         data["weather"] = {
             "cached": outcome.weather.cached,
+            "is_stale": forecast_is_stale(weather_res, now_utc=now_utc),
             "timezone": weather_res.timezone,
             "fetched_at_utc": weather_res.fetched_at_utc.isoformat(),
             "source_url": weather_res.source_url,
