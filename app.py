@@ -139,7 +139,7 @@ from reporting import (
     generate_whatsapp_brief,
     scouting_waypoints,
 )
-from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, ndvi_variability_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, summarize_scouting_hotspot, sun_elevation_note
+from satellite import active_vegetation_pct, compare_quadrant_ndvi, dominant_canopy_zone, excluded_scouting_quadrants, ndvi_skew_note, ndvi_variability_note, observation_coverage, pixel_grid_summary, quadrant_spread_summary, rank_scouting_quadrants, scene_age_days, scene_is_aged, summarize_scouting_hotspot, sun_elevation_note, valid_area_ha
 from sharing import SETUP_KEYS, build_setup_summary, build_setup_url, parse_setup_params
 from weather import daylight_label, daylight_outlook, forecast_freshness, mean_daylight_seconds, optional_data_coverage, sunrise_sunset_range, wind_beaufort_label, wind_compass, wind_direction_summary
 from auth import (
@@ -1774,6 +1774,12 @@ def _visited_quadrants(result: SatelliteResult) -> set[str]:
 
 def show_satellite(result: SatelliteResult) -> None:
     coverage = observation_coverage(result)
+    if scene_is_aged(result):
+        st.info(
+            f"This satellite pass is {scene_age_days(result)} days old "
+            f"(acquired {result.acquired_at_utc.date().isoformat()}). "
+            "Field greenness may have changed since acquisition."
+        )
     platform_label = getattr(result, "platform", None) or "Sentinel-2"
     mgrs_tile = getattr(result, "mgrs_tile", None)
     sun_elevation = getattr(result, "sun_elevation", None)
