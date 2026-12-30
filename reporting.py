@@ -1113,7 +1113,8 @@ def generate_advisory_markdown(outcome: AnalysisOutcome, generated_at: datetime 
             f"- **Data Source:** {sat_source}{platform_info} ([Scene {sat_res.scene_id}]({sat_res.catalog_url}))",
             f"- **Acquisition Date:** {sat_res.acquired_at_utc.strftime('%Y-%m-%d %H:%M UTC')}",
             f"- **Scene Cloud Cover:** {sat_res.scene_cloud_percent:.1f}%",
-            f"- **Usable Pixels in Rectangle:** {sat_res.valid_pixel_percent:.1f}%",
+            f"- **Usable Pixels in Rectangle:** {sat_res.valid_pixel_percent:.1f}% (≈{valid_area_ha(sat_res):.2f} ha)",
+            f"- **Scene Age:** {scene_age_days(sat_res, as_of=now_utc)} day(s)" + (" (aged >14 days)" if scene_is_aged(sat_res, as_of=now_utc) else ""),
             f"- **Image Dimensions:** {sat_res.width} × {sat_res.height} pixels (10 m native band)",
         ])
         if sun_elevation is not None and sun_azimuth is not None:
@@ -1978,7 +1979,11 @@ def generate_advisory_html(outcome: AnalysisOutcome, generated_at: datetime | No
                     for item in excluded
                 )
                 quad_html += f"<p><strong>Excluded from ranking (&lt;10% usable pixels):</strong> {ex_labels}</p>"
-        diag_parts = []
+        diag_parts = [
+            f"<p><strong>Scene age &amp; clear area:</strong> {scene_age_days(sat_res, as_of=now_utc)} day(s)"
+            + (" (aged &gt;14 days)" if scene_is_aged(sat_res, as_of=now_utc) else "")
+            + f" · ≈{valid_area_ha(sat_res):.2f} ha clear ({sat_res.valid_pixel_percent:.1f}% usable).</p>"
+        ]
         skew = ndvi_skew_note(sat_res.mean_ndvi, sat_res.median_ndvi)
         if skew is not None:
             diag_parts.append(f"<p><strong>Mean − median NDVI skew:</strong> {skew[0]:+.3f} — {esc(skew[1])}</p>")
