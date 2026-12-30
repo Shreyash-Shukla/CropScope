@@ -264,6 +264,14 @@ def format_dms(latitude: float, longitude: float) -> str:
     return f"{_to_dms(latitude, 'N', 'S')}, {_to_dms(longitude, 'E', 'W')}"
 
 
+def format_area_bounds(area: AnalysisArea, decimals: int = 4) -> str:
+    """Return a concise S/W/N/E coordinate summary string for an analysis rectangle."""
+    return (
+        f"S {area.south:.{decimals}f}°, W {area.west:.{decimals}f}°, "
+        f"N {area.north:.{decimals}f}°, E {area.east:.{decimals}f}°"
+    )
+
+
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Great-circle Haversine distance in kilometers between two WGS84 points."""
     coords = (lat1, lon1, lat2, lon2)

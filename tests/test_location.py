@@ -20,6 +20,7 @@ from location import (
     distance_from_center_km,
     distance_km,
     edge_midpoints,
+    format_area_bounds,
     format_dms,
     generate_area_geojson_str,
     get_ip_location,
@@ -109,6 +110,7 @@ class RectangleSelectionTests(unittest.TestCase):
 
     def test_format_dms_handles_hemispheres_and_rollover(self):
         self.assertEqual(format_dms(29.75, 77.05), '29°45\'00.0"N, 77°03\'00.0"E')
+        self.assertEqual(format_area_bounds(SAMPLE_AREA), "S 29.7480°, W 77.0480°, N 29.7520°, E 77.0520°")
         self.assertEqual(format_dms(-34.45, -1.5), '34°27\'00.0"S, 1°30\'00.0"W')
         # 1 + 59/60 + 59.9999/3600 rounds cleanly to 2°00'00.0"N
         self.assertEqual(format_dms(1 + 59 / 60 + 59.9999 / 3600, 0.0), '2°00\'00.0"N, 0°00\'00.0"E')
