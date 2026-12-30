@@ -218,6 +218,8 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(zone_json["satellite"]["canopy_cover_summary"]["dominant_tier"], "Moderate")
         self.assertIn("Canopy cover summary:", generate_advisory_html(replace(var_outcome, satellite=SourceState(zone_sat, False, None)), generated_at=NOW))
         self.assertEqual(zone_json["satellite"]["scene_age_days"], 20)
+        self.assertEqual(zone_json["satellite"]["ndvi_band"], "Moderate canopy")
+        self.assertIsNone(json.loads(generate_advisory_json(mixed, generated_at=NOW))["weather"]["gdd_summary"])
         self.assertTrue(zone_json["satellite"]["is_aged"])
         self.assertGreater(zone_json["satellite"]["valid_area_ha"], 0)
         self.assertIsInstance(zone_json["weather"]["operational_windows"]["best_spray_dates"], list)
